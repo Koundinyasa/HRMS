@@ -125,7 +125,7 @@ function ForgotPassword() {
             <img
               src={loginIllustration}
               alt="HR dashboard illustration showing leave, attendance, and payroll"
-              className="pointer-events-none h-full w-full object-contain object-bottom"
+              className="pointer-events-none h-full max-h-[620px] w-full max-w-[680px] object-contain object-bottom"
             />
           </div>
         </aside>
