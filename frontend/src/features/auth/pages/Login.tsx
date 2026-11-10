@@ -144,11 +144,13 @@ export default function Login() {
           </div>
 
           {/* HRMS ILLUSTRATION */}
-          <img
-            src={loginIllustration}
-            alt="HR dashboard illustration showing leave, attendance, and payroll"
-            className="pointer-events-none absolute bottom-0 left-1/2 z-0 h-[64%] w-full -translate-x-1/2 object-contain object-bottom"
-          />
+          <div className="relative z-0 mt-auto flex min-h-[300px] w-full flex-1 items-end justify-center lg:min-h-0">
+            <img
+              src={loginIllustration}
+              alt="HR dashboard illustration showing leave, attendance, and payroll"
+              className="pointer-events-none h-full w-full object-contain object-bottom"
+            />
+          </div>
 
         </aside>
       </main>

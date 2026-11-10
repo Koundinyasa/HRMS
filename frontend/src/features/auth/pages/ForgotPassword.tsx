@@ -17,9 +17,9 @@ function ForgotPassword() {
   }, [dispatch]);
 
   return (
-    <div className="min-h-screen bg-white lg:h-[100dvh] lg:overflow-hidden">
-      <main className="grid min-h-screen grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-2">
-        <section className="flex flex-col px-6 py-6 sm:px-12 lg:min-h-0 lg:px-[clamp(48px,8vw,120px)] lg:py-6">
+    <div className="min-h-screen w-full max-w-none overflow-x-hidden bg-white">
+      <main className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+        <section className="flex min-h-[100svh] flex-col px-6 py-6 sm:px-12 lg:px-[clamp(48px,8vw,120px)] lg:py-6">
           <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col">
             <div className="flex items-center gap-2">
               <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-700 to-blue-500 shadow-md shadow-blue-200">
@@ -72,7 +72,7 @@ function ForgotPassword() {
           </div>
         </section>
 
-        <aside className="relative flex min-h-[520px] flex-col overflow-hidden bg-[#eef1ff] px-8 pb-4 pt-12 sm:px-12 lg:min-h-0 lg:px-[clamp(36px,5vw,76px)] lg:pt-[clamp(36px,6vh,64px)]">
+        <aside className="relative flex min-h-[520px] flex-col overflow-hidden bg-[#eef1ff] px-8 pb-4 pt-12 sm:px-12 lg:min-h-[100svh] lg:px-[clamp(36px,5vw,76px)] lg:pt-[clamp(36px,6vh,64px)]">
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute left-0 top-0 z-10 hidden h-full w-[clamp(100px,9vw,140px)] lg:block"
@@ -121,11 +121,13 @@ function ForgotPassword() {
             </div>
           </div>
 
-          <img
-            src={loginIllustration}
-            alt="HR dashboard illustration showing leave, attendance, and payroll"
-            className="pointer-events-none absolute bottom-0 left-1/2 z-0 h-[64%] w-full -translate-x-1/2 object-contain object-bottom"
-          />
+          <div className="relative z-0 mt-auto flex min-h-[300px] w-full flex-1 items-end justify-center lg:min-h-0">
+            <img
+              src={loginIllustration}
+              alt="HR dashboard illustration showing leave, attendance, and payroll"
+              className="pointer-events-none h-full w-full object-contain object-bottom"
+            />
+          </div>
         </aside>
       </main>
     </div>
