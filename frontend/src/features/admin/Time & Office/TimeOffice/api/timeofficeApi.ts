@@ -50,6 +50,23 @@ const timeOfficeAuthHeaders = () => {
 /** Backend hasn't published field names for these policy/settings DTOs yet, so they pass through as-is. */
 type PolicyDto = Record<string, unknown>;
 
+type PunchTypeOption = {
+  id: number;
+  name: string;
+};
+
+type ManualPunchRegularizationRequest = {
+  employeeId: string;
+  punchTimestamp: string;
+  punchType: number;
+  latitude?: number;
+  longitude?: number;
+  geoFenceId?: number;
+  clientLocationId?: number;
+  verificationStatus?: string;
+  punchLocation?: string;
+};
+
 const normalizeFieldName = (field: string) => field.replace(/[^a-z0-9]/gi, "").toLowerCase();
 
 const getRecordValue = (record: Record<string, unknown>, candidates: string[]) => {
@@ -567,6 +584,43 @@ export const timeofficeApi = baseApi.injectEndpoints({
 
     // ---- Punch Process: Punch tab ----
 
+    getPunchProcessPunchTypes: builder.query<PunchTypeOption[], void>({
+      query: () => ({
+        url: `${PUNCH_PROCESS_BASE}/punch-types`,
+        headers: timeOfficeAuthHeaders(),
+      }),
+      transformResponse: (raw: unknown): PunchTypeOption[] => {
+        const rows = toRows(raw);
+        return rows
+          .map((row) => {
+            const id = Number(getRecordValue(row, ["id", "ID", "punchTypeId", "PunchTypeID"]));
+            const name = getTextValue(getRecordValue(row, ["name", "Name", "punchType", "punchTypeName"])).trim();
+            if (!Number.isFinite(id) || id <= 0 || !name) return null;
+            return { id, name };
+          })
+          .filter((value): value is PunchTypeOption => value !== null);
+      },
+      providesTags: [{ type: "TimeOffice", id: "PUNCHPROCESS_PUNCH_TYPES" }],
+    }),
+
+    getPunchProcessEmployeePunchDetails: builder.query<ProcessDrilldownRow[], { employeeId: string; date?: string }>({
+      query: ({ employeeId, date }) => ({
+        url: `${PUNCH_PROCESS_BASE}/employee-punch-details`,
+        params: { employeeId, ...(date ? { date } : {}) },
+        headers: timeOfficeAuthHeaders(),
+      }),
+      transformResponse: (raw: unknown) => toRows(raw) as ProcessDrilldownRow[],
+    }),
+
+    manualPunchRegularization: builder.mutation<unknown, ManualPunchRegularizationRequest>({
+      query: (body) => ({
+        url: `${PUNCH_PROCESS_BASE}/manual-punch-regularization`,
+        method: "POST",
+        body,
+        headers: timeOfficeAuthHeaders(),
+      }),
+    }),
+
     postPpEmployeeRawPunches: builder.mutation<EmployeeRawPunch[], EmployeeRawPunchesRequest>({
       query: (body) => ({
         url: `${PUNCH_PROCESS_BASE}/employeerawpunches`,
@@ -945,6 +999,9 @@ export const {
   useUpdateAssignPolicyMutation,
 
   useGetPunchProcessPunchDetailsQuery,
+  useGetPunchProcessPunchTypesQuery,
+  useGetPunchProcessEmployeePunchDetailsQuery,
+  useManualPunchRegularizationMutation,
   usePostPpEmployeeRawPunchesMutation,
   useGetPpEmployeesByCompanyQuery,
   useGetPpEmployeeMonthlyAttendanceDetailsQuery,

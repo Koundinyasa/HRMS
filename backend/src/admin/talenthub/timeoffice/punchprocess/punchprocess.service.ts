@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException,BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 
 import { DatabaseService } from '../../../../database/database.service';
 
@@ -19,6 +19,8 @@ import { ProcessHistoryDto } from './dto/process-history.dto';
 import { AttendanceProcessingDashboardDto } from './dto/attendance-processing-dashboard.dto';
 import * as sql from 'mssql';
 import { EmployeeMonthlyAttendanceDetailsDto } from './dto/employee-monthly-attendance-details.dto';
+import { GetEmployeeRawPunchesDto } from './dto/get-employee-raw-punches.dto';
+import { ManualPunchRegularizationDto } from './dto/manual-punch-regularization.dto';
 
 @Injectable()
 export class PunchProcessService {
@@ -942,4 +944,136 @@ async getAttendancePolicyAndShift(companyId: number) {
   }
 }
  
+//Manual Punch regularization
+//-===============================================
+async manualPunchRegularization(dto: ManualPunchRegularizationDto) {
+  let record:
+    | { StatusCode?: number | string; Message?: string; PunchTimestamp?: unknown }
+    | undefined;
+
+  try {
+    const pool = await this.databaseService.connect();
+ 
+    // Build the punch time in server-local (IST) time, same as the other methods
+    const [datePart, timePart] = dto.punchTimestamp.split('T');
+    const [year, month, day] = datePart.split('-').map(Number);
+ 
+    const [hours, minutes, seconds = '0'] = timePart.split(':');
+    const [sec, fraction = '0'] = seconds.split('.');
+ 
+    const punchDate = new Date(
+      year,
+      month - 1,
+      day,
+      Number(hours),
+      Number(minutes),
+      Number(sec),
+      Number(fraction.padEnd(3, '0').slice(0, 3)),
+    );
+ 
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar(25), dto.employeeId)
+      .input('PunchTimestamp', sql.DateTime2(7), punchDate)
+      .input('PunchType', sql.Int, dto.punchType)
+      .input('Latitude', sql.Decimal(9, 6), dto.latitude ?? null)
+      .input('Longitude', sql.Decimal(9, 6), dto.longitude ?? null)
+      .input('GeoFenceID', sql.Int, dto.geoFenceId ?? null)
+      .input('ClientLocationID', sql.Int, dto.clientLocationId ?? null)
+      .input(
+        'VerificationStatus',
+        sql.NVarChar(20),
+        dto.verificationStatus ?? 'Success',
+      )
+      .input(
+        'PunchLocation',
+        sql.VarChar(sql.MAX),
+        dto.punchLocation ?? 'Manual Regularization - Admin',
+      )
+      .execute('USP_ManualPunchRegularization');
+ 
+    record = result.recordset?.[0];
+ 
+    // Format SQL DATETIME2 in IST, same approach as toDateOnlyIST
+    if (record?.PunchTimestamp instanceof Date) {
+      record.PunchTimestamp = record.PunchTimestamp.toLocaleString('sv-SE', {
+        timeZone: 'Asia/Kolkata',
+        });
+    }
+  } catch (error) {
+    console.error('Manual Punch Regularization Error:', error);
+ 
+    throw new InternalServerErrorException(
+      'Failed to complete manual punch regularization.',
+    );
+  }
+
+  const statusCode = Number(record?.StatusCode);
+  const message = record?.Message ?? 'Failed to complete manual punch regularization.';
+
+  switch (statusCode) {
+    case 400:
+      throw new BadRequestException(message);
+    case 403:
+      throw new ForbiddenException(message);
+    case 404:
+      throw new NotFoundException(message);
+    case 409:
+      throw new ConflictException(message);
+    default:
+      if (statusCode >= 500) {
+        throw new InternalServerErrorException(message);
+      }
+      return record;
+  }
+}
+
+//================================================
+// punch details
+//===============================================
+async getEmployeePunchedetails(dto: GetEmployeeRawPunchesDto) {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar(25), dto.employeeId)
+      .input(
+        'Date',
+        sql.Date,
+        dto.date ? new Date(`${dto.date}T00:00:00`) : null,
+      )
+      .execute('USP_GetEmployeeRawPunches');
+
+    return result.recordset;
+
+  } catch (error) {
+    console.error('Get Employee Raw Punches Error:', error);
+    throw new InternalServerErrorException(
+      'Failed to fetch employee raw punches.',
+    );
+  }
+}
+//================================================
+// Punch Types Dropdown
+//================================================
+async getPunchTypes() {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool.request().query(`
+      SELECT ID, Name
+      FROM dbo.Mst_Status
+      WHERE ID IN (60, 61);
+    `);
+
+    return result.recordset;
+  } catch (error) {
+    console.error('Get Punch Types Error:', error);
+    throw new InternalServerErrorException(
+      'Failed to fetch punch types.',
+    );
+  }
+}
+
 }

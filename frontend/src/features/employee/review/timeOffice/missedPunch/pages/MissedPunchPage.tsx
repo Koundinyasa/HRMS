@@ -11,6 +11,7 @@ import {
 import MissedPunchFilters from "../components/MissedPunchFilters";
 import MissedPunchNavbar from "../components/MissedPunchNavbar";
 import MissedPunchTable from "../components/MissedPunchTable";
+import PunchRegularizationDialog from "../components/PunchRegularizationDialog";
 
 import {
   useMissedPunch,
@@ -154,6 +155,7 @@ function EmployeeMissedPunchPage() {
 
 function AdminMissedPunchPage() {
   const [searchParams] = useSearchParams();
+  const [selectedEmployee, setSelectedEmployee] = useState<MissedPunchEmployee | null>(null);
   // The Process dashboard opens this page with ?fromDate=&toDate=.
   const [filters, setFilters] = useState<MissedPunchFilterState>(() => {
     const fromDate = searchParams.get("fromDate");
@@ -231,8 +233,14 @@ function AdminMissedPunchPage() {
       <MissedPunchTable
         employees={dateRangeError ? [] : filteredEmployees}
         isLoading={isFetching}
-        onAction={() => undefined}
+        onAction={setSelectedEmployee}
       />
+      {selectedEmployee && (
+        <PunchRegularizationDialog
+          employee={selectedEmployee}
+          onClose={() => setSelectedEmployee(null)}
+        />
+      )}
     </div>
   );
 }

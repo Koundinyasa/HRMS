@@ -34,6 +34,8 @@ import { AttendanceProcessingDashboardDto } from './dto/attendance-processing-da
 import { EmployeeRawPunchesDto } from '../../../../review/dto/employee-raw-punches.dto';
 import { GetEmployeeAttendanceOverviewDto } from './dto/get-employee-attendance-overview.dto';
 import { EmployeeMonthlyAttendanceDetailsDto } from './dto/employee-monthly-attendance-details.dto';
+import { GetEmployeeRawPunchesDto } from './dto/get-employee-raw-punches.dto';
+import { ManualPunchRegularizationDto } from './dto/manual-punch-regularization.dto';
 @Roles(...ADMIN_PORTAL_ROLES)
 @RequiresMenu(MenuCode.TimeOfficeDashboard)
 @Controller('admin/timeattendance/timeoffice/punchprocess')
@@ -401,6 +403,32 @@ async getAttendancePolicyAndShift(@Req() req: any) {
   const companyId = req.user.companyId;
  
   return this.punchProcessService.getAttendancePolicyAndShift(companyId);
+}
+
+// Manual Punch Regularization
+//=====================================================
+
+@Post('manual-punch-regularization')
+async manualPunchRegularization(
+  @Body() dto: ManualPunchRegularizationDto,
+) {
+  return this.punchProcessService.manualPunchRegularization(dto);
+}
+//==================================================
+//punch details
+//==============================================
+@Get('employee-punch-details')
+async getEmployeePunchedetails(
+  @Query() dto: GetEmployeeRawPunchesDto,
+) {
+  return this.punchProcessService.getEmployeePunchedetails(dto);
+}
+//================================================
+// Punch Types Dropdown
+//================================================
+@Get('punch-types')
+async getPunchTypes() {
+  return this.punchProcessService.getPunchTypes();
 }
 
 }
