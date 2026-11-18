@@ -60,10 +60,10 @@ export class PunchProcessController {
 
 //get dashboard counts api - Actual API
   @Get('dashboard/counts')
-  async getAttendanceDashboardCounts(@Req() req: any) {
+  async getAttendanceDashboardCounts(@Req() req: any, @Query() dto: GetAttendanceDashboardDto) {
     const companyId = req.user.companyId;
- 
-    return this.punchProcessService.getAttendanceDashboardCounts(companyId);
+
+    return this.punchProcessService.getAttendanceDashboardCounts(companyId, dto.date);
   }
  
  
@@ -188,8 +188,11 @@ export class PunchProcessController {
 
 
   @Get('dashboard/average-ot-work-hours')
-  async getAverageOtWorkHours(@Req() req: any) {
-    return this.punchProcessService.getAverageOtWorkHours(req.user.companyId);
+  async getAverageOtWorkHours(
+    @Req() req: any,
+    @Query() dto: GetAverageOtWorkHoursDto,
+  ) {
+    return this.punchProcessService.getAverageOtWorkHours(req.user.companyId, dto);
   }
  
 
@@ -213,10 +216,12 @@ export class PunchProcessController {
   // =====================================================
  
   @Get('dashboard/overview')
-  async getAttendanceDashboardOverview(@Req() req: any) {
+  async getAttendanceDashboardOverview(
+    @Req() req: any,
+    @Query() dto: GetAttendanceDashboardOverviewDto,
+  ) {
     const companyId = req.user.companyId;
- 
-    return this.punchProcessService.getAttendanceDashboardOverview(companyId);
+    return this.punchProcessService.getAttendanceDashboardOverview(companyId, dto);
   }
   // =====================================================
   // LATE IN / EARLY OUT GRAPH
@@ -231,10 +236,12 @@ export class PunchProcessController {
  
 
   @Get('dashboard/late-in-early-out-graph')
-  async getLateInEarlyOutGraph(@Req() req: any) {
+  async getLateInEarlyOutGraph(
+    @Req() req: any,
+    @Query() dto: GetLateInEarlyOutGraphDto,
+  ) {
     const companyId = req.user.companyId;
- 
-    return this.punchProcessService.getLateInEarlyOutGraph(companyId);
+    return this.punchProcessService.getLateInEarlyOutGraph(companyId, dto);
   }
  
   // =====================================================

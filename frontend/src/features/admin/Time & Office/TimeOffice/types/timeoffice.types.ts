@@ -80,7 +80,6 @@ export interface PunchRow extends PunchRecord {
 /** Free-text search plus one value per filter chip. */
 export interface PunchFilters {
   search?: string;
-  query?: string;
   taPolicy?: string;
   pattern?: string;
   taSupervisor?: string;

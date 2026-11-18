@@ -64,7 +64,6 @@ export default function PunchProcessTaInsightsPage() {
   const [filters, setFilters] = useState<PunchFilters>({});
   const [openTile, setOpenTile] = useState<{ key: string; label: string; color: string; insightId: number } | null>(null);
   const [gridColumns, setGridColumns] = useState(getInsightGridColumns);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const detailsRef = useRef<HTMLDivElement>(null);
   const {
     currentData: insightCounts,
@@ -139,7 +138,7 @@ export default function PunchProcessTaInsightsPage() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="w-full min-w-0 max-w-full rounded-xl border border-emerald-500 bg-emerald-50">
-      <div className={`punch-horizontal-scroll w-full min-w-0 overscroll-x-contain [touch-action:pan-x] xl:overflow-visible ${isDatePickerOpen ? "overflow-visible" : "overflow-x-auto overflow-y-hidden"}`}>
+      <div className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x] xl:overflow-visible">
         <div className="flex w-max min-w-full flex-nowrap items-center justify-between gap-3 px-3 py-2 xl:w-full xl:gap-2">
           <nav aria-label="Time Office navigation" className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {PUNCH_PROCESS_TABS.map((tab) => (
@@ -162,7 +161,6 @@ export default function PunchProcessTaInsightsPage() {
               label="From"
               value={from}
               onChange={setFrom}
-              onOpenChange={setIsDatePickerOpen}
               fixedCalendarPosition
               className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-700 [&>div]:w-[140px] sm:[&>div]:w-[150px] [&>div>input]:h-9 [&>div>input]:rounded-lg [&>div>input]:px-3 [&>div>input]:pr-9 [&>div>button]:h-8 [&>div>button]:w-8"
             />
@@ -170,7 +168,6 @@ export default function PunchProcessTaInsightsPage() {
               label="To"
               value={to}
               onChange={setTo}
-              onOpenChange={setIsDatePickerOpen}
               align="right"
               fixedCalendarPosition
               className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-700 [&>div]:w-[140px] sm:[&>div]:w-[150px] [&>div>input]:h-9 [&>div>input]:rounded-lg [&>div>input]:px-3 [&>div>input]:pr-9 [&>div>button]:h-8 [&>div>button]:w-8"

@@ -1,4 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isAfter,
+  isSameDay,
+  isSameMonth,
+  isValid,
+  parse,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from "date-fns";
 import { NavLink, useParams } from "react-router-dom";
 import {
   Bookmark,
@@ -15,6 +31,7 @@ import {
 import * as XLSX from "xlsx";
 
 import DropdownSelect from "../../../../components/DropdownSelect";
+import DatePicker2, { type DatePicker2Cell } from "@/components/ui/datepicker2";
 import PunchStatTiles from "../../components/PunchStatTiles";
 import PunchMetricList from "../../components/PunchMetricList";
 
@@ -33,18 +50,85 @@ import {
 import {
   IRREGULARITY_CLASSIFICATIONS,
   METRIC_COLUMNS,
-  PUNCH_PERIOD_OPTIONS,
   PUNCH_PROCESS_TABS,
   TIME_OFFICE_SECTION_PATH,
 } from "../../constants/timeoffice.constants";
 
 import { useTimeOffice } from "../../hooks/useTimeOffice";
 
-import type {
-  IrregularityClassification,
-  PunchMetric,
-  PunchPeriod,
-} from "../../types/timeoffice.types";
+import type { IrregularityClassification, PunchMetric } from "../../types/timeoffice.types";
+
+const DATE_FORMAT = "yyyy-MM-dd";
+const DATE_TEXT_FORMAT = "dd-MM-yyyy";
+const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+function DashboardDatePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (iso: string) => void;
+}) {
+  const parsedValue = value ? parse(value, DATE_FORMAT, new Date()) : undefined;
+  const selectedDate = parsedValue && isValid(parsedValue) ? parsedValue : undefined;
+  const [open, setOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(selectedDate ?? new Date());
+  const [previousValue, setPreviousValue] = useState(value);
+
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    if (selectedDate) setViewMonth(selectedDate);
+  }
+
+  const cells = useMemo<DatePicker2Cell[]>(() => {
+    const start = startOfWeek(startOfMonth(viewMonth));
+    const end = endOfWeek(endOfMonth(viewMonth));
+    return eachDayOfInterval({ start, end }).map((day) => {
+      const iso = format(day, DATE_FORMAT);
+      return {
+        iso,
+        day: day.getDate(),
+        inMonth: isSameMonth(day, viewMonth),
+        disabled: isAfter(startOfDay(day), startOfDay(new Date())),
+        selected: selectedDate ? isSameDay(day, selectedDate) : false,
+      };
+    });
+  }, [selectedDate, viewMonth]);
+
+  const selectDate = (iso: string) => {
+    const date = parse(iso, DATE_FORMAT, new Date());
+    if (!isValid(date) || isAfter(startOfDay(date), startOfDay(new Date()))) return;
+    onChange(iso);
+    setViewMonth(date);
+    setOpen(false);
+  };
+
+  return (
+    <label className="flex items-center gap-2 text-sm text-slate-600">
+      Date
+      <DatePicker2
+        text={selectedDate ? format(selectedDate, DATE_TEXT_FORMAT) : ""}
+        onTextChange={() => undefined}
+        onBlur={() => undefined}
+        open={open}
+        onOpenChange={setOpen}
+        align="right"
+        inputClassName="h-9 w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+        monthLabel={format(viewMonth, "MMMM yyyy")}
+        weekdayLabels={WEEKDAY_LABELS}
+        cells={cells}
+        onSelectDay={selectDate}
+        onPrevMonth={() => setViewMonth((month) => subMonths(month, 1))}
+        onNextMonth={() => setViewMonth((month) => addMonths(month, 1))}
+        onClear={() => onChange("")}
+        onToday={() => selectDate(format(new Date(), DATE_FORMAT))}
+        viewYear={viewMonth.getFullYear()}
+        viewMonth={viewMonth.getMonth() + 1}
+        onViewChange={(year, month) => setViewMonth(new Date(year, month - 1, 1))}
+      />
+    </label>
+  );
+}
 
 export default function PunchDashboardPage() {
   const { domain } = useParams();
@@ -60,7 +144,7 @@ export default function PunchDashboardPage() {
   const basePath =
     `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
 
-  const dashboardDateLabel = `${timeOffice.period === "today" ? "Today" : "Yesterday"} ${timeOffice.todayLabel}`;
+  const dashboardDateLabel = `Time & Office · ${timeOffice.todayLabel}`;
 
   const pendingMonthLabel =
     new Intl.DateTimeFormat("en", {
@@ -341,17 +425,9 @@ export default function PunchDashboardPage() {
                       <FileSpreadsheet size={20} />
                     </button>
 
-                    <DropdownSelect
-                      options={PUNCH_PERIOD_OPTIONS}
-                      value={timeOffice.period}
-                      onChange={(value) =>
-                        timeOffice.changePeriod(
-                          value as PunchPeriod,
-                        )
-                      }
-                      align="right"
-                      menuClassName="w-36"
-                      className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+                    <DashboardDatePicker
+                      value={timeOffice.selectedDate}
+                      onChange={timeOffice.changeSelectedDate}
                     />
                   </div>
                 </div>

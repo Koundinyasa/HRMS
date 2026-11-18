@@ -128,10 +128,10 @@ const toProcessDrilldownRows = (value: unknown): ProcessDrilldownRow[] =>
 
 const mapDashboardCounts = (
   response: unknown,
-  period: PunchPeriod,
+  query: { period: PunchPeriod; selectedDate?: string },
 ): DashboardSummary => {
   const envelope = toRecord(unwrapResponse(response)) ?? {};
-  const selected = toRecord(getRecordValue(envelope, [period])) ?? {};
+  const selected = toRecord(getRecordValue(envelope, [query.selectedDate ? "selected" : query.period])) ?? {};
   const counts: Partial<Record<PunchMetric, number>> = {
     "yet-to-login": getCount(selected, ["yetToLogin", "yetToLoginCount", "yetToLoginEmployees", "employeesYetToLogin"]),
     "logged-in": getCount(selected, ["loggedIn", "loggedInCount", "loggedInEmployees", "employeesLoggedIn"]),
@@ -289,9 +289,9 @@ const mapProcessHistory = (rows: Record<string, unknown>[]): ProcessHistoryEntry
 export const timeofficeApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
 
-    getTimeOfficeDashboardSummary: builder.query<DashboardSummary, PunchPeriod>({
-      query: () => ({ url: `${BASE}/counts`, headers: timeOfficeAuthHeaders() }),
-      transformResponse: (response: unknown, _meta, period) => mapDashboardCounts(response, period),
+    getTimeOfficeDashboardSummary: builder.query<DashboardSummary, { period: PunchPeriod; selectedDate?: string }>({
+      query: ({ selectedDate }) => ({ url: `${BASE}/counts`, params: selectedDate ? { date: selectedDate } : undefined, headers: timeOfficeAuthHeaders() }),
+      transformResponse: (response: unknown, _meta, query) => mapDashboardCounts(response, query),
       providesTags: [{ type: "TimeOffice", id: "SUMMARY" }],
     }),
 
@@ -330,8 +330,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, { metric }) => [{ type: "TimeOffice", id: metric }],
     }),
 
-    getAttendanceOverview: builder.query<AttendanceOverviewPoint[], void>({
-      query: () => `${BASE}/overview`,
+    getAttendanceOverview: builder.query<AttendanceOverviewPoint[], string>({
+      query: (toDate) => ({ url: `${BASE}/overview`, params: { toDate } }),
       transformResponse: (response: unknown) => {
         const data = toRecord(unwrapResponse(response)) ?? {};
         return toRows(data.attendanceOverview).map((row) => ({
@@ -363,8 +363,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "PUNCH_MODE" }],
     }),
 
-    getIrregularities: builder.query<IrregularityPoint[], IrregularityClassification>({
-      query: () => ({ url: `${BASE}/late-in-early-out-graph`, headers: timeOfficeAuthHeaders() }),
+    getIrregularities: builder.query<IrregularityPoint[], { classification: IrregularityClassification; date: string }>({
+      query: ({ date }) => ({ url: `${BASE}/late-in-early-out-graph`, params: { date }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = toRecord(unwrapResponse(response)) ?? {};
         const lateRows = toRows(data.lateIn);
@@ -385,8 +385,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "IRREGULARITIES" }],
     }),
 
-    getAverageWorkingHours: builder.query<HoursPoint[], void>({
-      query: () => ({ url: `${BASE}/average-ot-work-hours`, headers: timeOfficeAuthHeaders() }),
+    getAverageWorkingHours: builder.query<HoursPoint[], string>({
+      query: (toDate) => ({ url: `${BASE}/average-ot-work-hours`, params: { toDate }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = unwrapResponse(response);
         const rows = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : [];
@@ -398,8 +398,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "WORK_HOURS" }],
     }),
 
-    getAverageOtHours: builder.query<HoursPoint[], void>({
-      query: () => ({ url: `${BASE}/average-ot-work-hours`, headers: timeOfficeAuthHeaders() }),
+    getAverageOtHours: builder.query<HoursPoint[], string>({
+      query: (toDate) => ({ url: `${BASE}/average-ot-work-hours`, params: { toDate }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = unwrapResponse(response);
         const rows = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];

@@ -156,6 +156,7 @@ function EmployeeMissedPunchPage() {
 function AdminMissedPunchPage() {
   const [searchParams] = useSearchParams();
   const [selectedEmployee, setSelectedEmployee] = useState<MissedPunchEmployee | null>(null);
+  const [submittedPunches, setSubmittedPunches] = useState<Set<string>>(() => new Set());
   // The Process dashboard opens this page with ?fromDate=&toDate=.
   const [filters, setFilters] = useState<MissedPunchFilterState>(() => {
     const fromDate = searchParams.get("fromDate");
@@ -193,12 +194,14 @@ function AdminMissedPunchPage() {
   );
   const filteredEmployees = useMemo(() => {
     const search = filters.searchText.trim().toLowerCase();
-    if (!search) return employees;
-    return employees.filter((employee) =>
-      employee.employeeId.toLowerCase().includes(search) ||
-      employee.employeeName.toLowerCase().includes(search),
-    );
-  }, [employees, filters.searchText]);
+    return employees.filter((employee) => {
+      const punchKey = `${employee.employeeId}|${employee.punchDate.slice(0, 10)}`;
+      if (submittedPunches.has(punchKey)) return false;
+      return !search ||
+        employee.employeeId.toLowerCase().includes(search) ||
+        employee.employeeName.toLowerCase().includes(search);
+    });
+  }, [employees, filters.searchText, submittedPunches]);
 
   const updateFilter = (
     key: "fromDate" | "toDate" | "searchText",
@@ -239,6 +242,10 @@ function AdminMissedPunchPage() {
         <PunchRegularizationDialog
           employee={selectedEmployee}
           onClose={() => setSelectedEmployee(null)}
+          onSaved={() => {
+            const punchKey = `${selectedEmployee.employeeId}|${selectedEmployee.punchDate.slice(0, 10)}`;
+            setSubmittedPunches((current) => new Set(current).add(punchKey));
+          }}
         />
       )}
     </div>

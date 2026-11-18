@@ -58,6 +58,10 @@ const getErrorText = (error: unknown) => {
 };
 
 export const useTimeOffice = () => {
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   const [period, setPeriod] = useState<PunchPeriod>("today");
   const [classification, setClassification] = useState<IrregularityClassification>("all");
   const [metric, setMetric] = useState<PunchMetric | null>(null);
@@ -65,8 +69,8 @@ export const useTimeOffice = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const summaryQuery = useGetTimeOfficeDashboardSummaryQuery(period);
-  const employeeTotalQuery = useGetTimeOfficeDashboardSummaryQuery("today");
+  const summaryQuery = useGetTimeOfficeDashboardSummaryQuery({ period, selectedDate });
+  const employeeTotalQuery = useGetTimeOfficeDashboardSummaryQuery({ period: "today" });
   const employeesQuery = useGetDashboardEmployeesQuery(
     {
       metric: metric as PunchMetric,
@@ -75,11 +79,11 @@ export const useTimeOffice = () => {
     },
     { skip: !metric },
   );
-  const overviewQuery = useGetAttendanceOverviewQuery();
+  const overviewQuery = useGetAttendanceOverviewQuery(selectedDate);
   const punchModeQuery = useGetPunchModeDistributionQuery(period);
-  const irregularitiesQuery = useGetIrregularitiesQuery(classification);
-  const workHoursQuery = useGetAverageWorkingHoursQuery();
-  const otHoursQuery = useGetAverageOtHoursQuery();
+  const irregularitiesQuery = useGetIrregularitiesQuery({ classification, date: selectedDate });
+  const workHoursQuery = useGetAverageWorkingHoursQuery(selectedDate);
+  const otHoursQuery = useGetAverageOtHoursQuery(selectedDate);
   const policyShiftsQuery = useGetAttendancePolicyShiftsQuery();
 
   const rows = useMemo<PunchRow[]>(() => [], []);
@@ -120,6 +124,14 @@ export const useTimeOffice = () => {
     setPeriod(next);
     setMetric(null);
   };
+  const changeSelectedDate = (next: string) => {
+    if (!next) return;
+    setSelectedDate(next);
+    const chosen = new Date(`${next}T00:00:00`);
+    const now = new Date();
+    setPeriod(chosen.toDateString() === now.toDateString() ? "today" : "yesterday");
+    setMetric(null);
+  };
   const updateFilters = (next: PunchFilters) => {
     setFilters((previous) => ({ ...previous, ...next }));
     setPage(1);
@@ -154,6 +166,8 @@ export const useTimeOffice = () => {
   return {
     period,
     changePeriod,
+    selectedDate,
+    changeSelectedDate,
     classification,
     setClassification,
     metric,

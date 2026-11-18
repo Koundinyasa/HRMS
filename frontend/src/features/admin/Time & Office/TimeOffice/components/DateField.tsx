@@ -8,10 +8,12 @@ import {
   isSameDay,
   isSameMonth,
   isValid,
+  isAfter,
   isWeekend,
   parse,
   startOfMonth,
   startOfWeek,
+  startOfDay,
   subMonths,
 } from "date-fns";
 import { DatePicker, type DatePickerCell } from "@/components/ui/datepicker";
@@ -20,6 +22,7 @@ import type { DateFieldProps } from "../types/timeoffice.types";
 const ISO_FORMAT = "yyyy-MM-dd";
 const TEXT_FORMAT = "dd-MM-yyyy";
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const today = () => startOfDay(new Date());
 
 /**
  * State + calendar-grid generation for the headless DatePicker. `value`/`onChange`
@@ -48,7 +51,7 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
       iso: format(day, ISO_FORMAT),
       day: day.getDate(),
       inMonth: isSameMonth(day, viewMonth),
-      disabled: false,
+      disabled: isAfter(startOfDay(day), today()),
       isweekend: isWeekend(day),
       selected: validSelected ? isSameDay(day, validSelected) : false,
     }));
@@ -65,7 +68,7 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
     onTextChange: (raw: string) => {
       setText(raw);
       const parsed = parse(raw, TEXT_FORMAT, new Date());
-      if (raw.length === TEXT_FORMAT.length && isValid(parsed)) commit(parsed);
+      if (raw.length === TEXT_FORMAT.length && isValid(parsed) && !isAfter(startOfDay(parsed), today())) commit(parsed);
     },
     onBlur: () => setText(validSelected ? format(validSelected, TEXT_FORMAT) : ""),
     isInvalid: text.length > 0 && !isValid(parse(text, TEXT_FORMAT, new Date())),
@@ -79,7 +82,9 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
     cells,
 
     onSelectDay: (iso: string) => {
-      commit(parse(iso, ISO_FORMAT, new Date()));
+      const date = parse(iso, ISO_FORMAT, new Date());
+      if (isAfter(startOfDay(date), today())) return;
+      commit(date);
       setOpen(false);
     },
     onPrevMonth: () => setViewMonth((month) => subMonths(month, 1)),

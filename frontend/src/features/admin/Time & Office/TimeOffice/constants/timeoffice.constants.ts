@@ -279,7 +279,6 @@ export const CLASSIFICATION_FIELD: Record<Exclude<IrregularityClassification, "a
  * Reconcile Leave — the bar takes its fields as a prop.
  */
 export const PUNCH_FILTER_FIELDS: { label: string; value: keyof PunchRecord; filterKey: string }[] = [
-  { label: "Query", value: "designation", filterKey: "query" },
   { label: "T&A Policy", value: "taPolicy", filterKey: "taPolicy" },
   { label: "Pattern", value: "pattern", filterKey: "pattern" },
   { label: "TA Supervisor", value: "taSupervisor", filterKey: "taSupervisor" },

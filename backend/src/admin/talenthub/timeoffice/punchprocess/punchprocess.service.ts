@@ -38,9 +38,36 @@ export class PunchProcessService {
   // Attendance Dashboard Counts
   //==========================================================
 
-  async getAttendanceDashboardCounts(companyId: number) {
+  async getAttendanceDashboardCounts(companyId: number, selectedDate?: string) {
   try {
     const pool = await this.databaseService.connect();
+
+    if (selectedDate) {
+      const selectedResult = await pool
+        .request()
+        .input('CompanyID', companyId)
+        .input('Date', new Date(`${selectedDate}T00:00:00`))
+        .execute('usp_GetAttendanceDashboardCounts');
+      const latestPunchResult = await pool
+        .request()
+        .input('CompanyID', sql.Int, companyId)
+        .query(`
+          SELECT MAX(RP.PunchTimestamp) AS LatestPunchIntegratedAt
+          FROM dbo.RawPunches RP WITH (NOLOCK)
+          INNER JOIN dbo.Employee E WITH (NOLOCK)
+            ON LTRIM(RTRIM(E.EmployeeID)) = LTRIM(RTRIM(RP.EmployeeID))
+          WHERE E.CompanyID = @CompanyID
+            AND ISNULL(E.Deleted, 0) = 0
+        `);
+      const row = selectedResult.recordset?.[0] ?? {};
+      return {
+        selected: {
+          ...row,
+          SelectedDate: selectedDate,
+          LatestPunchIntegratedAt: latestPunchResult.recordset?.[0]?.LatestPunchIntegratedAt ?? null,
+        },
+      };
+    }
 
     const todayResult = await pool
       .request()
@@ -412,13 +439,14 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
   // =====================================================
   // AVERAGE OT WORK HOURS
   // =====================================================
-async getAverageOtWorkHours(companyId: number) {
+async getAverageOtWorkHours(companyId: number, dto: GetAverageOtWorkHoursDto) {
   try {
     const pool = await this.databaseService.connect();
 
     const result = await pool
       .request()
       .input('CompanyID', sql.Int, companyId)
+      .input('ToDate', sql.Date, dto.toDate || null)
       .execute('USP_GetAverageOtWorkHours');
 
     const workHours = (result.recordsets?.[0] || []).map(
@@ -452,14 +480,14 @@ async getAverageOtWorkHours(companyId: number) {
   // LATE IN / EARLY OUT GRAPH
   // =====================================================
 
-  async getLateInEarlyOutGraph(companyId: number) {
+  async getLateInEarlyOutGraph(companyId: number, dto: GetLateInEarlyOutGraphDto) {
     try {
       const pool = await this.databaseService.connect();
 
       const result = await pool
         .request()
         .input('CompanyID', sql.Int, companyId)
-        .input('Date', sql.Date, null)
+        .input('Date', sql.Date, dto.date || null)
         .execute('USP_GetLateInEarlyOutGraph');
 
       return {
@@ -587,14 +615,17 @@ async getAverageOtWorkHours(companyId: number) {
   // ATTENDANCE DASHBOARD OVERVIEW  (FIXED DATE FORMAT)
   // =====================================================
 
-  async getAttendanceDashboardOverview(companyId: number) {
+  async getAttendanceDashboardOverview(
+    companyId: number,
+    dto: GetAttendanceDashboardOverviewDto,
+  ) {
     try {
       const pool = await this.databaseService.connect();
 
       const result = await pool
         .request()
         .input('CompanyID', sql.Int, companyId)
-        .input('ToDate', sql.Date, null)
+        .input('ToDate', sql.Date, dto.toDate || null)
         .execute('USP_GetAttendanceDashboardOverview');
 
       const attendanceOverview = (result.recordsets?.[0] || []).map(

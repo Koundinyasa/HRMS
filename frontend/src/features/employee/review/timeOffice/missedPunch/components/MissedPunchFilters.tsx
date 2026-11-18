@@ -58,15 +58,6 @@ export default function MissedPunchFilters({
             Add Filter
           </button>
 
-        {/* QUERY */}
-
-          <button
-            type="button"
-            className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-medium text-[#68758a]"
-          >
-            Query <ChevronDown size={12} />
-          </button>
-
         {/* T&A POLICY */}
 
           <button

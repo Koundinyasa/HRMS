@@ -14,7 +14,7 @@ export interface DatePicker2Cell {
   iso: string;
   day: number;
   inMonth: boolean;
-  disabled?: boolean; // ignored for click — all dates selectable
+  disabled?: boolean;
   selected: boolean;
   isHoliday?: boolean;
   holidayName?: string;
@@ -186,7 +186,7 @@ export function DatePicker2({
  
   const handleSelectDay = (cell: DatePicker2Cell) => {
     // Only current-month days are selectable (prev/next month days are padding only)
-    if (!cell.inMonth) return;
+    if (!cell.inMonth || cell.disabled) return;
     const fromList = holidayByIso.get(cell.iso);
     const holiday = cell.isHoliday
       ? { name: cell.holidayName || "Holiday", isOptional: undefined as boolean | undefined }
@@ -404,11 +404,14 @@ export function DatePicker2({
                         key={cell.iso}
                         variant="ghost"
                         size="sm"
+                        disabled={cell.disabled}
                         onClick={() => handleSelectDay(cell)}
                         title={hol?.name}
                         className={cn(
                           "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-xs font-medium transition-colors duration-100 sm:h-10 sm:w-10 sm:text-sm",
-                          cell.selected
+                          cell.disabled
+                            ? "cursor-not-allowed text-slate-300 opacity-40"
+                            : cell.selected
                             ? "font-bold text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.6)]"
                             : isHol
                               ? "font-semibold text-amber-800 hover:bg-amber-50"

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import type { MissedPunchEmployee } from "../types/missedPunch.types";
 interface PunchRegularizationDialogProps {
   employee: MissedPunchEmployee;
   onClose: () => void;
+  onSaved: () => void;
 }
 
 const formatDate = (value: string) => {
@@ -32,10 +33,12 @@ const formatDate = (value: string) => {
 export default function PunchRegularizationDialog({
   employee,
   onClose,
+  onSaved,
 }: PunchRegularizationDialogProps) {
   const [punchType, setPunchType] = useState("");
   const [time, setTime] = useState("");
   const [remarks, setRemarks] = useState("");
+  const timeBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     data: punches = [],
     isLoading: isPunchesLoading,
@@ -68,6 +71,7 @@ export default function PunchRegularizationDialog({
       }).unwrap();
       await refetchPunches();
       toast.success("Punch regularization submitted successfully.");
+      onSaved();
       onClose();
     } catch (error) {
       const data =
@@ -214,7 +218,12 @@ export default function PunchRegularizationDialog({
               <input
                 type="time"
                 value={time}
-                onChange={(event) => setTime(event.target.value)}
+                onChange={(event) => {
+                  setTime(event.target.value);
+                  if (timeBlurTimer.current) clearTimeout(timeBlurTimer.current);
+                  const input = event.currentTarget;
+                  timeBlurTimer.current = setTimeout(() => input.blur(), 700);
+                }}
                 className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
               />
             </label>

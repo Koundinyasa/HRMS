@@ -27,7 +27,7 @@ export default function ShiftUnassignedPage() {
   const [applyWeeklyOff, setApplyWeeklyOff] = useState(false);
   const [weeklyOffAction, setWeeklyOffAction] = useState<"assign" | "delete">("assign");
   const [search, setSearch] = useState("");
-  const filterLabels = ["Query", "T&A Policy", "Pattern", "TA Supervisor", "Attendance", "Leave"];
+  const filterLabels = ["T&A Policy", "Pattern", "TA Supervisor", "Attendance", "Leave"];
   const monthYearOptions = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(2026, index, 1);
     const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
