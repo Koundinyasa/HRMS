@@ -9,8 +9,14 @@ import { toast } from "react-toastify";
 import type { UpcomingEvent } from "../types/dashboard.types";
  
 type CelebrationEvent = UpcomingEvent & { EmployeeID?: string };
-export default function CelebrationsCard() {
-  const { profileData } = useDashboard();
+type CelebrationCardProps = {
+  profilePollingInterval?: number;
+};
+ 
+export default function CelebrationsCard({
+  profilePollingInterval,
+}: CelebrationCardProps) {
+  const { profileData } = useDashboard({ profilePollingInterval });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [openWishModal, setOpenWishModal] = useState(false);
   const [openAllCelebrations, setOpenAllCelebrations,] = useState(false);
@@ -789,4 +795,4 @@ export default function CelebrationsCard() {
   );
 }
  
- 
+ 

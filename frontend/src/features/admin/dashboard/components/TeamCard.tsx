@@ -3,6 +3,7 @@ import {
   useGetTeamLeadsQuery,
   useGetTeamMembersQuery,
 } from "../api/dashboardApi";
+import { ADMIN_DASHBOARD_POLLING_INTERVAL_MS } from "../constants/dashboard.constants";
 import type { TeamLead } from "../types/dashboard.types";
  
 // Figma badge style
@@ -105,7 +106,10 @@ export default function TeamCard() {
     data: teamLeads = [],
     isLoading: isLeadsLoading,
     isError: isLeadsError,
-  } = useGetTeamLeadsQuery();
+  } = useGetTeamLeadsQuery(undefined, {
+    pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+    refetchOnMountOrArgChange: true,
+  });
  
   // Flag = 2 → Members of selected lead
   const {
@@ -114,6 +118,8 @@ export default function TeamCard() {
     isError: isMembersError,
   } = useGetTeamMembersQuery(selectedLead?.LeadEmployeeID ?? "", {
     skip: !selectedLead?.LeadEmployeeID,
+    pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+    refetchOnMountOrArgChange: true,
   });
  
   // Lock the page behind the modal so it can't be scrolled/navigated while open
@@ -325,4 +331,4 @@ export default function TeamCard() {
     </>
   );
 }
- 
+ 

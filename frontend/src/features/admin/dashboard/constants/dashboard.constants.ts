@@ -1,9 +1,7 @@
-
-
-
-
 import type { StatCardConfig } from '../types/dashboard.types';
 
+export const ADMIN_DASHBOARD_POLLING_INTERVAL_MS = 5 * 60 * 1000;
+ 
 // Styling-only update: icon background colors and icons now match Figma.
 // Keys, labels, filterType and order are unchanged.
 export const STAT_CARDS: StatCardConfig[] = [

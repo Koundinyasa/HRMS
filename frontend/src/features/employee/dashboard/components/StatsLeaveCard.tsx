@@ -19,30 +19,38 @@ export default function StatsLeaveCard() {
   const attendance = profileData?.data?.attendanceSummary;
  
   // ---------- Real holiday counts ----------
-  const { restrictedCount, upcomingCount } = useMemo(() => {
+  const { restrictedCount, upcomingCount, upcomingHolidayId } = useMemo(() => {
     const list = holidayData?.data;
     if (!Array.isArray(list)) {
-      return { restrictedCount: 0, upcomingCount: 0 };
+      return {
+        restrictedCount: 0,
+        upcomingCount: 0,
+        upcomingHolidayId: null,
+      };
     }
  
     const today = new Date();
     today.setHours(0, 0, 0, 0);
- 
-    // Restricted = total from backend (IsOptional === true)
-    const restricted = list.filter(
-      (h: Holiday) => h.IsOptional === true
-    ).length;
  
     // Upcoming = future holidays only
     const upcoming = list.filter((h: Holiday) => {
       const d = new Date(h.HolidayDate);
       d.setHours(0, 0, 0, 0);
       return d >= today;
-    }).length;
+    });
+    const nextHoliday = upcoming
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date(a.HolidayDate).getTime() -
+          new Date(b.HolidayDate).getTime()
+      )[0];
  
     return {
-      restrictedCount: restricted,
-      upcomingCount: upcoming,
+      restrictedCount: upcoming.filter((h: Holiday) => h.IsOptional === true)
+        .length,
+      upcomingCount: upcoming.length,
+      upcomingHolidayId: nextHoliday?.HolidayId ?? null,
     };
   }, [holidayData]);
  
@@ -52,6 +60,17 @@ export default function StatsLeaveCard() {
  
   const handleHolidayList = () => {
     navigate(`/${domain}/employee/leave/holidaylist`);
+  };
+ 
+  const handleUpcomingHoliday = () => {
+    if (upcomingHolidayId === null) {
+      handleHolidayList();
+      return;
+    }
+ 
+    navigate(
+      `/${domain}/employee/leave/holidaylist?holidayId=${upcomingHolidayId}`
+    );
   };
  
   return (
@@ -189,6 +208,7 @@ export default function StatsLeaveCard() {
         />
  
         {/* Restricted Holiday */}
+        {restrictedCount > 0 && (
         <button
           type="button"
           onClick={handleHolidayList}
@@ -221,11 +241,12 @@ export default function StatsLeaveCard() {
             {restrictedCount}
           </span>
         </button>
+        )}
  
         {/* Upcoming Holiday */}
         <button
           type="button"
-          onClick={handleHolidayList}
+          onClick={handleUpcomingHoliday}
           className="
             w-full
             mt-5 sm:mt-8

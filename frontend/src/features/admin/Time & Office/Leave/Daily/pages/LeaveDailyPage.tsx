@@ -976,14 +976,15 @@ const ReprocessConfirmModal = ({
         )}
 
         <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[#303746] hover:bg-slate-50 disabled:opacity-60"
-          >
-            Cancel
-          </button>
+          {!loading && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[#303746] hover:bg-slate-50 disabled:opacity-60"
+            >
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             onClick={onConfirm}
@@ -1352,6 +1353,7 @@ interface LeaveDailyDateGridProps {
   attendanceOptions: SelectOption[];
   onAttendanceCodeChange: (value: string) => void;
   onApply?: () => void;
+  onApplyingChange: (applying: boolean) => void;
   /** Rows from POST monthly-leave-calendar */
   employees?: Record<string, unknown>[];
   search?: string;
@@ -1516,6 +1518,7 @@ const LeaveDailyDateGrid = ({
   attendanceOptions,
   onAttendanceCodeChange,
   onApply,
+  onApplyingChange,
   employees = [],
   search = "",
   loading = false,
@@ -1540,9 +1543,8 @@ const LeaveDailyDateGrid = ({
   const [summaryEmpId, setSummaryEmpId] = useState<string | null>(null);
   const { showToast, toastNode } = useLeaveDailyToast();
   // Multi-select apply -> POST .../bulk-leave-request/download (returns the result Excel)
-  const [bulkLeaveRequestDownload, { isLoading: downloading }] =
-    useBulkLeaveRequestDownloadMutation();
-  const applying = downloading;
+  const [bulkLeaveRequestDownload] = useBulkLeaveRequestDownloadMutation();
+  const [applying, setApplying] = useState(false);
   // ===== CHANGED: confirm before apply leave =====
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -1877,91 +1879,99 @@ const LeaveDailyDateGrid = ({
     attendanceOptions.find((option) => option.value === attendanceCode)?.label ?? "";
 
   const executeApply = async () => {
-    const employeeList = Array.from(selectedEmpIds)
-      .map((id) => String(id).trim())
-      .filter(Boolean);
-    const leaveTypeId = Number(attendanceCode);
-
-    if (!Number.isInteger(leaveTypeId) || leaveTypeId < 1) {
-      showToast("Please select a leave type", "error");
-      setConfirmOpen(false);
-      return;
-    }
-
-    const batches = buildApplyBatches(employeeList);
-
-    // Collect the result rows of every request so the user gets ONE Excel file
-    const allHeaders: string[] = [];
-    const allRows: Record<string, unknown>[] = [];
-    let fileName = "";
-    let requestError: string | null = null;
-
+    if (applying) return;
+    setApplying(true);
+    onApplyingChange(true);
     try {
-      for (const batch of batches) {
-        // one request per run of working days, so weekly offs / holidays are never sent
-        for (const run of batch.runs) {
-          const result = await bulkLeaveRequestDownload({
-            employeeList: batch.employeeList,
-            leaveTypeId,
-            fromDate: toIsoDate(run[0]),
-            toDate: toIsoDate(run[run.length - 1]),
-            isHalfDay: false,
-            isHRForceApply: true,
-            // multi-employee leave apply never sends isAttendanceMarking
-          }).unwrap();
+      const employeeList = Array.from(selectedEmpIds)
+        .map((id) => String(id).trim())
+        .filter(Boolean);
+      const leaveTypeId = Number(attendanceCode);
 
-          // Employee/date pairs that really got the leave (skip rows the SP rejected).
-          // Dates are the ones the user selected, NOT the UTC dates in the result.
-          const failedIds = getBulkLeaveFailedEmployeeIds(result.rows);
-          const okEmployees = batch.employeeList.filter((id) => !failedIds.has(id));
-          const okItems = buildReprocessItems(okEmployees, run.map((day) => toIsoDate(day)));
-          // Only remembered here - POST /reprocess runs when the user clicks the Reprocess button
-          addToReprocessQueue(okItems);
-
-          fileName ||= result.fileName;
-          result.headers.forEach((header) => {
-            if (header && !allHeaders.includes(header)) allHeaders.push(header);
-          });
-          allRows.push(...result.rows);
-        }
+      if (!Number.isInteger(leaveTypeId) || leaveTypeId < 1) {
+        showToast("Please select a leave type", "error");
+        setConfirmOpen(false);
+        return;
       }
-    } catch (err) {
-      requestError = getLeaveDailyErrorMessage(err);
-    }
 
-    // Download the result Excel (even if a later request failed, the earlier rows are real)
-    saveBulkResultExcel(
-      allHeaders,
-      allRows,
-      fileName || `bulk-leave-result-${new Date().toISOString().replace(/[:.]/g, "-")}.xlsx`,
-    );
+      const batches = buildApplyBatches(employeeList);
 
-    const { failedCount, firstMessage } = getBulkLeaveFailures(allRows);
-    setConfirmOpen(false);
+      // Collect the result rows of every request so the user gets ONE Excel file
+      const allHeaders: string[] = [];
+      const allRows: Record<string, unknown>[] = [];
+      let fileName = "";
+      let requestError: string | null = null;
 
-    if (requestError) {
-      showToast(requestError, "error");
-      onApply?.(); // some days may already be saved - reload
-      return;
-    }
+      try {
+        for (const batch of batches) {
+          // one request per run of working days, so weekly offs / holidays are never sent
+          for (const run of batch.runs) {
+            const result = await bulkLeaveRequestDownload({
+              employeeList: batch.employeeList,
+              leaveTypeId,
+              fromDate: toIsoDate(run[0]),
+              toDate: toIsoDate(run[run.length - 1]),
+              isHalfDay: false,
+              isHRForceApply: true,
+              // multi-employee leave apply never sends isAttendanceMarking
+            }).unwrap();
 
-    if (failedCount > 0) {
-      const okCount = Math.max(allRows.length - failedCount, 0);
-      showToast(
-        `${okCount} applied, ${failedCount} failed${firstMessage ? ` - ${firstMessage}` : ""}. See the downloaded Excel.`,
-        "error",
+            // Employee/date pairs that really got the leave (skip rows the SP rejected).
+            // Dates are the ones the user selected, NOT the UTC dates in the result.
+            const failedIds = getBulkLeaveFailedEmployeeIds(result.rows);
+            const okEmployees = batch.employeeList.filter((id) => !failedIds.has(id));
+            const okItems = buildReprocessItems(okEmployees, run.map((day) => toIsoDate(day)));
+            // Only remembered here - POST /reprocess runs when the user clicks the Reprocess button
+            addToReprocessQueue(okItems);
+
+            fileName ||= result.fileName;
+            result.headers.forEach((header) => {
+              if (header && !allHeaders.includes(header)) allHeaders.push(header);
+            });
+            allRows.push(...result.rows);
+          }
+        }
+      } catch (err) {
+        requestError = getLeaveDailyErrorMessage(err);
+      }
+
+      // Download the result Excel (even if a later request failed, the earlier rows are real)
+      saveBulkResultExcel(
+        allHeaders,
+        allRows,
+        fileName || `bulk-leave-result-${new Date().toISOString().replace(/[:.]/g, "-")}.xlsx`,
       );
-      onApply?.();
-      return;
-    }
 
-    showToast(
-      employeeList.length === 1
-        ? "Leave applied - result Excel downloaded. Click Reprocess to update the table."
-        : `Leave applied for ${employeeList.length} employees - result Excel downloaded. Click Reprocess to update the table.`,
-    );
-    setSelectedEmpIds(new Set());
-    onApply?.();
+      const { failedCount, firstMessage } = getBulkLeaveFailures(allRows);
+      setConfirmOpen(false);
+
+      if (requestError) {
+        showToast(requestError, "error");
+        onApply?.(); // some days may already be saved - reload
+        return;
+      }
+
+      if (failedCount > 0) {
+        const okCount = Math.max(allRows.length - failedCount, 0);
+        showToast(
+          `${okCount} applied, ${failedCount} failed${firstMessage ? ` - ${firstMessage}` : ""}. See the downloaded Excel.`,
+          "error",
+        );
+        onApply?.();
+        return;
+      }
+
+      showToast(
+        employeeList.length === 1
+          ? "Leave applied - result Excel downloaded. Click Reprocess to update the table."
+          : `Leave applied for ${employeeList.length} employees - result Excel downloaded. Click Reprocess to update the table.`,
+      );
+      setSelectedEmpIds(new Set());
+      onApply?.();
+    } finally {
+      setApplying(false);
+      onApplyingChange(false);
+    }
   };
 
   const renderRow = (row: (typeof employees)[number], index: number) => {
@@ -2646,14 +2656,15 @@ const LeaveDailyDateGrid = ({
                 Please review the details before confirming. A result Excel will download after applying.
               </p>
               <div className="mt-5 flex justify-end gap-3">
-                <button
-                  type="button"
-                  disabled={applying}
-                  onClick={() => setConfirmOpen(false)}
-                  className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[#303746] hover:bg-slate-50 disabled:opacity-60"
-                >
-                  Cancel
-                </button>
+                {!applying && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOpen(false)}
+                    className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[#303746] hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={applying}
@@ -2703,6 +2714,8 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
   const [reprocessDailyLeave] = useReprocessDailyLeaveMutation();
   const [reprocessConfirmOpen, setReprocessConfirmOpen] = useState(false);
   const [reprocessRunning, setReprocessRunning] = useState(false);
+  const [applyRunning, setApplyRunning] = useState(false);
+  const [applyRefreshPending, setApplyRefreshPending] = useState(false);
   const [reprocessProgress, setReprocessProgress] = useState<{ done: number; total: number } | null>(null);
   /** What the server answered for each employee/date (null = result window closed) */
   const [reprocessResults, setReprocessResults] = useState<ReprocessResultItem[] | null>(null);
@@ -2841,6 +2854,15 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
     policyId: leavePolicy,
   });
 
+  const handleApplyingChange = (running: boolean) => {
+    setApplyRunning(running);
+    if (running) setApplyRefreshPending(true);
+  };
+
+  useEffect(() => {
+    if (!applyRunning && !calendarLoading) setApplyRefreshPending(false);
+  }, [applyRunning, calendarLoading]);
+
   const mergedFilterOptions = useMemo(
     () => ({
       ...LEAVE_DAILY_FILTER_OPTIONS,
@@ -2946,9 +2968,13 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
 
     // done pairs leave the saved list; failed ones stay so they can be retried
     removeFromReprocessQueue(all.filter((result) => result.success));
-    setReprocessRunning(false);
-    setReprocessProgress(null);
-    void reloadCalendar(); // the server recalculated now, so the table shows the new codes
+    // Keep the background grid stable until the final calendar refresh completes.
+    try {
+      await reloadCalendar(); // the server recalculated now, so the table shows the new codes
+    } finally {
+      setReprocessRunning(false);
+      setReprocessProgress(null);
+    }
     return all;
   };
 
@@ -3014,7 +3040,7 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
       />
 
       {/* Shows Network: POST .../monthly-leave-calendar */}
-      {calendarLoading && (
+      {calendarLoading && !reprocessRunning && !applyRefreshPending && (
         <div className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600">
           Loading monthly leave calendar…
         </div>
@@ -3043,7 +3069,8 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
         onAttendanceCodeChange={setAttendanceCode}
         employees={calendarRows as Record<string, unknown>[]}
         search={search}
-        loading={calendarLoading}
+        loading={calendarLoading && !reprocessRunning && !applyRefreshPending}
+        onApplyingChange={handleApplyingChange}
         selectedEmpIds={selectedEmpIds}
         onSelectedEmpIdsChange={setSelectedEmpIds}
       />

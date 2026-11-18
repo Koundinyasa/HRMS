@@ -3,6 +3,7 @@ import {
   useGetClassificationDataQuery,
   useGetClassificationDropdownQuery,
 } from "../api/dashboardApi";
+import { ADMIN_DASHBOARD_POLLING_INTERVAL_MS } from "../constants/dashboard.constants";
  
 export default function ClassificationWiseChart() {
   const [classificationId, setClassificationId] = useState<number | null>(null);
@@ -13,7 +14,10 @@ export default function ClassificationWiseChart() {
   const {
     data: classificationOptions = [],
     isLoading: isDropdownLoading,
-  } = useGetClassificationDropdownQuery();
+  } = useGetClassificationDropdownQuery(undefined, {
+    pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+    refetchOnMountOrArgChange: true,
+  });
  
   useEffect(() => {
     if (classificationOptions.length > 0 && classificationId === null) {
@@ -23,7 +27,11 @@ export default function ClassificationWiseChart() {
  
   const { data, isLoading, isFetching, isError } = useGetClassificationDataQuery(
     classificationId!,
-    { skip: classificationId === null }
+    {
+      skip: classificationId === null,
+      pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+      refetchOnMountOrArgChange: true,
+    }
   );
  
   useEffect(() => {
@@ -168,4 +176,4 @@ export default function ClassificationWiseChart() {
     </div>
   );
 }
- 
+ 

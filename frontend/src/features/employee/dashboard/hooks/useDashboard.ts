@@ -12,7 +12,7 @@ import {
   useGetTeamAttendanceQuery,
 } from "../api/dashboardApi";
 
-export const useDashboard = () => {
+export const useDashboard = (options?: { profilePollingInterval?: number }) => {
   const dispatch = useAppDispatch();
 
   // Profile API
@@ -23,7 +23,11 @@ export const useDashboard = () => {
     isError,
     error,
     refetch,
-  } = useGetProfileQuery();
+  } = useGetProfileQuery(undefined, {
+    pollingInterval: options?.profilePollingInterval,
+    refetchOnMountOrArgChange:
+      options?.profilePollingInterval !== undefined,
+  });
 
   // Holiday API
 
@@ -105,4 +109,4 @@ export const useDashboard = () => {
     teamAttendanceError,
     refetchTeamAttendance,
   };
-};
+};

@@ -14,7 +14,10 @@ import {
   DepartmentDonutChart,
   TenureDistributionChart,
 } from "../components/Charts";
-import { STAT_CARDS } from "../constants/dashboard.constants";
+import {
+  ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+  STAT_CARDS,
+} from "../constants/dashboard.constants";
 import BirthdayCard from "@/features/employee/dashboard/components/BirthdayCard";
 import ClassificationWiseChart from "../components/ClassificationWiseChart";
 import TeamCard from "../components/TeamCard";
@@ -234,9 +237,11 @@ export default function DashboardPage() {
           <TeamCard />
         </div>
         <div className={`lg:col-span-3 ${BIRTHDAY_OVERRIDES}`}>
-          <BirthdayCard />
+          <BirthdayCard
+            profilePollingInterval={ADMIN_DASHBOARD_POLLING_INTERVAL_MS}
+          />
         </div>
       </div>
     </div>
   );
-}
+}
