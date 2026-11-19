@@ -40,6 +40,16 @@ export default function ProfileSection({
  section,
 }: ProfileSectionProps) {
  const Icon = PROFILE_ICONS[section.icon];
+ const addressFields = [
+   ...(section.fields ?? []),
+   ...(section.records ?? []).flatMap((record) => record.fields),
+ ];
+ const hasAddress = addressFields.some(
+   (field) =>
+     !HIDDEN_FIELDS.includes(field.label) &&
+     field.value !== null &&
+     String(field.value).trim().length > 0
+ );
  
  const renderField = (field: ProfileField) => {
  if (HIDDEN_FIELDS.includes(field.label)) {
@@ -72,9 +82,10 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  readOnly
  value={String(field.value ?? "")}
  className="
- h-10 w-full min-w-0 cursor-default rounded-xl
+ h-10 w-full min-w-0 cursor-default caret-transparent rounded-xl
  border border-[#E2E8F0] bg-[#F1F5F9]
  text-sm text-[#334155]
+ focus:border-[#E2E8F0] focus-visible:border-[#E2E8F0]
  focus-visible:ring-0 focus-visible:ring-offset-0
  sm:h-11 sm:text-[15px]
  "
@@ -104,6 +115,14 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  
  </div>
  
+ {section.title === "Address" && !hasAddress ? (
+ <div className="flex min-h-40 w-full items-center justify-center rounded-xl border border-[#1F2937] bg-white px-4 py-10 text-center">
+ <p className="text-lg font-semibold text-[#64748B] sm:text-xl">
+ No address available
+ </p>
+ </div>
+ ) : (
+ <>
  {/* Single Section */}
  
  {section.fields && (
@@ -137,6 +156,8 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  </Card>
  ))}
  </div>
+ )}
+ </>
  )}
  
  </CardContent>

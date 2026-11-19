@@ -13,9 +13,18 @@ export const useLeave = (employeeId?: string) => {
     skip: employeeId === "",
   });
   const holidayListQuery = useGetHolidayListQuery();
-  const leaveStatusQuery = useGetLeaveStatusQuery();
-  const leaveHistoryQuery = useGetLeaveHistoryQuery();
-  const leaveBalanceQuery = useGetLeaveBalanceQuery();
+  const leaveStatusQuery = useGetLeaveStatusQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
+  const leaveHistoryQuery = useGetLeaveHistoryQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
+  const leaveBalanceQuery = useGetLeaveBalanceQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
 
   // 🔴 CHANGED (3 of 3): the array is inside .data of the response
   const holidays = useMemo(

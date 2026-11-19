@@ -93,6 +93,7 @@ const isAssetNumberRequired =
     isError,
     refetch: refetchMyTickets,
   } = useGetMyTicketsQuery(undefined, {
+    refetchOnFocus: true,
     refetchOnMountOrArgChange: true,
   });
 
