@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ClockFading, Filter, RefreshCw } from "lucide-react";
 import { NavLink, useParams } from "react-router-dom";
@@ -87,6 +87,7 @@ interface MissedPunchDatePickerProps {
   value: string;
   onChange: (value: string) => void;
   align?: "left" | "right";
+  onOpenStateChange?: (open: boolean) => void;
 }
 
 function MissedPunchDatePicker({
