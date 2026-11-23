@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import type { SidebarProps } from "../dashboard/types/dashboard.types";
 import {
+  CircleUserRound,
   UserRound,
   CalendarDays,
   Package,
@@ -16,6 +17,27 @@ import {
   ClipboardCheck,
   ChartNoAxesColumnIncreasing,
   ScanFace,
+  UsersRound,
+  BriefcaseBusiness,
+  Landmark,
+  FileText,
+  Plus,
+  Clock,
+  PieChart,
+  History,
+  CheckCircle2,
+  BookOpen,
+  ClipboardList,
+  BadgeCheck,
+  Inbox,
+  CalendarClock,
+  PackageSearch,
+  Timer,
+  FileSignature,
+  CalendarRange,
+  ClockAlert,
+  CalendarCheck2,
+  FingerprintPattern,
 } from "lucide-react";
 import { useDashboard } from "../dashboard/hooks/useDashboard";
 import type { MenuItem } from "../dashboard/types/dashboard.types";
@@ -67,19 +89,107 @@ const getActiveModuleKey = (pathname: string): string | null => {
 
 const menuIcons: Record<string, React.ReactNode> = {
   Dashboard: <LayoutDashboard size={20} strokeWidth={2.2} />,
-  "My Profile": <UserRound size={20} strokeWidth={2.2} />,
+  "My Profile": <CircleUserRound size={20} strokeWidth={2.2} />,
   "Leave Management": <CalendarDays size={20} strokeWidth={2.2} />,
   Assets: <Package size={20} strokeWidth={2.2} />,
   "Help Desk": <LifeBuoy size={20} strokeWidth={2.2} />,
   "Learning & Development": <GraduationCap size={20} strokeWidth={2.2} />,
+  "Time Office": <Timer size={20} strokeWidth={2.2} />,
   Separation: <LogOut size={20} strokeWidth={2.2} />,
   Review: <ClipboardCheck size={20} strokeWidth={2.2} />,
   Reports: <ChartNoAxesColumnIncreasing size={20} strokeWidth={2.2} />,
   Recruitment: <ClipboardCheck size={20} strokeWidth={2.2} />,
 };
 
-const getMenuIcon = (menuName: string) => {
+const getMenuIcon = (menuName: string, faceApprovalVariant = 0) => {
   const normalizedName = menuName.toLowerCase();
+ 
+  if (normalizedName.includes("personal information")) {
+    return <UserRound size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("family details")) {
+    return <UsersRound size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("education details")) {
+    return <GraduationCap size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("experience details")) {
+    return <BriefcaseBusiness size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("bank information")) {
+    return <Landmark size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("uploaded documents")) {
+    return <FileText size={20} strokeWidth={2.2} />;
+  }
+ 
+  if (normalizedName.includes("apply leave")) {
+    return <Plus size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("leave status")) {
+    return <Clock size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("leave balance")) {
+    return <PieChart size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("leave history")) {
+    return <History size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("holiday list")) {
+    return <CalendarDays size={20} strokeWidth={2.2} />;
+  }
+ 
+  if (normalizedName.includes("asset requests")) {
+    return <PackageSearch size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("asset request")) {
+    return <FileText size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("asset status")) {
+    return <CheckCircle2 size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("asset history")) {
+    return <History size={20} strokeWidth={2.2} />;
+  }
+ 
+  if (normalizedName.includes("raise ticket")) {
+    return <FileText size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("ticket status")) {
+    return <ClipboardCheck size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("knowledge base")) {
+    return <BookOpen size={20} strokeWidth={2.2} />;
+  }
+ 
+  if (normalizedName.includes("resignation requests")) {
+    return <FileSignature size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("resignation request")) {
+    return <FileText size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName === "status") {
+    return <ClipboardList size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName === "withdraw") {
+    return <LogOut size={20} strokeWidth={2.2} />;
+  }
+ 
+  if (normalizedName.includes("requisition")) {
+    return <ClipboardList size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("applied leave")) {
+    return <CalendarClock size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("helpdesk requests")) {
+    return <Inbox size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("face re-registration approval")) {
+    if (faceApprovalVariant > 0) {
+      return <BadgeCheck size={20} strokeWidth={2.2} />;
+    }
+    return <ScanFace size={20} strokeWidth={2.2} />;
+  }
 
   if (
     normalizedName.includes("leave calendar") ||
@@ -88,22 +198,27 @@ const getMenuIcon = (menuName: string) => {
     return <CalendarDays size={20} strokeWidth={2.2} />;
   }
 
-  if (
-    normalizedName.includes("attendance overview") ||
-    normalizedName === "attendance"
-  ) {
+  if (normalizedName.includes("regularization")) {
+    return <CalendarRange size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("missed punch")) {
+    return <ClockAlert size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName.includes("attendance overview")) {
+    return <CalendarCheck2 size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName === "attendance") {
     return <CalendarCheck size={20} strokeWidth={2.2} />;
+  }
+  if (normalizedName === "punch") {
+    return <FingerprintPattern size={20} strokeWidth={2.2} />;
   }
 
   if (normalizedName.includes("face")) {
     return <ScanFace size={20} strokeWidth={2.2} />;
   }
 
-  if (
-    normalizedName.includes("punch") ||
-    normalizedName.includes("missed punch") ||
-    normalizedName.includes("ta insights")
-  ) {
+  if (normalizedName.includes("ta insights")) {
     return <ClipboardCheck size={20} strokeWidth={2.2} />;
   }
 
@@ -131,6 +246,19 @@ export default function Sidebar({
   // ====================================================
 
   const menuItems = menuData?.data?.[0]?.children || [];
+  const faceApprovalIconVariants = new Map<number, number>();
+  let faceApprovalIndex = 0;
+  const indexFaceApprovalIcons = (items: MenuItem[]) => {
+    items.forEach((item) => {
+      if (item.menuName.toLowerCase().includes("face re-registration approval")) {
+        faceApprovalIconVariants.set(item.menuId, faceApprovalIndex++);
+      }
+      if (item.children?.length) {
+        indexFaceApprovalIcons(item.children);
+      }
+    });
+  };
+  indexFaceApprovalIcons(menuItems);
   const activeModule = getActiveModuleKey(location.pathname);
   const iconColor = activeModule
     ? MODULE_COLORS[activeModule] || DEFAULT_ICON_COLOR
@@ -266,7 +394,10 @@ export default function Sidebar({
                 color: iconColor,
               }}
             >
-              {getMenuIcon(item.menuName)}
+              {getMenuIcon(
+                item.menuName,
+                faceApprovalIconVariants.get(item.menuId) ?? 0
+              )}
             </span>
 
             {/* Menu name */}

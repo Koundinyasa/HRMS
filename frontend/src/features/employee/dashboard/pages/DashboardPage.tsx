@@ -22,7 +22,7 @@ export default function DashboardPage() {
   }, [dispatch]);
  
   return (
-    <div className="dashboard-shell w-full min-w-0 space-y-6">
+    <div className="employee-dashboard-typography dashboard-shell w-full min-w-0 space-y-6">
       <GreetingCard />
  
       {/* Row 1 */}
@@ -71,4 +71,3 @@ export default function DashboardPage() {
     </div>
   );
 }
- 

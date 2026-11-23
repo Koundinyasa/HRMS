@@ -136,7 +136,7 @@ export default function TeamCard() {
     <>
       <div className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-100 bg-white px-3.5 pb-4 pt-5 shadow-[0_2px_6px_rgba(15,23,42,0.06),0_10px_28px_rgba(15,23,42,0.14)]">
         <div className="mb-3.5 flex items-center justify-between border-b border-[#F08A8A] pb-1.5">
-          <h3 className="text-base font-semibold tracking-tight text-slate-900">Team</h3>
+          <h3 className="admin-dashboard-heading">Team</h3>
           <button className="rounded-md border border-slate-200 px-3 py-1.5 text-[11px] text-slate-800 hover:bg-slate-50">
             Manage Team
           </button>
@@ -152,8 +152,8 @@ export default function TeamCard() {
           <div className="min-h-0 flex-1 overflow-y-auto rounded-sm border border-slate-200">
             <table className="w-full table-fixed">
               <colgroup>
-                <col className="w-[45%]" />
-                <col className="w-[15%]" />
+                <col className="w-[38%] sm:w-[45%]" />
+                <col className="w-[22%] sm:w-[15%]" />
                 <col className="w-[40%]" />
               </colgroup>
               <thead>
@@ -186,7 +186,7 @@ export default function TeamCard() {
                           <Avatar photo={m.ProfilePhoto} name={name} />
                           <span
                             title={name}
-                            className={`block min-w-0 whitespace-normal break-words font-semibold transition-colors duration-150 group-hover:text-blue-600 ${
+                            className={`block min-w-0 flex-1 truncate whitespace-nowrap font-semibold transition-colors duration-150 group-hover:text-blue-600 ${
                               selectedLead?.LeadEmployeeID === m.LeadEmployeeID
                                 ? "text-blue-600"
                                 : "text-slate-700"
@@ -203,7 +203,7 @@ export default function TeamCard() {
                           onMouseEnter={() => setHoveredLeadId(m.LeadEmployeeID)}
                           onMouseLeave={() => setHoveredLeadId(null)}
                           aria-pressed={isSelected}
-                          className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-semibold tracking-wide outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:scale-95 ${
+                          className={`max-w-full cursor-pointer truncate rounded px-2 py-1 text-[11px] sm:px-2.5 font-semibold tracking-wide outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:scale-95 ${
                             isSelected
                               ? "scale-105 ring-2 ring-blue-600 ring-offset-2 shadow-md"
                               : isHovered
@@ -238,7 +238,7 @@ export default function TeamCard() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="flex max-h-[600px] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.12),0_24px_48px_rgba(15,23,42,0.18)]">
+          <div className="flex max-h-[600px] w-full max-w-[620px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.12),0_24px_48px_rgba(15,23,42,0.18)]">
             {/* Header — same coral underline as the card title */}
             <div className="flex items-center justify-between border-b-2 border-[#F08A8A] px-6 pb-3.5 pt-5">
               <div className="min-w-0">
@@ -260,7 +260,7 @@ export default function TeamCard() {
             </div>
  
             {/* Column header row, aligned with the rows below */}
-            <div className="grid grid-cols-[100px_1.4fr_1.3fr] gap-3 border-b border-slate-100 bg-slate-50/60 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] gap-2 border-b border-slate-100 bg-slate-50/60 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[100px_1.2fr_1.5fr] sm:gap-3 sm:px-6 sm:text-[11px]">
               <span>Employee ID</span>
               <span>Name</span>
               <span>Email</span>
@@ -285,21 +285,25 @@ export default function TeamCard() {
                   return (
                     <div
                       key={key}
-                      className="grid grid-cols-[100px_1.4fr_1.3fr] items-center gap-3 rounded-xl px-4 py-3 transition-colors hover:bg-slate-50"
+                      className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] items-start gap-2 rounded-xl px-2 py-3 transition-colors hover:bg-slate-50 sm:grid-cols-[100px_1.2fr_1.5fr] sm:gap-3 sm:px-4"
                     >
-                      <span className="truncate text-[12.5px] font-bold tabular-nums text-slate-600">
+                      <span className="truncate text-[11px] font-bold tabular-nums text-slate-600 sm:text-[12.5px]">
                         {employeeId}
                       </span>
  
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <Avatar photo={m.ProfilePhoto} name={name} size="w-9 h-9" />
-                        <span className="min-w-0 whitespace-normal break-words text-[14px] font-bold text-slate-900">
+                      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+                        <Avatar
+                          photo={m.ProfilePhoto}
+                          name={name}
+                          size="h-7 w-7 shrink-0 sm:h-9 sm:w-9"
+                        />
+                        <span className="min-w-0 whitespace-normal break-words text-[12px] font-bold text-slate-900 sm:text-[14px] sm:font-normal">
                           {name}
                         </span>
                       </div>
  
                       <span
-                        className={`truncate text-[13px] font-bold ${
+                        className={`min-w-0 whitespace-normal break-all text-[11px] font-bold sm:text-[13px] sm:font-normal ${
                           m.Email ? "text-blue-600" : "text-slate-400"
                         }`}
                       >
@@ -331,4 +335,3 @@ export default function TeamCard() {
     </>
   );
 }
- 

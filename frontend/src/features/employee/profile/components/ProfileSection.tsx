@@ -71,9 +71,9 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  gap-1.5
  "
  >
- <label className="flex items-center gap-1.5 text-xs font-medium text-[#64748B] sm:text-[13px]">
+ <label className="flex items-center gap-1.5 text-sm font-semibold text-[#0F172A] sm:text-[15px]">
  {FieldIcon && (
- <FieldIcon size={13} className="shrink-0 text-[#94A3B8]" />
+ <FieldIcon size={14} className="shrink-0 text-[#0F172A]" />
  )}
  {displayLabel}
  </label>
@@ -109,7 +109,7 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  </div>
  )}
  
- <h2 className="min-w-0 truncate text-lg font-semibold text-[#0F172A] sm:text-2xl">
+ <h2 className="min-w-0 truncate text-lg font-bold text-[#0F172A] sm:text-2xl">
  {section.title}
  </h2>
  

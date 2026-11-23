@@ -101,7 +101,7 @@ export default function LeaveBalance() {
         {/* Total Opening */}
         <Card className="shadow-sm">
           <CardContent className="p-5">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#1D2438]">
               Total Opening
             </p>
             <h2 className="mt-2 text-3xl font-bold">
@@ -112,7 +112,7 @@ export default function LeaveBalance() {
         {/* Total Accrued */}
         <Card className="shadow-sm">
           <CardContent className="p-5">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#1D2438]">
               Total Accrued
             </p>
             <h2 className="mt-2 text-3xl font-bold text-green-600">
@@ -123,7 +123,7 @@ export default function LeaveBalance() {
         {/* Total Availed */}
         <Card className="shadow-sm">
           <CardContent className="p-5">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#1D2438]">
               Total Availed
             </p>
             <h2 className="mt-2 text-3xl font-bold text-red-500">
@@ -134,7 +134,7 @@ export default function LeaveBalance() {
         {/* Total Closing */}
         <Card className="shadow-sm">
           <CardContent className="p-5">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#1D2438]">
               Total Closing
             </p>
             <h2
@@ -311,5 +311,3 @@ export default function LeaveBalance() {
     </div>
   );
 }
-
-

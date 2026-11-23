@@ -3,14 +3,19 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreVertical, Search, X as XIcon } from "lucide-react";
 import FilterDropdown from "@/features/admin/components/FilterDropdown";
+import DateField from "@/features/admin/Time & Office/TimeOffice/components/DateField";
 import type { ForceLeaveApprovalFilterBarProps } from "../types/forceapproval.types";
 
 export default function ForceLeaveApprovalFilterBar({
   show,
   searchValue,
+  fromDate,
+  toDate,
   filters,
   options,
   onSearchChange,
+  onFromDateChange,
+  onToDateChange,
   onFilterChange,
   onClear,
   onClose,
@@ -49,13 +54,35 @@ export default function ForceLeaveApprovalFilterBar({
                 options={options[key]}
                 selected={(filters[key] as string[]) ?? []}
                 onChange={(value) => onFilterChange(key, value)}
-                triggerClassName="!text-slate-700 !border-slate-400 !font-semibold"
+                appearance="employee-list"
                 variant="chip"
                 portal
                 hideScrollbar
               />
               ))}
             </div>
+
+            <DateField
+              label="From"
+              value={fromDate}
+              onChange={onFromDateChange}
+              className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-600 [&>div]:w-[150px]"
+              inputClassName="!h-8 !w-full !rounded-xl !px-3 !pr-10 !text-xs"
+              maxDate={toDate || undefined}
+              allowFutureDates
+              portal
+            />
+
+            <DateField
+              label="To"
+              value={toDate}
+              onChange={onToDateChange}
+              className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-600 [&>div]:w-[150px]"
+              inputClassName="!h-8 !w-full !rounded-xl !px-3 !pr-10 !text-xs"
+              minDate={fromDate || undefined}
+              allowFutureDates
+              portal
+            />
 
           </div>
         </div>

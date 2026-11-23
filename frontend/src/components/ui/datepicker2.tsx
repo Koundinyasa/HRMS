@@ -408,9 +408,9 @@ export function DatePicker2({
                         onClick={() => handleSelectDay(cell)}
                         title={hol?.name}
                         className={cn(
-                          "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-xs font-medium transition-colors duration-100 sm:h-10 sm:w-10 sm:text-sm",
+                          "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-sm font-medium transition-colors duration-100 sm:h-10 sm:w-10",
                           cell.disabled
-                            ? "cursor-not-allowed text-slate-300 opacity-40"
+                            ? "cursor-not-allowed text-slate-900"
                             : cell.selected
                             ? "font-bold text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.6)]"
                             : isHol
@@ -422,14 +422,25 @@ export function DatePicker2({
                         style={
                           cell.selected
                             ? {
+                                color: "#FFFFFF",
                                 background:
                                   "linear-gradient(135deg, var(--primary-color), #A78BFA)",
                               }
+                            : cell.disabled
+                              ? { color: "#000000", opacity: 1 }
                             : isHol && !isToday
-                              ? { backgroundColor: "rgba(245, 158, 11, 0.15)" }
+                              ? {
+                                  color: "#92400E",
+                                  backgroundColor: "rgba(245, 158, 11, 0.15)",
+                                }
                               : isToday && !cell.selected
-                                ? { backgroundColor: "rgba(124, 58, 237, 0.12)" }
-                                : undefined
+                                ? {
+                                    color: "var(--primary-color)",
+                                    backgroundColor: "rgba(124, 58, 237, 0.12)",
+                                  }
+                                : {
+                                    color: "#000000",
+                                  }
                         }
                       >
                         {cell.day}

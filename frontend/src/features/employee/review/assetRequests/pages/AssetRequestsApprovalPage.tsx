@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { History } from "lucide-react";
 
+import ReviewPagination from "../../components/ReviewPagination";
 import RequisitionNavbar from "../../requisition/components/RequisitionNavbar";
 import RequisitionToolbar from "../../requisition/components/RequisitionToolbar";
 import { useAssetApproval } from "../../../asset/hooks/useAssetApproval";
@@ -25,6 +26,8 @@ export default function AssetRequestsApprovalPage() {
   } = useAssetApproval();
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
   const [showHistory, setShowHistory] = useState(false);
   const [rejectionRequest, setRejectionRequest] =
     useState<AssetRecord | null>(null);
@@ -44,6 +47,17 @@ export default function AssetRequestsApprovalPage() {
       ].some((field) => String(field ?? "").toLowerCase().includes(value)),
     );
   }, [requests, search]);
+  const pageCount = Math.max(1, Math.ceil(visibleRequests.length / rowsPerPage));
+  const safeCurrentPage = Math.min(currentPage, pageCount);
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
 
   const getRequestId = (request: AssetRecord) =>
     Number(getFieldValue(request, "RequestID") ?? 0);
@@ -126,7 +140,7 @@ export default function AssetRequestsApprovalPage() {
         <RequisitionNavbar title="Asset Requests" />
         <RequisitionToolbar
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={handleSearchChange}
           onApprove={() => void updateSelected("approve")}
           onReject={() => void updateSelected("reject")}
           onHistory={() => setShowHistory((current) => !current)}
@@ -161,9 +175,24 @@ export default function AssetRequestsApprovalPage() {
           <AssetRequestsTable
             requests={visibleRequests}
             selectedIds={selectedIds}
+            currentPage={safeCurrentPage}
+            rowsPerPage={rowsPerPage}
             onSelectAll={toggleSelectAll}
             onSelect={toggleSelect}
             isApproving={isApproving}
+          />
+        )}
+
+        {!isLoading && (
+          <ReviewPagination
+            totalItems={visibleRequests.length}
+            currentPage={safeCurrentPage}
+            rowsPerPage={rowsPerPage}
+            onPageChange={setCurrentPage}
+            onRowsPerPageChange={(size) => {
+              setRowsPerPage(size);
+              setCurrentPage(1);
+            }}
           />
         )}
       </div>
@@ -286,15 +315,23 @@ function getDisplayField(record: AssetRecord, label: string) {
 function AssetRequestsTable({
   requests,
   selectedIds,
+  currentPage,
+  rowsPerPage,
   onSelectAll,
   onSelect,
 }: {
   requests: AssetRecord[];
   selectedIds: number[];
+  currentPage: number;
+  rowsPerPage: number;
   onSelectAll: () => void;
   onSelect: (id: number) => void;
   isApproving: boolean;
 }) {
+  const visibleRequests = requests.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage,
+  );
   const allSelected =
     requests.length > 0 &&
     requests.every((request) =>
@@ -302,7 +339,74 @@ function AssetRequestsTable({
     );
 
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+    <>
+    <div className="space-y-3 lg:hidden">
+      <label className="flex items-center gap-2 rounded-md bg-[#d5e9f7] px-3 py-3 text-sm font-medium text-slate-800">
+        <input
+          type="checkbox"
+          checked={allSelected}
+          onChange={onSelectAll}
+          aria-label="Select all asset requests"
+        />
+        Select all
+      </label>
+
+      {requests.length === 0 ? (
+        <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-sm text-slate-400">
+          No asset requests found
+        </div>
+      ) : (
+        visibleRequests.map((request) => {
+          const requestId = Number(getFieldValue(request, "RequestID") ?? 0);
+          return (
+            <div
+              key={`card-${requestId}`}
+              className="rounded-md border border-slate-300 bg-white p-3 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold text-slate-900">Request #{requestId}</p>
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(requestId)}
+                  onChange={() => onSelect(requestId)}
+                  aria-label={`Select asset request ${requestId}`}
+                  className="mt-0.5 shrink-0"
+                />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Employee</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "EmployeeName") ?? "—")}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Asset</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "AssetName") ?? "—")}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Type</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "AssetType") ?? "—")}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Date</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "RequestDate") ?? "—")}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Quantity</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "Quantity") ?? "—")}</p>
+            </div>
+                <div className="col-span-2 min-w-0">
+                  <p className="text-[11px] uppercase tracking-wide text-slate-500">Reason</p>
+                  <p className="mt-0.5 break-words text-sm text-slate-800">{String(getFieldValue(request, "Remarks") ?? "—")}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })
+      )}
+    </div>
+
+    <div className="hidden overflow-x-auto rounded-md border border-slate-200 bg-white lg:block">
       <table className="min-w-[900px] w-full">
         <thead>
           <tr className="bg-[#d5e9f7] text-left text-sm text-slate-800">
@@ -331,7 +435,7 @@ function AssetRequestsTable({
               </td>
             </tr>
           ) : (
-            requests.map((request) => {
+            visibleRequests.map((request) => {
               const requestId = Number(getFieldValue(request, "RequestID") ?? 0);
               return (
               <tr key={requestId} className="border-t border-slate-800/70 text-sm text-slate-800">
@@ -357,5 +461,6 @@ function AssetRequestsTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

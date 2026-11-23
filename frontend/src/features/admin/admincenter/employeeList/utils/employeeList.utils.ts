@@ -1,6 +1,7 @@
 import {
   isEmployeeFull,
   type Employee,
+  type EmployeeFilterDropdownData,
   type EmployeeFilterType,
 } from "../api/employeeListApi";
 
@@ -11,30 +12,69 @@ export type ColumnFilters = Record<string, string>;
 export interface FilterDef {
   key: string;
   label: string;
+  source: keyof EmployeeFilterDropdownData;
   pick: (employee: Employee) => string | null | undefined;
 }
 
 export const text = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
+export function formatName(name: string): string {
+  return name
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
 export const fieldOf = (employee: Employee, key: string): unknown =>
   (employee as unknown as Record<string, unknown>)[key];
 
 export function getStatus(employee: Employee): string {
-  return employee.EmpStatus ?? employee.EmployeeStatus ?? (employee.ExitDate ? "Left" : "Active");
+  return (
+    [employee.Status, employee.EmpStatus, employee.EmployeeStatus]
+      .find((status) => typeof status === "string" && status.trim() !== "")
+      ?.trim() ?? "—"
+  );
 }
 
 export const FILTERS: FilterDef[] = [
-  { key: "branch", label: "Branch", pick: (e) => (isEmployeeFull(e) ? e.BranchName : null) },
-  { key: "leave", label: "Leave policy", pick: (e) => (isEmployeeFull(e) ? e.LeavePolicyName : null) },
-  { key: "attendance", label: "Attendance", pick: (e) => (isEmployeeFull(e) ? e.AttendanceType : null) },
+  {
+    key: "branch",
+    label: "Branch",
+    source: "branches",
+    pick: (e) => (isEmployeeFull(e) ? e.BranchName : null),
+  },
+  {
+    key: "leave",
+    label: "Leave policy",
+    source: "leavePolicies",
+    pick: (e) => (isEmployeeFull(e) ? e.LeavePolicyName : null),
+  },
+  {
+    key: "attendance",
+    label: "Attendance",
+    source: "attendanceStatuses",
+    pick: (e) => (isEmployeeFull(e) ? e.AttendanceType : null),
+  },
   {
     key: "salary",
     label: "Salary structure",
+    source: "salaryStructures",
     pick: (e) => (isEmployeeFull(e) ? e.SalaryStructureName ?? e.SalaryStructure : null),
   },
-  { key: "designation", label: "Designation", pick: (e) => (isEmployeeFull(e) ? e.DesignationName : null) },
-  { key: "status", label: "Status", pick: getStatus },
+  {
+    key: "designation",
+    label: "Designation",
+    source: "designations",
+    pick: (e) => (isEmployeeFull(e) ? e.DesignationName : null),
+  },
+  {
+    key: "status",
+    label: "Status",
+    source: "employmentStatuses",
+    pick: getStatus,
+  },
 ];
 
 /** The dashboard cards open this list with ?type=... */

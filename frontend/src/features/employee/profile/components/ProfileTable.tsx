@@ -212,31 +212,303 @@ field.label,
  ),
  );
  
+ if (section.title === "Family Details") {
+ return (
+ <section className="mx-[-0.75rem] w-[calc(100%+1.5rem)] overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm sm:mx-[-1rem] sm:w-[calc(100%+2rem)]">
+ <div className="flex items-center justify-between gap-4 px-5 py-5 sm:px-7">
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+ {Icon && <Icon className="h-5 w-5 text-blue-600" />}
+ </div>
+ <h2 className="truncate text-xl font-bold text-slate-900">
+ {section.title}
+ </h2>
+ </div>
+ <p className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-800">
+ {section.records.length} {section.records.length === 1 ? "Record" : "Records"}
+ </p>
+ </div>
+ 
+ <div className="w-full overflow-x-auto">
+ <table className="w-full min-w-[900px] border-collapse">
+ <thead>
+ <tr className="bg-slate-50">
+ {headers.map((field) => (
+ <th
+ key={field.label}
+ scope="col"
+ className="whitespace-nowrap border border-slate-300 px-5 py-4 text-left text-[13px] font-bold uppercase tracking-wide text-slate-900"
+ >
+ {field.label}
+ </th>
+ ))}
+ </tr>
+ </thead>
+ <tbody>
+ {section.records.map((record, recordIndex) => (
+ <tr
+ key={recordIndex}
+ className="transition-colors even:bg-slate-50/60 hover:bg-blue-50/70"
+ >
+ {headers.map((field) => {
+ const value = record.fields.find(
+ (item) => item.label === field.label,
+ )?.value;
+ 
+ return (
+ <td
+ key={field.label}
+ className="whitespace-nowrap border border-slate-300 px-5 py-6 text-[15px] font-medium text-slate-900"
+ >
+ {value == null ? "-" : String(value)}
+ </td>
+ );
+ })}
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ </section>
+ );
+ }
+ 
+ if (section.title === "Education") {
+ return (
+ <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-7">
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+ {Icon && <Icon className="h-5 w-5 text-blue-600" />}
+ </div>
+ <div className="min-w-0">
+ <h2 className="truncate text-xl font-bold text-slate-900">
+ {section.title}
+ </h2>
+ <p className="mt-0.5 text-sm text-slate-500">
+ Academic qualifications
+ </p>
+ </div>
+ </div>
+ <p className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-800">
+ {section.records.length} {section.records.length === 1 ? "Record" : "Records"}
+ </p>
+ </div>
+ 
+ <div className="w-full overflow-x-auto">
+ <table className="w-full min-w-[1100px] border-collapse">
+ <thead>
+ <tr className="bg-slate-50">
+ {headers.map((field) => (
+ <th
+ key={field.label}
+ scope="col"
+ className="whitespace-nowrap border border-slate-200 px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-800"
+ >
+ {field.label}
+ </th>
+ ))}
+ </tr>
+ </thead>
+ <tbody>
+ {section.records.map((record, recordIndex) => (
+ <tr
+ key={recordIndex}
+ className="transition-colors even:bg-slate-50/60 hover:bg-blue-50/70"
+ >
+ {headers.map((field) => {
+ const value = record.fields.find(
+ (item) => item.label === field.label,
+ )?.value;
+ 
+ return (
+ <td
+ key={field.label}
+ className="whitespace-nowrap border border-slate-200 px-5 py-5 text-sm font-medium text-slate-900"
+ >
+ {value == null ? "-" : String(value)}
+ </td>
+ );
+ })}
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ </section>
+ );
+ }
+ 
+ if (section.title === "Experience") {
+ return (
+ <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-7">
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+ {Icon && <Icon className="h-5 w-5 text-blue-600" />}
+ </div>
+ <div className="min-w-0">
+ <h2 className="truncate text-xl font-bold text-slate-900">
+ {section.title}
+ </h2>
+ <p className="mt-0.5 text-sm text-slate-500">
+ Your professional experience
+ </p>
+ </div>
+ </div>
+ <p className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-800">
+ {section.records.length} {section.records.length === 1 ? "Record" : "Records"}
+ </p>
+ </div>
+ 
+ <div className="w-full overflow-x-auto">
+ <table className="w-full min-w-[1200px] border-collapse">
+ <thead>
+ <tr className="bg-slate-50">
+ {headers.map((field) => (
+ <th
+ key={field.label}
+ scope="col"
+ className="whitespace-nowrap border border-slate-200 px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-800"
+ >
+ {field.label}
+ </th>
+ ))}
+ </tr>
+ </thead>
+ <tbody>
+ {section.records.map((record, recordIndex) => (
+ <tr
+ key={recordIndex}
+ className="transition-colors even:bg-slate-50/60 hover:bg-blue-50/70"
+ >
+ {headers.map((field) => {
+ const value = record.fields.find(
+ (item) => item.label === field.label,
+ )?.value;
+ 
+ return (
+ <td
+ key={field.label}
+ className="whitespace-nowrap border border-slate-200 px-5 py-5 text-sm font-medium text-slate-900"
+ >
+ {typeof value === "boolean"
+ ? value
+ ? "Yes"
+ : "No"
+ : value == null
+ ? "-"
+ : String(value)}
+ </td>
+ );
+ })}
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ </section>
+ );
+ }
+ 
+ if (section.title === "Bank Details") {
+ return (
+ <section className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-7">
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+ {Icon && <Icon className="h-5 w-5 text-blue-600" />}
+ </div>
+ <div className="min-w-0">
+ <h2 className="truncate text-xl font-bold text-slate-900">
+ {section.title}
+ </h2>
+ <p className="mt-0.5 text-sm text-slate-500">
+ Your registered bank account
+ </p>
+ </div>
+ </div>
+ <p className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-800">
+ {section.records.length} {section.records.length === 1 ? "Account" : "Accounts"}
+ </p>
+ </div>
+ 
+ <div className="w-full overflow-x-auto">
+ <table className="w-full min-w-[1100px] border-collapse">
+ <thead>
+ <tr className="bg-slate-50">
+ {headers.map((field) => (
+ <th
+ key={field.label}
+ scope="col"
+ className="whitespace-nowrap border border-slate-200 px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-800"
+ >
+ {field.label}
+ </th>
+ ))}
+ </tr>
+ </thead>
+ <tbody>
+ {section.records.map((record, recordIndex) => (
+ <tr
+ key={recordIndex}
+ className="transition-colors even:bg-slate-50/60 hover:bg-blue-50/70"
+ >
+ {headers.map((field) => {
+ const value = record.fields.find(
+ (item) => item.label === field.label,
+ )?.value;
+ 
+ return (
+ <td
+ key={field.label}
+ className="whitespace-nowrap border border-slate-200 px-5 py-5 text-sm font-medium text-slate-900"
+ >
+ {typeof value === "boolean"
+ ? value
+ ? "Yes"
+ : "No"
+ : value == null
+ ? "-"
+ : String(value)}
+ </td>
+ );
+ })}
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ </section>
+ );
+ }
+ 
  return (
  <>
- <Card className="w-full max-w-full overflow-hidden border-0 shadow-none">
+ <Card className="w-full max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
  <CardContent className="p-0">
  
  {/* =================================================
  SECTION HEADER
  ================================================= */}
  
- <div className="flex items-center gap-3 px-6 py-5">
- <div className="flex h-8 w-8 items-center justify-center">
+ <div className="flex items-center justify-between gap-4 px-5 py-5 sm:px-7">
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
  {Icon && (
  <Icon className="h-5 w-5 text-blue-600" />
  )}
  </div>
  
- <div>
- <h2 className="text-base font-semibold text-slate-900">
+ <div className="min-w-0">
+ <h2 className="truncate text-xl font-bold text-slate-900">
  {section.title}
  </h2>
- 
- <p className="text-xs text-slate-500">
+ </div>
+ </div>
+ <p className="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-800">
  {section.records.length} Records
  </p>
- </div>
  </div>
  
  {/* =================================================
@@ -247,12 +519,13 @@ field.label,
  <table className="w-full min-w-[900px] border-collapse">
  
  <thead>
- <tr className="border-y border-slate-300">
+ <tr className="border-y border-slate-200 bg-slate-50">
  
  {headers.map((field) => (
  <th
  key={field.label}
- className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wide text-slate-700"
+ scope="col"
+ className="whitespace-nowrap px-5 py-4 text-left text-[13px] font-bold uppercase tracking-wide text-slate-900"
  >
  {field.label}
  </th>
@@ -268,7 +541,7 @@ field.label,
  
  <tr
  key={recordIndex}
- className="border-b border-slate-300"
+ className="border-b border-slate-100 transition-colors even:bg-slate-50/60 last:border-b-0 hover:bg-blue-50/70"
  >
  
  {headers.map(
@@ -355,7 +628,7 @@ field.label,
  return (
  <td
  key={fieldIndex}
- className="px-4 py-3 text-sm text-slate-700"
+ className="whitespace-nowrap px-5 py-4 text-[15px] font-medium text-slate-900"
  >
  {fieldValue !==
  undefined &&
@@ -491,4 +764,3 @@ field.label,
  </>
  );
 }
- 

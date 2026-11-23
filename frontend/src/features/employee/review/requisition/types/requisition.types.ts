@@ -92,6 +92,8 @@ export interface LeaveActionRequest {
 export interface RequisitionTableProps {
   requisitions: Requisition[];
   selectedIds: string[];
+  currentPage: number;
+  rowsPerPage: number;
   onSelectAll: () => void;
   onSelect: (id: string) => void;
 }

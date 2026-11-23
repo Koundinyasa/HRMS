@@ -385,6 +385,7 @@ export default function CompanyForm() {
                 onBlur={handleDateBlur}
                 open={dateCalendarOpen}
                 onOpenChange={setDateCalendarOpen}
+                portal
                 monthLabel={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
                 weekdayLabels={WEEKDAY_LABELS}
                 cells={getDateCells(viewYear, viewMonth, companyData.dateOfEstablishment)}

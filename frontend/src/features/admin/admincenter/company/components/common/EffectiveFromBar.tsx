@@ -137,6 +137,7 @@ export function EffectiveFromBar({
               onBlur={() => {}}
               open={open}
               onOpenChange={setOpen}
+              portal
               monthLabel={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
               weekdayLabels={WEEKDAY_LABELS}
               cells={getDateCells(viewYear, viewMonth, value)}

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -125,65 +126,6 @@ export class EmployeeDetailsService {
 
       throw new InternalServerErrorException(
         'Failed to fetch organization chart',
-      );
-    }
-  }
-
-  async updateEmployeeGeneralDetails(
-    dto: UpdateEmployeeGeneralDetailsDto,
-    modifiedBy: number,
-  ) {
-    try {
-      if (!modifiedBy || modifiedBy <= 0) {
-        throw new BadRequestException('Invalid logged-in user.');
-      }
-
-      const pool = await this.databaseService.connect();
-
-      const result = await pool
-        .request()
-        .input('EmployeeID', dto.employeeId)
-        .input('FirstName', dto.firstName ?? null)
-        .input('LastName', dto.lastName ?? null)
-        .input('GenderID', dto.genderId ?? null)
-        .input('MaritalStatusID', dto.maritalStatusId ?? null)
-        .input('DOB', dto.dob ?? null)
-        .input('DOJ', dto.doj ?? null)
-        .input('DOL', dto.dol ?? null)
-        .input('Grade', dto.grade ?? null)
-        .input('ProfilePhoto', dto.profilePhoto ?? null)
-        .input('ReportingManagerID', dto.reportingManagerId ?? null)
-        .input('FatherName', dto.fatherName ?? null)
-        .input('SpouseName', dto.spouseName ?? null)
-        .input('Modifiedby', modifiedBy)
-        .execute('USP_UpdateEmployeeGeneralDetails');
-
-      const response = result.recordset?.[0];
-
-      if (!response) {
-        throw new InternalServerErrorException(
-          'No response received from stored procedure.',
-        );
-      }
-
-      if (response.StatusCode !== 200) {
-        throw new BadRequestException(response.Message);
-      }
-
-      return {
-        success: true,
-        statusCode: response.StatusCode,
-        message: response.Message,
-      };
-    } catch (error) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-
-      console.error('Update Employee General Details Error:', error);
-
-      throw new InternalServerErrorException(
-        'Failed to update employee general details.',
       );
     }
   }
@@ -897,6 +839,115 @@ export class EmployeeDetailsService {
       console.error('Email validation error:', error);
 
       throw new InternalServerErrorException('Failed to validate email ID.');
+    }
+  }
+
+  // ==========================================
+  // Company Dropdown Data  (NEW)
+  // ==========================================
+
+  async getCompanyDropdownData(companyId: number) {
+    try {
+      if (!Number.isInteger(companyId) || companyId <= 0) {
+        throw new BadRequestException('Invalid logged-in company.');
+      }
+
+      const pool = await this.databaseService.connect();
+
+      const result = await pool
+        .request()
+        .input('CompanyID', sql.Int, companyId)
+        .execute('USP_GetCompanyDropdownData');
+
+      const recordsets = result.recordsets ?? [];
+
+      return {
+        success: true,
+        data: {
+          branches: recordsets[0] ?? [],
+          salaryStructures: recordsets[1] ?? [],
+          leaveTypeNames: recordsets[2] ?? [],
+          leaveTypeCodes: recordsets[3] ?? [],
+          attendanceStatusCodes: recordsets[4] ?? [],
+          attendanceStatuses: recordsets[5] ?? [],
+          designations: recordsets[6] ?? [],
+          employmentStatuses: recordsets[7] ?? [],
+          leavePolicies: recordsets[8] ?? [],
+          monthYears: recordsets[9] ?? [],
+        },
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      console.error('Error while fetching company dropdown data:', error);
+
+      throw new InternalServerErrorException(
+        'Unable to fetch company dropdown data.',
+      );
+    }
+  }
+
+
+  async updateEmployeeGeneralDetails(
+    dto: UpdateEmployeeGeneralDetailsDto,
+    modifiedBy: number,
+  ) {
+    try {
+      if (!modifiedBy || modifiedBy <= 0) {
+        throw new BadRequestException('Invalid logged-in user.');
+      }
+
+      const pool = await this.databaseService.connect();
+
+      const result = await pool
+        .request()
+        .input('EmployeeID', dto.employeeId)
+        .input('FirstName', dto.firstName ?? null)
+        .input('LastName', dto.lastName ?? null)
+        .input('GenderID', dto.genderId ?? null)
+        .input('MaritalStatusID', dto.maritalStatusId ?? null)
+        .input('DOB', dto.dob ?? null)
+        .input('DOJ', dto.doj ?? null)
+        .input('DOL', dto.dol ?? null)
+        .input('Grade', dto.grade ?? null)
+        .input('ProfilePhoto', dto.profilePhoto ?? null)
+        .input('ReportingManagerID', dto.reportingManagerId ?? null)
+        .input('FatherName', dto.fatherName ?? null)
+        .input('SpouseName', dto.spouseName ?? null)
+        .input('Modifiedby', modifiedBy)
+        .execute('USP_UpdateEmployeeGeneralDetails');
+
+      const response = result.recordset?.[0];
+
+      if (!response) {
+        throw new InternalServerErrorException(
+          'No response received from stored procedure.',
+        );
+      }
+
+      // Handle stored procedure response
+      if (response.StatusCode !== 200) {
+        throw new HttpException(response.Message, response.StatusCode);
+      }
+
+      return {
+        success: true,
+        statusCode: response.StatusCode,
+        message: response.Message,
+      };
+    } catch (error) {
+      // Preserve HTTP exceptions from SP and service validation
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      console.error('Update Employee General Details Error:', error);
+
+      throw new InternalServerErrorException(
+        'Failed to update employee general details.',
+      );
     }
   }
 }

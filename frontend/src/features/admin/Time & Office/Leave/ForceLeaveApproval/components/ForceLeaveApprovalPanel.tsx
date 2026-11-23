@@ -8,6 +8,7 @@ import EmptyState from "./EmptyState";
 import ForceLeaveApprovalTabs from "./ForceLeaveApprovalTabs";
 import ForceLeaveApprovalTable from "./ForceLeaveApprovalTable";
 import ForceLeaveApprovalRejectDialog from "./ForceLeaveApprovalRejectDialog";
+import ForceLeaveApprovalCancelDialog from "./ForceLeaveApprovalCancelDialog";
 import ForceLeaveApprovalPaginationControls, { useForceLeaveApprovalPagination } from "./ForceLeaveApprovalPaginationControls";
 import ForceLeaveApprovalHeader from "./ForceLeaveApprovalHeader";
 import ForceLeaveApprovalFilterBar from "./ForceLeaveApprovalFilterBar";
@@ -99,19 +100,25 @@ const filterLeaveApprovalRows = ({
   filters: FilterValues;
   filterOptions: Record<string, FilterOption[]>;
 }): LeaveApprovalRow[] => {
-  if (viewType === "cancellation") return [];
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
+  const previousMonth = new Date(currentYear, currentMonth - 1, 1);
+  const targetMonth = monthType === "current" ? currentMonth : previousMonth.getMonth();
+  const targetYear = monthType === "current" ? currentYear : previousMonth.getFullYear();
   const searchTerm = search.trim().toLocaleLowerCase();
   const serverFilteredKeys = new Set<keyof FilterValues>(
-    (["branch", "salaryStructure", "leave", "attendance", "designation", "empStatus"] as const)
-      .filter((key) => key === "branch"
-        ? getSelectedIds(filters.branch, filterOptions.branch).length > 0
-        : getSingleSelectedId(filters[key], filterOptions[key]) !== undefined),
+    (["salaryStructure", "leave", "attendance", "designation", "empStatus"] as const)
+      .filter((key) => getSingleSelectedId(filters[key], filterOptions[key]) !== undefined),
   );
+  const selectedBranchCount = getSelectedIds(filters.branch, filterOptions.branch).length;
+  if (selectedBranchCount === 1 || (viewType === "applied" && selectedBranchCount > 0)) {
+    serverFilteredKeys.add("branch");
+  }
 
   return rows.filter((row) => {
+    if (viewType === "cancellation" && !row.isCancellation) return false;
+
     const matchesSearch = !searchTerm ||
       row.employeeName.toLocaleLowerCase().includes(searchTerm) ||
       row.employeeId.toLocaleLowerCase().includes(searchTerm);
@@ -143,9 +150,12 @@ const filterLeaveApprovalRows = ({
       matchesFilter("empStatus", row.employeeStatusId, row.employeeStatus);
     if (!matchesDropdowns) return false;
 
+    if (viewType === "cancellation") return true;
+
     const dateText = row.date || row.fromDate;
     const iso = dateText.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     const dmy = dateText.match(/^(\d{1,2})[/-]([A-Za-z]{3}|\d{1,2})[/-](\d{4})$/);
+    const formattedDmy = dateText.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
     let year: number;
     let month: number;
     if (iso) {
@@ -154,11 +164,13 @@ const filterLeaveApprovalRows = ({
     } else if (dmy) {
       year = Number(dmy[3]);
       month = /^\d+$/.test(dmy[2]) ? Number(dmy[2]) - 1 : new Date(`${dmy[2]} 1, ${dmy[3]}`).getMonth();
+    } else if (formattedDmy) {
+      year = Number(formattedDmy[3]);
+      month = new Date(`${formattedDmy[2]} 1, ${formattedDmy[3]}`).getMonth();
     } else {
-      return monthType === "non-current";
+      return false;
     }
-    const isCurrentMonth = month === currentMonth && year === currentYear;
-    return monthType === "current" ? isCurrentMonth : !isCurrentMonth;
+    return month === targetMonth && year === targetYear;
   });
 };
 
@@ -172,11 +184,15 @@ export default function ForceLeaveApprovalPanel() {
   const [filters, setFilters] =
     useState<FilterValues>({});
   const [search, setSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [showFilters, setShowFilters] = useState(true);
   const [selectedIds, setSelectedIds] =
     useState<Set<number>>(new Set());
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const filterOptions = useMemo<Record<string, FilterOption[]>>(() => ({
     branch: toFilterOptions(dropdownData?.branches ?? [], ["branchId", "id", "value"], ["branchName", "name", "label"]),
     salaryStructure: toFilterOptions(dropdownData?.salaryStructures ?? [], ["salaryStructureId", "structureId", "id", "value", "salaryStructure", "structureName"], ["salaryStructureName", "salaryStructure", "structureName", "salaryStructureDesc", "description", "name", "label"]),
@@ -195,6 +211,8 @@ export default function ForceLeaveApprovalPanel() {
     viewType,
     monthType,
     approverId: approverId ?? undefined,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
     branchId: getSelectedIds(filters.branch, filterOptions.branch).length === 1
       ? getSelectedIds(filters.branch, filterOptions.branch)[0]
       : undefined,
@@ -210,6 +228,12 @@ export default function ForceLeaveApprovalPanel() {
 
   const updateFilter = (key: keyof FilterValues, value: string[]) => {
     setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+    setSelectedIds(new Set());
+  };
+  const updateDateRange = (key: "from" | "to", value: string) => {
+    if (key === "from") setFromDate(value);
+    else setToDate(value);
     setPage(1);
     setSelectedIds(new Set());
   };
@@ -240,6 +264,8 @@ export default function ForceLeaveApprovalPanel() {
   ] = useApproveForceLeaveApprovals();
   const clearAllFilters = () => {
     setSearch("");
+    setFromDate("");
+    setToDate("");
     setFilters({});
     setPage(1);
     setSelectedIds(new Set());
@@ -333,26 +359,30 @@ export default function ForceLeaveApprovalPanel() {
   };
 
   const handleExcelDownload = () => {
-    const headers = [
-      "Approver Name",
-      "Employee Id",
-      "Employee Name",
-      "Leave Type",
-      "Applied Date",
-      "From Date",
-      "To Date",
-      "No. of Days",
-    ];
-    const exportRows = visibleRows.map((row) => [
-      row.approverName,
-      row.employeeId,
-      row.employeeName,
-      row.leaveName,
-      row.date,
-      row.fromDate,
-      row.toDate,
-      row.noofdaysDisplay,
-    ]);
+    const headers = viewType === "cancellation"
+      ? ["Employee Id", "Employee Name", "Leave Type", "Approved By", "Approved Date", "From Date", "To Date", "No. of Days"]
+      : ["Approver Name", "Employee Id", "Employee Name", "Leave Type", "Applied Date", "From Date", "To Date", "No. of Days"];
+    const exportRows = visibleRows.map((row) => viewType === "cancellation"
+      ? [
+          row.employeeId,
+          row.employeeName,
+          row.leaveName,
+          row.approverName || "-",
+          row.approvedDate || "-",
+          row.fromDate,
+          row.toDate,
+          row.noofdaysDisplay,
+        ]
+      : [
+          row.approverName,
+          row.employeeId,
+          row.employeeName,
+          row.leaveName,
+          row.date,
+          row.fromDate,
+          row.toDate,
+          row.noofdaysDisplay,
+        ]);
     const worksheet = XLSX.utils.aoa_to_sheet([headers, ...exportRows]);
 
     const workbook =
@@ -383,11 +413,15 @@ export default function ForceLeaveApprovalPanel() {
     <div className="w-full bg-[#F4F6FA] font-[Urbanist]">
 
       <ForceLeaveApprovalHeader
+        viewType={viewType}
+        showRejectAction={viewType === "applied"}
         hasSelection={hasSelection}
         isApproving={isApproving}
         isRejecting={isRejecting}
+        isCancelling={isCancelling}
         onApprove={() => void handleApprove()}
         onReject={openRejectDialog}
+        onCancel={() => setShowCancelDialog(true)}
         onExport={handleExcelDownload}
       />
 
@@ -404,7 +438,7 @@ export default function ForceLeaveApprovalPanel() {
           onClick={() =>
             switchMonth("current")
           }
-          className={`min-w-0 rounded-full px-2 py-2 text-center text-xs font-medium transition sm:px-4 sm:text-[15px] ${
+          className={`h-auto min-w-0 whitespace-normal rounded-full px-2 py-2 text-center text-xs font-medium leading-tight transition sm:px-4 sm:text-[15px] ${
             monthType === "current"
               ? "bg-[#914f3f] text-white"
               : "bg-[#E1E3E7] text-[#172033] hover:bg-[#f8e4df] hover:text-[#9a5547]"
@@ -413,29 +447,29 @@ export default function ForceLeaveApprovalPanel() {
           Current Month Details
         </Button>
 
-        {/* <Button variant="ghost"
+        <Button variant="ghost"
           type="button"
-          onClick={() =>
-            switchMonth(
-              "non-current",
-            )
-          }
-          className={`min-w-0 rounded-full px-2 py-2 text-center text-xs font-medium transition sm:px-4 sm:text-[15px] ${
+          onClick={() => switchMonth("non-current")}
+          className={`h-auto min-w-0 whitespace-normal rounded-full px-2 py-2 text-center text-xs font-medium leading-tight transition sm:px-4 sm:text-[15px] ${
             monthType === "non-current"
               ? "bg-[#914f3f] text-white"
               : "bg-[#E1E3E7] text-[#172033] hover:bg-[#f8e4df] hover:text-[#9a5547]"
           }`}
         >
           Non-Current Month Details
-        </Button> */}
+        </Button>
 
       </div>
       <ForceLeaveApprovalFilterBar
         show={showFilters}
         searchValue={search}
+        fromDate={fromDate}
+        toDate={toDate}
         filters={filters}
         options={filterOptions}
         onSearchChange={handleSearchChange}
+        onFromDateChange={(value) => updateDateRange("from", value)}
+        onToDateChange={(value) => updateDateRange("to", value)}
         onFilterChange={updateFilter}
         onClear={clearAllFilters}
         onClose={() => setShowFilters(false)}
@@ -465,6 +499,7 @@ export default function ForceLeaveApprovalPanel() {
           <>
             <ForceLeaveApprovalTable
               rows={paginatedRows}
+              viewType={viewType}
               selectedIds={Array.from(
                 selectedIds,
               )}
@@ -504,6 +539,14 @@ export default function ForceLeaveApprovalPanel() {
           onClose={() => setShowRejectDialog(false)}
           onRejected={() => setSelectedIds(new Set())}
           onSubmittingChange={setIsRejecting}
+        />
+      )}
+      {showCancelDialog && (
+        <ForceLeaveApprovalCancelDialog
+          rows={selectedRows}
+          onClose={() => setShowCancelDialog(false)}
+          onCancelled={() => setSelectedIds(new Set())}
+          onSubmittingChange={setIsCancelling}
         />
       )}
     </div>

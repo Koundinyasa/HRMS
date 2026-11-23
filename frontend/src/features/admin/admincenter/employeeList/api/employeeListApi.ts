@@ -54,6 +54,7 @@ export interface EmployeeFull {
   AttendanceType: string | null;
  
   /* Optional fields if backend sends them */
+  Status?: string | null;
   Gender?: string | null;
   EmployeeStatus?: string | null;
   EmpStatus?: string | null;
@@ -75,6 +76,7 @@ export interface EmployeeBasic {
   JoiningDate?: string | null;
   ExitDate?: string | null;
  
+  Status?: string | null;
   EmployeeStatus?: string | null;
   EmpStatus?: string | null;
   ConfirmationStatus?: string | null;
@@ -139,6 +141,8 @@ export interface EmployeeClassification {
   ProfilePhoto: string | null;
   BranchName: string | null;
   BankName: string | null;
+  BankID?: string | number | null;
+  bankId?: string | number | null;
   AccountNumber: string | null;
   IFSC: string | null;
   LeavePolicy: string | null;
@@ -219,6 +223,33 @@ export interface EmployeeDetailData {
   workflowDetails: EmployeeWorkflow[];
 }
  
+export interface EmployeeDropdownOption {
+  ID: number;
+  Name?: string;
+  Code?: string;
+  MonthName?: string;
+  YearNo?: number;
+}
+
+export interface EmployeeFilterDropdownData {
+  branches: EmployeeDropdownOption[];
+  salaryStructures: EmployeeDropdownOption[];
+  leaveTypeNames: EmployeeDropdownOption[];
+  leaveTypeCodes: EmployeeDropdownOption[];
+  attendanceStatusCodes: EmployeeDropdownOption[];
+  attendanceStatuses: EmployeeDropdownOption[];
+  designations: EmployeeDropdownOption[];
+  employmentStatuses: EmployeeDropdownOption[];
+  leavePolicies: EmployeeDropdownOption[];
+  monthYears: EmployeeDropdownOption[];
+}
+
+interface GetEmployeeFilterDropdownDataResponse {
+  success: boolean;
+  data?: Partial<EmployeeFilterDropdownData>;
+  message?: string;
+}
+
 interface GetEmployeeDetailResponse {
   success: boolean;
   data?: EmployeeDetailData;
@@ -229,6 +260,38 @@ interface GetEmployeeDetailResponse {
 
 export const employeeListApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+      getEmployeeFilterDropdownData: builder.query<
+        EmployeeFilterDropdownData,
+        void
+      >({
+        query: () => ({
+          url: "admin/employee-details/company-dropdown-data",
+          method: "GET",
+        }),
+        transformResponse: (
+          response: GetEmployeeFilterDropdownDataResponse
+        ): EmployeeFilterDropdownData => {
+          if (!response?.success || !response.data) {
+            throw new Error(
+              response?.message ?? "Could not load employee filter options."
+            );
+          }
+
+          return {
+            branches: response.data.branches ?? [],
+            salaryStructures: response.data.salaryStructures ?? [],
+            leaveTypeNames: response.data.leaveTypeNames ?? [],
+            leaveTypeCodes: response.data.leaveTypeCodes ?? [],
+            attendanceStatusCodes: response.data.attendanceStatusCodes ?? [],
+            attendanceStatuses: response.data.attendanceStatuses ?? [],
+            designations: response.data.designations ?? [],
+            employmentStatuses: response.data.employmentStatuses ?? [],
+            leavePolicies: response.data.leavePolicies ?? [],
+            monthYears: response.data.monthYears ?? [],
+          };
+        },
+      }),
+
       /* ========================================================
          GET ALL EMPLOYEES
  
@@ -362,6 +425,7 @@ export const employeeListApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetEmployeeFilterDropdownDataQuery,
   useGetEmployeesQuery,
   useGetEmployeeDetailQuery,
   useDeleteEmployeeMutation,

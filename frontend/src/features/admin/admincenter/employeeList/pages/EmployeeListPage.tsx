@@ -5,7 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { Employee } from "../api/employeeListApi";
 import ColumnHeaderCell from "../components/ColumnHeaderCell";
 import DeleteEmployeeDialog from "../components/DeleteEmployeeDialog";
-import EmployeeRow from "../components/EmployeeRow";
+import EmployeeRow, { EmployeeCard } from "../components/EmployeeRow";
 import MultiFilter from "../components/MultiFilter";
 import Pagination from "../components/Pagination";
 import {
@@ -77,9 +77,9 @@ export default function EmployeeListPage() {
             type="button"
             onClick={() => exportEmployeesCsv(list.employees)}
             disabled={list.employees.length === 0}
-            className="flex h-10 items-center gap-2 rounded-lg border border-[#E2E2E2] bg-white px-4 text-[13.5px] font-semibold text-[#131313] transition-colors hover:bg-[#F7F7F7] disabled:pointer-events-none disabled:opacity-50"
+            className="admin-export-csv-button flex h-9 items-center gap-2 rounded-lg border border-[#E2E2E2] bg-white px-3 text-[13.5px] font-semibold text-[#131313] transition-colors hover:bg-[#F7F7F7] disabled:pointer-events-none disabled:opacity-50"
           >
-            <Download size={16} strokeWidth={2.2} />
+            <Download size={14} strokeWidth={2.2} />
             Export CSV
           </button>
           <button
@@ -127,6 +127,12 @@ export default function EmployeeListPage() {
           />
         ))}
 
+        {list.filterOptionsLoading && (
+          <span role="status" className="text-[13px] text-[#626262]">
+            Loading filter options…
+          </span>
+        )}
+
         {list.hasActiveFilters && (
           <button
             type="button"
@@ -139,40 +145,71 @@ export default function EmployeeListPage() {
         )}
       </section>
 
+      {list.filterOptionsError && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F6D6C3] bg-[#FFF5EE] px-4 py-2.5 text-[13px] text-[#8A3D12]"
+        >
+          <span>{list.filterOptionsErrorMessage}</span>
+          <button
+            type="button"
+            onClick={() => void list.refetchFilterOptions()}
+            className="font-semibold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Table */}
       <section aria-label="Employees" className={card}>
-        <div className="overflow-x-auto">
-          <div className="min-w-[1120px]">
-            <div
-              className="grid items-center bg-[#FAFAFA] py-3"
-              style={{ gridTemplateColumns: GRID_COLUMNS }}
-            >
-              {COLUMNS.map((column) => (
-                <ColumnHeaderCell
-                  key={column.key}
-                  column={column}
-                  sort={list.sort}
-                  onSort={list.toggleSort}
-                  filterValue={list.columnFilters[column.key] ?? ""}
-                  onFilter={list.setColumnFilter}
-                />
-              ))}
-              <div
-                className="text-center text-[12px] font-semibold uppercase tracking-[0.04em] text-[#626262]"
-                style={{ width: ACTION_COLUMN_WIDTH }}
-              >
-                Actions
+        <div className="w-full">
+          <div className="w-full">
+            <div className="hidden overflow-x-auto lg:block">
+              <div className="min-w-[1160px]">
+                <div
+                  className="grid items-center bg-[#FAFAFA] py-3"
+                  style={{ gridTemplateColumns: GRID_COLUMNS }}
+                >
+                  {COLUMNS.map((column) => (
+                    <ColumnHeaderCell
+                      key={column.key}
+                      column={column}
+                      sort={list.sort}
+                      onSort={list.toggleSort}
+                      filterValue={list.columnFilters[column.key] ?? ""}
+                      onFilter={list.setColumnFilter}
+                    />
+                  ))}
+                  <div
+                    className="employee-list-column-heading text-center text-[12px] font-semibold uppercase tracking-[0.04em] text-[#626262]"
+                    style={{ width: ACTION_COLUMN_WIDTH }}
+                  >
+                    Actions
+                  </div>
+                </div>
+
+                {list.pageRows.map((employee) => (
+                  <EmployeeRow
+                    key={employee.EmployeeID}
+                    employee={employee}
+                    onOpen={openEmployee}
+                    onDelete={setToDelete}
+                  />
+                ))}
               </div>
             </div>
 
-            {list.pageRows.map((employee) => (
-              <EmployeeRow
-                key={employee.EmployeeID}
-                employee={employee}
-                onOpen={openEmployee}
-                onDelete={setToDelete}
-              />
-            ))}
+            <div className="space-y-2 p-3 lg:hidden">
+              {list.pageRows.map((employee) => (
+                <EmployeeCard
+                  key={employee.EmployeeID}
+                  employee={employee}
+                  onOpen={openEmployee}
+                  onDelete={setToDelete}
+                />
+              ))}
+            </div>
 
             {list.pageRows.length === 0 && (
               <div className="flex flex-col items-center gap-3 border-t border-[#EDEDED] py-16 text-[14px] text-[#626262]">

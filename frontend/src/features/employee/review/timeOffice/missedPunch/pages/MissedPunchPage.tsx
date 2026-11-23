@@ -2,6 +2,8 @@ import {
   useMemo,
   useState,
 } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import {
   useNavigate,
@@ -53,6 +55,25 @@ const toMissedPunchEmployee = (
   punchDate: getRowValue(row, ["punchDate", "date", "attendanceDate"]),
 });
 
+const getPageNumbers = (totalPages: number, currentPage: number) => {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  if (currentPage <= 2) return [1, 2, "…", totalPages] as const;
+  if (currentPage >= totalPages - 1) {
+    return [1, "…", totalPages - 1, totalPages] as const;
+  }
+  return [
+    1,
+    "…",
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    "…",
+    totalPages,
+  ] as const;
+};
+
 export default function MissedPunchPage({
   adminMode = false,
 }: {
@@ -63,6 +84,8 @@ export default function MissedPunchPage({
 
 function EmployeeMissedPunchPage() {
   const navigate = useNavigate();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
 
   const {
     employees,
@@ -98,6 +121,16 @@ function EmployeeMissedPunchPage() {
     employees,
     filters.searchText,
   ]);
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedEmployees = useMemo(
+    () =>
+      filteredEmployees.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
+      ),
+    [filteredEmployees, currentPage, pageSize],
+  );
 
   const handleRegularize = (
     employee: MissedPunchEmployee,
@@ -122,8 +155,14 @@ function EmployeeMissedPunchPage() {
       {/* Header / Navigation */}
       <MissedPunchNavbar
         filters={filters}
-        onFromDateChange={setFromDate}
-        onToDateChange={setToDate}
+        onFromDateChange={(value) => {
+          setFromDate(value);
+          setPage(1);
+        }}
+        onToDateChange={(value) => {
+          setToDate(value);
+          setPage(1);
+        }}
         onRefresh={() => {
           void refetch();
         }}
@@ -131,7 +170,10 @@ function EmployeeMissedPunchPage() {
 
       <MissedPunchFilters
         filters={filters}
-        onSearchChange={setSearchText}
+        onSearchChange={(value) => {
+          setSearchText(value);
+          setPage(1);
+        }}
       />
 
       {/* Error */}
@@ -143,12 +185,85 @@ function EmployeeMissedPunchPage() {
 
       {/* Table */}
       <MissedPunchTable
-        employees={filteredEmployees}
+        employees={paginatedEmployees}
         isLoading={isLoading}
-        onAction={
-          handleRegularize
-        }
+        onAction={handleRegularize}
       />
+      {!isLoading && !error && filteredEmployees.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 px-2 py-3 font-[Urbanist] text-[12px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 whitespace-nowrap">Rows per page</span>
+            {[5, 10, 25, 50, 100].map((size) => (
+              <Button
+                key={size}
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                aria-pressed={pageSize === size}
+                className={`min-w-8 rounded-md px-2 py-1 font-semibold transition-colors ${
+                  pageSize === size
+                    ? "bg-sky-500 text-white shadow-sm hover:bg-sky-600"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {size}
+              </Button>
+            ))}
+            <span className="ml-2 whitespace-nowrap">
+              {(currentPage - 1) * pageSize + 1} to{" "}
+              {Math.min(currentPage * pageSize, filteredEmployees.length)} of{" "}
+              {filteredEmployees.length}
+            </span>
+          </div>
+          <nav className="flex items-center gap-1" aria-label="Missed punch pagination">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
+              aria-label="Previous page"
+              className="flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft size={15} />
+            </Button>
+            {getPageNumbers(totalPages, currentPage).map((pageNumber, index) =>
+              typeof pageNumber === "number" ? (
+                <Button
+                  key={`${pageNumber}-${index}`}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setPage(pageNumber)}
+                  aria-current={currentPage === pageNumber ? "page" : undefined}
+                  className={`h-7 min-w-7 rounded px-2 font-semibold ${
+                    currentPage === pageNumber
+                      ? "bg-sky-500 text-white shadow-sm hover:bg-sky-600"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {pageNumber}
+                </Button>
+              ) : (
+                <span key={`ellipsis-${index}`} className="px-1 text-slate-400" aria-hidden="true">
+                  {pageNumber}
+                </span>
+              ),
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
+              aria-label="Next page"
+              className="flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight size={15} />
+            </Button>
+          </nav>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, User, Briefcase, ShieldCheck, MapPin, FileText, LogOut, Workflow } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  FileText,
+  LogOut,
+  MapPin,
+  ShieldCheck,
+  User,
+  Workflow,
+} from "lucide-react";
 import { useGetEmployeeDetailQuery } from "../api/employeeListApi";
 import { openProtectedFileInTab, resolveFileUrl } from "@/app/fileAccess";
  
@@ -16,8 +25,21 @@ const TABS = [
  
 type TabKey = (typeof TABS)[number]["key"];
  
-function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
-  if (value === null || value === undefined || value === "") return null;
+type FieldValue = string | number | null | undefined;
+
+function Field({
+  label,
+  value,
+}: {
+  label: string;
+  value: FieldValue;
+}) {
+  const isEmpty =
+    value === null ||
+    value === undefined ||
+    (typeof value === "string" && value.trim() === "");
+  if (isEmpty) return null;
+
   return (
     <div className="min-w-0">
       <div className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#626262]">{label}</div>
@@ -26,7 +48,13 @@ function Field({ label, value }: { label: string; value: string | number | null 
   );
 }
  
-function Boolean_({ label, value }: { label: string; value: 0 | 1 | undefined }) {
+function Boolean_({
+  label,
+  value,
+}: {
+  label: string;
+  value: 0 | 1 | undefined;
+}) {
   if (value === undefined) return null;
   return (
     <div className="flex items-center gap-[8px]">
@@ -67,16 +95,53 @@ export default function EmployeeDetailPage() {
   const s = statutory[0];
   const a = address[0];
   const sep = separation[0];
+  const visibleDocuments = documents.filter((doc) =>
+    [
+      doc.DocumentType,
+      doc.DocumentName,
+      doc.Date,
+      doc.FileName,
+      doc.FilePath,
+    ].some((value) => value?.trim()),
+  );
+  const hasAddressData = Boolean(
+    a &&
+      [
+        a.AddressType,
+        a.ResidentialNameNo,
+        a.Street,
+        a.Locality,
+        a.City,
+        a.State,
+        a.PinCode,
+        a.MobileNo,
+        a.AltMobileNo,
+        a.OfficialEmailId,
+        a.AlternateEmailId,
+        a.EmergencyNo,
+      ].some((value) => value?.trim()),
+  );
+  const hasSeparationData = Boolean(
+    sep &&
+      [
+        sep.ResignationDate,
+        sep.DateofLeaving,
+        sep.Reason,
+        sep.Remarks,
+      ].some((value) => value?.trim()),
+  );
  
   return (
     <div className="w-full text-[#131313]">
+      <div className="mb-3 flex justify-end">
       <Link
         to=".."
         relative="path"
-        className="mb-3 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#626262] hover:text-[#FF6200]"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#626262] hover:text-[#FF6200]"
       >
         <ArrowLeft size={15} /> Back to Employee List
       </Link>
+      </div>
 
       <div className="rounded-[8px] border border-[#E2E2E2] bg-white p-[16px] shadow-[0_1px_3px_rgba(19,19,19,0.07)]">
         <div className="flex items-center gap-[14px]">
@@ -168,7 +233,8 @@ export default function EmployeeDetailPage() {
           </div>
         )}
  
-        {activeTab === "address" && a && (
+        {activeTab === "address" && (
+          hasAddressData && a ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-[18px]">
             <Field label="Address Type" value={a.AddressType} />
             <Field label="Residential Name/No" value={a.ResidentialNameNo} />
@@ -183,14 +249,21 @@ export default function EmployeeDetailPage() {
             <Field label="Alternate Email" value={a.AlternateEmailId} />
             <Field label="Emergency No" value={a.EmergencyNo} />
           </div>
+          ) : (
+            <div className="py-[40px] text-center text-[14px] text-[#626262]">
+              No address details available.
+            </div>
+          )
         )}
  
         {activeTab === "documents" && (
-          documents.length === 0 ? (
-            <div className="py-[40px] text-center text-[14px] text-[#626262]">No documents uploaded.</div>
+          visibleDocuments.length === 0 ? (
+            <div className="py-[40px] text-center text-[14px] text-[#626262]">
+              No documents uploaded.
+            </div>
           ) : (
             <div className="space-y-[8px]">
-              {documents.map((doc) => (
+              {visibleDocuments.map((doc) => (
                 <div key={doc.ID} className="flex items-center justify-between rounded-[6px] border border-[#E2E2E2] px-[14px] py-[10px]">
                   <div className="min-w-0">
                     <div className="truncate text-[14px] font-semibold text-[#131313]">{doc.DocumentName ?? doc.FileName}</div>
@@ -211,7 +284,7 @@ export default function EmployeeDetailPage() {
         )}
  
         {activeTab === "separation" && (
-          sep && (sep.ResignationDate || sep.DateofLeaving || sep.Reason || sep.Remarks) ? (
+          hasSeparationData && sep ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-[18px]">
               <Field label="Resignation Date" value={sep.ResignationDate} />
               <Field label="Date of Leaving" value={sep.DateofLeaving} />

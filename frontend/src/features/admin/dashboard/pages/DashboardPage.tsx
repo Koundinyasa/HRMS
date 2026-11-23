@@ -41,7 +41,7 @@ const BIRTHDAY_OVERRIDES = [
   "[&>div:first-child]:!px-4 [&>div:first-child]:!pb-3 [&>div:first-child]:!pt-4",
   "[&>div:first-child]:!shadow-[0_2px_6px_rgba(15,23,42,0.06),0_10px_28px_rgba(15,23,42,0.14)]",
   // Compact text sizes
-  "[&_h2]:!text-[15px] [&_h3]:!text-[15px] [&_h3]:!font-medium [&_h3]:!text-slate-900",
+  "[&_h2]:!text-[15px]",
   "[&_h4]:!text-[14px] [&_p]:!text-[11px] [&_p]:!leading-snug [&_span]:!text-[11px]",
   // Compact spacing
   "[&>div:first-child_*]:!mt-1.5 [&>div:first-child_*]:!mb-0",
@@ -146,7 +146,7 @@ export default function DashboardPage() {
       {/* ── Row 2: Composition / Age range / Department ── */}
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.58fr)_minmax(0,1fr)]">
         <div className={`${CARD} px-8 pb-4 pt-4 lg:min-h-[272px]`}>
-          <h3 className="mb-3 text-center text-[18px] font-normal text-slate-900">
+        <h3 className="admin-dashboard-heading mb-3 text-center">
             Employee Composition
           </h3>
           <EmployeeCompositionChart men={menPct} women={womenPct} />
@@ -154,21 +154,18 @@ export default function DashboardPage() {
 
         <div className={`${CARD} px-7 pb-4 pt-6 lg:min-h-[272px]`}>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-[18px] font-normal text-slate-900">Age range</h3>
+            <h3 className="admin-dashboard-heading">Age range</h3>
             <div className="flex items-center gap-8 text-[14px]">
               <span className="text-slate-700">All</span>
               <span className="text-[#1DB884]">Men</span>
               <span className="text-[#5B35E8]">Women</span>
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-slate-400 text-[11px] font-bold text-white">
-                ?
-              </span>
             </div>
           </div>
           <AgeRangeChart data={ageRangeData} />
         </div>
 
         <div className={`${CARD} px-3 pb-4 pt-5 lg:min-h-[272px]`}>
-          <h3 className="mb-1 text-center text-[18px] font-normal text-slate-900">
+        <h3 className="admin-dashboard-heading mb-1 text-center">
             Department Distribution
           </h3>
           <DepartmentDonutChart
@@ -193,7 +190,7 @@ export default function DashboardPage() {
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
         <div className={`${CARD} px-4 pb-5 pt-4 lg:min-h-[338px]`}>
           <div className="mb-6 flex items-center justify-between">
-            <h3 className="text-[20px] font-semibold text-slate-900">
+            <h3 className="admin-dashboard-heading">
               Salary Details
             </h3>
             <button

@@ -495,20 +495,20 @@ export default function RaiseTicketForm() {
 
         {/* Submit */}
         {/* ✅ CHANGED — Reset button restyled to match the green theme (light green tint) instead of plain slate outline */}
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"
             onClick={handleReset}
             disabled={isSubmitting}
-            className="h-10 w-[150px] rounded-lg border border-black bg-green-50 text-sm font-semibold text-green-700 hover:bg-green-100"
+            className="h-10 w-full sm:w-[150px] rounded-lg border border-black bg-green-50 text-sm font-semibold text-green-700 hover:bg-green-100"
           >
             Reset
           </Button>
 
           <Button
             type="button"
-            className="h-10 w-[150px] rounded-lg border border-black bg-green-700 text-sm font-semibold text-white hover:bg-green-800"
+            className="h-10 w-full sm:w-[150px] rounded-lg border border-black bg-green-700 text-sm font-semibold text-white hover:bg-green-800"
             onClick={handleSubmit}
             disabled={isSubmitting}
           >

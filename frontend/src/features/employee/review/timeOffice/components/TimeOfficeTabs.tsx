@@ -32,7 +32,7 @@ export default function TimeOfficeTabs({
     <nav
       aria-label="Time office navigation"
       className={`punch-horizontal-scroll flex min-w-0 items-center overflow-x-auto ${
-        compact ? "gap-3" : "gap-4 sm:gap-6"
+        compact ? "gap-2 sm:gap-3" : "gap-3 sm:gap-6"
       } ${className}`}
     >
       {tabs.map((tab) => (
@@ -42,7 +42,7 @@ export default function TimeOfficeTabs({
           className={({ isActive }) =>
             `shrink-0 whitespace-nowrap border-b-2 font-semibold ${
               compact
-                ? "px-1 py-2 text-[13px]"
+                ? "px-1 py-2 text-[12px] sm:text-[13px]"
                 : "px-1 py-2.5 text-[12px] sm:py-3 sm:text-[15px]"
             } ${
               isActive

@@ -34,6 +34,7 @@ export default function GreetingCard() {
   return (
     <div
       className="
+  employee-dashboard-greeting
   relative
   w-full
   min-w-0
@@ -265,7 +266,8 @@ lg:w-auto
     min-w-0
   "
 >
-              Employee ID : {profile?.profile.EmployeeID}
+              <strong className="font-semibold">Employee ID :</strong>{" "}
+              {profile?.profile.EmployeeID}
             </span>
           </div>
 
@@ -306,7 +308,8 @@ lg:w-auto
     min-w-0
   "
 >
-              Designation : {profile?.profile.Designation}
+              <strong className="font-semibold">Designation :</strong>{" "}
+              {profile?.profile.Designation}
             </span>
           </div>
 
@@ -347,7 +350,8 @@ lg:w-auto
     min-w-0
   "
 >
-              Department : {profile?.profile.Department}
+              <strong className="font-semibold">Department :</strong>{" "}
+              {profile?.profile.Department}
             </span>
           </div>
         </div>

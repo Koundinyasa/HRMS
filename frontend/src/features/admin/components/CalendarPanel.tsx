@@ -97,8 +97,8 @@ export default function CalendarPanel({ onClose }: CalendarPanelProps) {
             <div key={i} className="flex items-center justify-center h-8">
               {day !== null && (
                 <span
-                  className={`w-7 h-7 flex items-center justify-center rounded-full text-xs
-                    ${isToday(day) ? "text-white font-semibold" : isWeekend ? "text-red-500 font-medium" : "text-slate-600"}
+                  className={`w-7 h-7 flex items-center justify-center rounded-full text-sm
+                    ${isToday(day) ? "text-white font-semibold" : isWeekend ? "text-red-500 font-medium" : "text-slate-900"}
                   `}
                   style={isToday(day) ? { background: "var(--theme-primary, #2563EB)" } : {}}
                 >

@@ -215,6 +215,8 @@ export default function LeaveApply() {
                           <button
                             type="button"
                             id="leaveType"
+                            aria-haspopup="listbox"
+                            aria-expanded={leaveTypeOpen}
                             onClick={() => setLeaveTypeOpen((prev) => !prev)}
                             className="flex h-[47px] w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-4 text-sm"
                           >
@@ -228,12 +230,17 @@ export default function LeaveApply() {
                           </button>
  
                           {leaveTypeOpen && (
-                            <div className="absolute z-50 mt-2 max-h-[112px] w-full overflow-y-auto rounded-xl border border-slate-300 bg-white p-1 shadow-lg">
+                            <div
+                              role="listbox"
+                              className="absolute z-50 mt-2 max-h-[112px] w-full overflow-y-auto rounded-xl border border-slate-300 bg-white p-1 shadow-lg"
+                            >
                               {leaveTypes.length > 0 ? (
                                 leaveTypes.map((leave) => (
                                   <button
                                     type="button"
                                     key={leave.ID}
+                                    role="option"
+                                    aria-selected={String(leave.ID) === field.value}
                                     onClick={() => {
                                       const selectedLeaveType = String(leave.ID);
                                       field.onChange(selectedLeaveType);
@@ -498,5 +505,3 @@ export default function LeaveApply() {
     </div>
   );
 }
- 
- 

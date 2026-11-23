@@ -78,7 +78,9 @@ export default function StatsCard({ config, value, change, onClick }: StatsCardP
         <p className="overflow-hidden text-ellipsis whitespace-nowrap text-[26px] font-semibold leading-tight tabular-nums text-slate-900">
           {displayValue}
         </p>
-        <p className="mt-1.5 text-[13px] leading-tight text-slate-700">{config.label}</p>
+        <p className="mt-1.5 text-[17px] font-semibold leading-tight text-slate-900">
+          {config.label}
+        </p>
       </div>
     </div>
   );

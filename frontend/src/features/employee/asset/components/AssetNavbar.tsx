@@ -41,6 +41,7 @@ export default function AssetNavbar() {
         items-center
         justify-between
         gap-2
+        touch-pan-x
         overflow-x-auto
         overflow-y-hidden
         rounded-2xl
@@ -56,7 +57,7 @@ export default function AssetNavbar() {
       //   borderColor: "var(--primary-border)",
       // }}
     >
-      <div className="grid w-full grid-cols-3 gap-2">
+      <div className="flex w-max min-w-full gap-2 sm:grid sm:w-full sm:grid-cols-3">
         {tabs.map((tab: MenuItem) => {
           const route = (() => {
             switch (tab.menuName) {
@@ -84,15 +85,18 @@ export default function AssetNavbar() {
                 `
                 flex
 h-9
-w-full
-min-w-0
+flex-none
+w-auto
+min-w-fit
+sm:min-w-0
+sm:w-full
 items-center
 justify-center
 gap-2
 whitespace-nowrap
 rounded-md
 bg-white
-px-2
+px-3
 text-xs
 font-medium
 transition-all
@@ -109,7 +113,7 @@ sm:text-sm
 
             >
               <Icon size={14} className="shrink-0 sm:h-4 sm:w-4" />
-              <span className="truncate">{tab.menuName}</span>
+              <span className="whitespace-nowrap sm:truncate">{tab.menuName}</span>
             </NavLink>
           );
         })}

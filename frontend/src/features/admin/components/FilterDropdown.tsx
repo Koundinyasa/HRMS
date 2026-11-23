@@ -9,6 +9,7 @@ export interface FilterOption {
 }
 
 type Variant = "chip" | "plain";
+type Appearance = "default" | "employee-list";
 
 interface CheckboxFilterDropdownProps {
   type?: "checkbox";
@@ -18,6 +19,8 @@ interface CheckboxFilterDropdownProps {
   selected: string[];
   onChange: (next: string[]) => void;
   variant?: Variant;
+  /** Visual style of the trigger. "employee-list" matches the Employee List filter chips. */
+  appearance?: Appearance;
   /** Render the menu outside clipping containers such as horizontal scrollers. */
   portal?: boolean;
   /** Replace the current selection when choosing an option. */
@@ -34,6 +37,8 @@ interface TextFilterDropdownProps {
   value: string;
   onChange: (next: string) => void;
   variant?: Variant;
+  /** Visual style of the trigger. "employee-list" matches the Employee List filter chips. */
+  appearance?: Appearance;
   /** Render the menu outside clipping containers such as horizontal scrollers. */
   portal?: boolean;
   singleSelect?: boolean;
@@ -45,7 +50,7 @@ interface TextFilterDropdownProps {
 type FilterDropdownProps = CheckboxFilterDropdownProps | TextFilterDropdownProps;
 
 export default function FilterDropdown(props: FilterDropdownProps) {
-  const { label, icon: Icon, variant = "chip", triggerClassName, hideScrollbar = false } = props;
+  const { label, icon: Icon, variant = "chip", appearance = "default", triggerClassName, hideScrollbar = false } = props;
   const compact = props.compact ?? false;
   const [open, setOpen] = useState(false);
   const [panelPosition, setPanelPosition] = useState({
@@ -137,7 +142,13 @@ export default function FilterDropdown(props: FilterDropdownProps) {
   };
 
   const triggerClass =
-    variant === "chip"
+    variant === "chip" && appearance === "employee-list"
+      ? `flex items-center gap-2 ${compact ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-[13px]"} rounded-lg border bg-white font-medium transition-colors ${
+          activeCount > 0
+            ? "border-indigo-300 text-indigo-700"
+            : "border-slate-200 text-[#1d2438] hover:bg-slate-50"
+        }`
+      : variant === "chip"
       ? `flex items-center ${compact ? "gap-1.5 h-8 px-2.5 text-xs" : "gap-1.5 h-9 px-3 text-sm"} rounded-lg border transition-colors ${
           activeCount > 0
             ? "border-indigo-300 bg-indigo-50 text-indigo-700"

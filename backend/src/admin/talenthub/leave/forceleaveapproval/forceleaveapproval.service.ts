@@ -8,7 +8,8 @@ import * as sql from 'mssql';
 import { DatabaseService } from '../../../../database/database.service';
 import { ApproveRejectLeaveDto } from './dto/approve-reject-leave.dto';
 import { BulkHierarchicalLeaveActionDto } from './dto/bulk-hierarchical-leave-action.dto';
-
+import { GetApprovedLeaveApplicationsDto } from './dto/get-approved-leave-applications.dto';
+import { CancelApprovedLeaveDto } from './dto/cancel-approved-leave.dto';
 @Injectable()
 export class ForceLeaveApprovalService {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -276,4 +277,126 @@ export class ForceLeaveApprovalService {
       );
     }
   }
+
+  // ==========================================
+// Get Approved Leave Applications
+// ==========================================
+ 
+async getApprovedLeaveApplications(
+  dto: GetApprovedLeaveApplicationsDto,
+  companyId: number,
+) {
+  try {
+    const pool = await this.databaseService.connect();
+ 
+    const result = await pool
+      .request()
+      .input('CompanyID', sql.Int, companyId)
+      .input('ApproverID', sql.VarChar(50), dto.approverId ?? null)
+      .input('FromDate', sql.Date, dto.fromDate ?? null)
+      .input('ToDate', sql.Date, dto.toDate ?? null)
+      .input('IsCurrentMonth', sql.Bit, dto.isCurrentMonth ?? true)
+      .input('BranchId', sql.Int, dto.branchId ?? null)
+      .input(
+        'EmploymentStatusId',
+        sql.Int,
+        dto.employmentStatusId ?? null,
+      )
+      .input('DesignationId', sql.Int, dto.designationId ?? null)
+      .input('LeaveTypeId', sql.Int, dto.leaveTypeId ?? null)
+      .input('StructureId', sql.Int, dto.structureId ?? null)
+      .input(
+        'AttendanceStatusId',
+        sql.Int,
+        dto.attendanceStatusId ?? null,
+      )
+      .execute('USP_GetApprovedLeaveApplications');
+ 
+    return result.recordset;
+ 
+  } catch (error) {
+    console.error(
+      'Error fetching approved leave applications:',
+      error,
+    );
+ 
+    throw new InternalServerErrorException(
+      'Unable to fetch approved leave applications.',
+    );
+  }
+}
+ // ==========================================
+
+// Cancel Approved Leave Requests
+
+// ==========================================
+
+async cancelApprovedLeaveRequests(
+
+  dto: CancelApprovedLeaveDto,
+
+  employeeId: string,
+
+) {
+
+  try {
+
+    const pool = await this.databaseService.connect();
+ 
+    const leaveApplicationIds = new sql.Table(
+
+      'dbo.LeaveApplicationIDList',
+
+    );
+ 
+    leaveApplicationIds.columns.add(
+
+      'LeaveApplicationID',
+
+      sql.Int,
+
+    );
+ 
+    dto.leaveApplicationIds.forEach((id) => {
+
+      leaveApplicationIds.rows.add(id);
+
+    });
+ 
+    const result = await pool
+
+      .request()
+
+      .input('EmployeeId', sql.VarChar(100), employeeId)
+
+      .input('LeaveApplicationIDs', leaveApplicationIds)
+
+      .input('Reason', sql.NVarChar(500), dto.reason ?? null)
+
+      .execute('USP_CancelApprovedLeaveRequests');
+ 
+    const recordsets = result.recordsets as any[][];
+ 
+    const rows = recordsets.length
+
+      ? recordsets[recordsets.length - 1]
+
+      : [];
+ 
+    return rows;
+ 
+  } catch (error) {
+
+    console.error('Error cancelling approved leave requests:', error);
+ 
+    throw new InternalServerErrorException(
+
+      'Failed to cancel approved leave requests.',
+
+    );
+
+  }
+
+}
+ 
 }

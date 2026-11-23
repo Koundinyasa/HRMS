@@ -9,6 +9,7 @@ import {
   isSameMonth,
   isValid,
   isAfter,
+  isBefore,
   isWeekend,
   parse,
   startOfMonth,
@@ -28,9 +29,28 @@ const today = () => startOfDay(new Date());
  * State + calendar-grid generation for the headless DatePicker. `value`/`onChange`
  * are ISO ("yyyy-MM-dd"), matching what backends and <input type="date"> both use.
  */
-function useDatePicker(value: string, onChange: (iso: string) => void) {
+function useDatePicker(
+  value: string,
+  onChange: (iso: string) => void,
+  allowFutureDates: boolean,
+  minDate?: string,
+  maxDate?: string,
+) {
   const selected = value ? parse(value, ISO_FORMAT, new Date()) : undefined;
   const validSelected = selected && isValid(selected) ? selected : undefined;
+  const minDateValue = minDate ? parse(minDate, ISO_FORMAT, new Date()) : undefined;
+  const maxDateValue = maxDate ? parse(maxDate, ISO_FORMAT, new Date()) : undefined;
+  const validMinDate = minDateValue && isValid(minDateValue) ? startOfDay(minDateValue) : undefined;
+  const validMaxDate = maxDateValue && isValid(maxDateValue) ? startOfDay(maxDateValue) : undefined;
+  const isDateDisabled = (date: Date) => {
+    if (!isValid(date)) return true;
+    const day = startOfDay(date);
+    return (
+      (!allowFutureDates && isAfter(day, today())) ||
+      Boolean(validMinDate && isBefore(day, validMinDate)) ||
+      Boolean(validMaxDate && isAfter(day, validMaxDate))
+    );
+  };
 
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(validSelected ?? new Date());
@@ -51,11 +71,11 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
       iso: format(day, ISO_FORMAT),
       day: day.getDate(),
       inMonth: isSameMonth(day, viewMonth),
-      disabled: isAfter(startOfDay(day), today()),
+      disabled: isDateDisabled(day),
       isweekend: isWeekend(day),
       selected: validSelected ? isSameDay(day, validSelected) : false,
     }));
-  }, [viewMonth, validSelected]);
+  }, [viewMonth, validSelected, allowFutureDates, minDate, maxDate, isDateDisabled]);
 
   const commit = (date: Date) => {
     onChange(format(date, ISO_FORMAT));
@@ -68,10 +88,10 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
     onTextChange: (raw: string) => {
       setText(raw);
       const parsed = parse(raw, TEXT_FORMAT, new Date());
-      if (raw.length === TEXT_FORMAT.length && isValid(parsed) && !isAfter(startOfDay(parsed), today())) commit(parsed);
+      if (raw.length === TEXT_FORMAT.length && isValid(parsed) && !isDateDisabled(parsed)) commit(parsed);
     },
     onBlur: () => setText(validSelected ? format(validSelected, TEXT_FORMAT) : ""),
-    isInvalid: text.length > 0 && !isValid(parse(text, TEXT_FORMAT, new Date())),
+    isInvalid: text.length > 0 && isDateDisabled(parse(text, TEXT_FORMAT, new Date())),
     placeholder: "dd-mm-yyyy",
 
     open,
@@ -83,7 +103,7 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
 
     onSelectDay: (iso: string) => {
       const date = parse(iso, ISO_FORMAT, new Date());
-      if (isAfter(startOfDay(date), today())) return;
+      if (isDateDisabled(date)) return;
       commit(date);
       setOpen(false);
     },
@@ -94,8 +114,11 @@ function useDatePicker(value: string, onChange: (iso: string) => void) {
       setText("");
     },
     onToday: () => {
-      commit(new Date());
+      const currentDate = new Date();
+      if (!isDateDisabled(currentDate)) {
+        commit(currentDate);
       setOpen(false);
+      }
     },
   };
 }
@@ -107,11 +130,15 @@ export default function DateField({
   onChange,
   className,
   inputClassName,
+  allowFutureDates = false,
+  minDate,
+  maxDate,
   align,
   onOpenChange,
   fixedCalendarPosition,
+  portal,
 }: DateFieldProps) {
-  const picker = useDatePicker(value, onChange);
+  const picker = useDatePicker(value, onChange, allowFutureDates, minDate, maxDate);
 
   return (
     <label className={className ?? "flex items-center gap-2 text-sm text-slate-600"}>
@@ -121,6 +148,7 @@ export default function DateField({
         align={align}
         inputClassName={inputClassName}
         fixedPosition={fixedCalendarPosition}
+        portal={portal}
         onOpenChange={(open) => {
           picker.onOpenChange(open);
           onOpenChange?.(open);

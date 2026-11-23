@@ -76,7 +76,7 @@ function AdminLayoutContent() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none lg:p-6"
+            className="admin-content-typography min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none lg:p-6"
           >
             {/* Phones: the second-level menu is a drawer; this button opens it */}
             {subNavItems.length > 0 && (

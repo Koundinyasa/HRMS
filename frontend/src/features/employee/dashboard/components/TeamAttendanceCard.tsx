@@ -15,6 +15,13 @@ const getInitials = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase() || "--";
+ 
+const formatDisplayName = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
 
 const getNameKey = (row: TeamAttendanceRow) =>
   Object.keys(row).find((key) =>
@@ -101,6 +108,7 @@ export default function TeamAttendanceCard() {
             <div className="max-h-[336px] overflow-y-auto">
               {rows.map((row, index) => {
                 const name = getValue(row, nameKey);
+                const displayName = formatDisplayName(name);
                 return (
                   <div
                     key={`${name}-${index}`}
@@ -109,10 +117,10 @@ export default function TeamAttendanceCard() {
                   >
                     <div className="flex items-center gap-3 pl-2 sm:gap-4">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-600 sm:h-12 sm:w-12">
-                        {getInitials(name)}
+                        {getInitials(displayName)}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="break-words text-sm font-medium text-slate-800 sm:text-base">{name}</h4>
+                        <h4 className="break-words text-sm font-medium text-slate-800 sm:text-base">{displayName}</h4>
                         <p className="mt-0.5 text-sm text-slate-500">{getValue(row, roleKey)}</p>
                       </div>
                     </div>

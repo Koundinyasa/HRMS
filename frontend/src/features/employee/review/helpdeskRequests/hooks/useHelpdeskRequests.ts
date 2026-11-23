@@ -67,19 +67,19 @@ export const useHelpdeskRequests = () => {
   };
 
   const toggleSelectAll = () => {
-    if (
-      filteredRequests.length > 0 &&
-      filteredRequests.every((request) => selectedIds.includes(request.id))
-    ) {
-      setSelectedIds([]);
-      return;
-    }
+    const visibleIds = filteredRequests.map((request) => request.id);
+    const allVisibleSelected =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedIds.includes(id));
 
-    setSelectedIds(filteredRequests.map((request) => request.id));
+    setSelectedIds((previous) =>
+      allVisibleSelected
+        ? previous.filter((id) => !visibleIds.includes(id))
+        : Array.from(new Set([...previous, ...visibleIds])),
+    );
   };
 
-  const processAction = async (
-    request: HelpdeskRequest,
+  const processSelectedAction = async (
     action: "approve" | "reject",
     remarks?: string,
   ): Promise<boolean> => {
@@ -92,32 +92,60 @@ export const useHelpdeskRequests = () => {
       return false;
     }
 
-    if (typeof request.id !== "number" && !/^\d+$/.test(String(request.id))) {
-      toast.error("This ticket has an invalid ID and cannot be processed.");
+    if (selectedIds.length === 0) {
+      toast.error("Select at least one helpdesk ticket to process.");
       return false;
     }
 
+    const selectedRequests = selectedIds
+      .map((id) => requests.find((request) => request.id === id))
+      .filter(
+        (request): request is HelpdeskRequest => request !== undefined,
+      );
+
+    if (selectedRequests.length !== selectedIds.length) {
+      toast.error("One or more selected tickets are unavailable. Refresh and try again.");
+      return false;
+    }
+
+    const hasInvalidId = selectedRequests.some(
+      (request) =>
+        typeof request.id !== "number" && !/^\d+$/.test(String(request.id)),
+    );
+    if (hasInvalidId) {
+      toast.error("One or more selected tickets have invalid IDs and cannot be processed.");
+      return false;
+    }
+
+    let processedCount = 0;
     try {
-      await processRequest({
-        ticketId: Number(request.id),
-        actionStatusId:
-          action === "approve"
-            ? ACTION_STATUS.APPROVED
-            : ACTION_STATUS.REJECTED,
-        remarks: remarks.trim(),
-      }).unwrap();
-      if (action === "approve") {
-        toast.success("Ticket approved.");
-      } else {
-        toast.error("Ticket rejected.");
+      for (const request of selectedRequests) {
+        await processRequest({
+          ticketId: Number(request.id),
+          actionStatusId:
+            action === "approve"
+              ? ACTION_STATUS.APPROVED
+              : ACTION_STATUS.REJECTED,
+          remarks: remarks.trim(),
+        }).unwrap();
+        processedCount += 1;
       }
+
+      const ticketLabel = selectedRequests.length === 1 ? "ticket" : "tickets";
+      toast.success(
+        `${selectedRequests.length} ${ticketLabel} ${action === "approve" ? "approved" : "rejected"}.`,
+      );
       setSelectedIds([]);
       return true;
     } catch (error) {
-      toast.error(
+      const partialSuccessMessage =
+        processedCount > 0
+          ? `${processedCount} of ${selectedRequests.length} selected tickets were processed before an error. `
+          : "";
+      const fallbackMessage =
         getErrorMessage(error) ||
-          `Unable to ${action} the ticket. Please try again.`,
-      );
+        `Unable to ${action} the selected tickets. Please try again.`;
+      toast.error(`${partialSuccessMessage}${fallbackMessage}`);
       return false;
     }
   };
@@ -129,7 +157,7 @@ export const useHelpdeskRequests = () => {
     selectedIds,
     toggleSelection,
     toggleSelectAll,
-    processAction,
+    processSelectedAction,
     refetch,
     isLoading,
     isFetching,

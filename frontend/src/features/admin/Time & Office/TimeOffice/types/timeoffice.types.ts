@@ -438,6 +438,10 @@ export interface DateFieldProps {
   onOpenChange?: (open: boolean) => void;
   /** Use fixed positioning so the calendar is not clipped by a scrolling parent. */
   fixedCalendarPosition?: boolean;
+  portal?: boolean;
+  allowFutureDates?: boolean;
+  minDate?: string;
+  maxDate?: string;
 }
 
 export interface ProcessStatTilesProps {

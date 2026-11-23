@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
+import ReviewPagination from "../../components/ReviewPagination";
 import ResignationRequestDetails from "../components/ResignationRequestDetails";
 import ResignationRequestFilters from "../components/ResignationRequestFilters";
 import ResignationRequestModal from "../components/ResignationRequestModal";
@@ -33,8 +34,20 @@ const ResignationRequestPage = () => {
   const [detailsRequest, setDetailsRequest] =
     useState<ResignationRequest | null>(null);
 
-  const [actionRequest, setActionRequest] =
-    useState<ResignationRequest | null>(null);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const pageCount = Math.max(1, Math.ceil(requests.length / rowsPerPage));
+  const safeCurrentPage = Math.min(currentPage, pageCount);
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
 
   const handleApprove = async () => {
     try {
@@ -47,10 +60,6 @@ const ResignationRequestPage = () => {
   };
 
   const handleRejectConfirm = async (remarks?: string) => {
-    if (!actionRequest) {
-      return;
-    }
-
     if (!remarks?.trim()) {
       toast.error("Please enter your reason for rejecting this request.");
       return;
@@ -60,27 +69,23 @@ const ResignationRequestPage = () => {
       await rejectSelected(remarks);
       toast.success(RESIGNATION_REQUEST_MESSAGES.REJECT_SUCCESS);
 
-      setActionRequest(null);
+      setIsRejectModalOpen(false);
     } catch (error) {
       console.error("Resignation rejection failed:", error);
-      toast.error(RESIGNATION_REQUEST_MESSAGES.REJECT_ERROR);
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : RESIGNATION_REQUEST_MESSAGES.REJECT_ERROR,
+      );
     }
   };
 
   const openRejectModal = () => {
-    if (selectedIds.length !== 1) {
+    if (selectedIds.length === 0) {
       return;
     }
 
-    const selected = requests.find(
-      (request) => request.id === selectedIds[0],
-    );
-
-    if (!selected) {
-      return;
-    }
-
-    setActionRequest(selected);
+    setIsRejectModalOpen(true);
   };
 
   return (
@@ -101,7 +106,7 @@ const ResignationRequestPage = () => {
         {/* Search and action area */}
         <ResignationRequestFilters
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={handleSearchChange}
           onApprove={() => void handleApprove()}
           onReject={openRejectModal}
           onRefresh={refetch}
@@ -131,9 +136,24 @@ const ResignationRequestPage = () => {
           <ResignationRequestTable
             requests={requests}
             selectedIds={selectedIds}
+            currentPage={safeCurrentPage}
+            rowsPerPage={rowsPerPage}
             onToggle={toggleSelection}
             onToggleAll={toggleSelectAll}
             onView={(request) => setDetailsRequest(request)}
+          />
+        )}
+
+        {!isLoading && !isFetching && (
+          <ReviewPagination
+            totalItems={requests.length}
+            currentPage={safeCurrentPage}
+            rowsPerPage={rowsPerPage}
+            onPageChange={setCurrentPage}
+            onRowsPerPageChange={(size) => {
+              setRowsPerPage(size);
+              setCurrentPage(1);
+            }}
           />
         )}
       </div>
@@ -147,13 +167,18 @@ const ResignationRequestPage = () => {
       )}
 
       {/* Approve / Reject modal */}
-      {actionRequest && (
+      {isRejectModalOpen && (
         <ResignationRequestModal
-          request={actionRequest}
+          request={
+            selectedIds.length === 1
+              ? requests.find((request) => request.id === selectedIds[0])
+              : undefined
+          }
+          requestCount={selectedIds.length}
           action="reject"
           loading={isActionLoading}
           onClose={() => {
-            setActionRequest(null);
+            setIsRejectModalOpen(false);
           }}
           onConfirm={handleRejectConfirm}
         />

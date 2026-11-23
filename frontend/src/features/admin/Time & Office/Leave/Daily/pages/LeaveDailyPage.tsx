@@ -798,7 +798,7 @@ const LeaveDailyToolbar = ({
         options={policyOptions}
         onChange={onLeavePolicyChange}
         leadingIcon={<FileText size={17} />}
-        className="w-full min-w-[190px] flex-1 sm:w-[260px] sm:flex-none"
+        className="w-full basis-full sm:w-[260px] sm:flex-none sm:basis-auto"
       />
       <SelectDropdown
         ariaLabel="Month"
@@ -806,7 +806,7 @@ const LeaveDailyToolbar = ({
         options={monthOptions}
         onChange={onMonthChange}
         leadingIcon={<CalendarDays size={17} />}
-        className="min-w-[150px] flex-1 sm:w-[184px] sm:flex-none"
+        className="w-full basis-full sm:w-[184px] sm:flex-none sm:basis-auto"
       />
       <button
         type="button"

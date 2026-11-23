@@ -8,7 +8,7 @@ const LeaveCalendarTable = ({ employees, days }: LeaveCalendarTableProps) => {
         <table className="min-w-max border-separate border-spacing-0 font-[Urbanist]">
           <thead className="sticky top-0 z-30 font-[Urbanist]">
             <tr className="bg-[#eaf4fb] font-[Urbanist]">
-              <th className="sticky left-0 z-40 w-[200px] min-w-[200px] border-b border-r border-[#dbe3ee] bg-[#eaf4fb] px-4 py-2.5 text-left align-middle text-xs font-semibold text-[#344054] font-[Urbanist]">
+              <th className="sticky left-0 z-40 w-[120px] min-w-[120px] border-b border-r border-[#dbe3ee] bg-[#eaf4fb] px-2 py-2.5 sm:w-[200px] sm:min-w-[200px] sm:px-4 text-left align-middle text-xs font-semibold text-[#344054] font-[Urbanist]">
                 Emp Id / Name
               </th>
               {days.map((day) => (

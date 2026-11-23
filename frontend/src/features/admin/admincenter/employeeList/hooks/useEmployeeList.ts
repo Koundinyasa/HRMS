@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
+  useGetEmployeeFilterDropdownDataQuery,
   useGetEmployeesQuery,
   type EmployeeFilterType,
 } from "../api/employeeListApi";
@@ -18,6 +19,29 @@ import {
   type SortConfig,
 } from "../utils/employeeList.utils";
 
+function getFilterOptionsErrorMessage(error: unknown): string {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    const status = error.status;
+    if (typeof status === "number") {
+      return `Could not load employee filter options (HTTP ${status}).`;
+    }
+    if (typeof status === "string") {
+      return `Could not load employee filter options (${status}).`;
+    }
+  }
+
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return `Could not load employee filter options: ${error.message}`;
+  }
+
+  return "Could not load employee filter options.";
+}
+
 /**
  * Everything the Employee List screen shows: load, filter, sort and page.
  * The server returns every employee, so all of it happens in the browser.
@@ -28,6 +52,15 @@ export function useEmployeeList() {
   const type: EmployeeFilterType = isFilterType(rawType) ? rawType : "all";
 
   const { data, isLoading, isError, refetch } = useGetEmployeesQuery();
+  const {
+    data: dropdownData,
+    isLoading: filterOptionsLoading,
+    isError: filterOptionsError,
+    error: filterOptionsQueryError,
+    refetch: refetchFilterOptions,
+  } = useGetEmployeeFilterDropdownDataQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const [search, setSearchState] = useState("");
   const [filters, setFiltersState] = useState<Record<string, string[]>>({});
@@ -72,9 +105,13 @@ export function useEmployeeList() {
       FILTERS.map((filter) => ({
         key: filter.key,
         label: filter.label,
-        options: uniqueSorted(forType.map(filter.pick)),
+        options: uniqueSorted(
+          (dropdownData?.[filter.source] ?? []).map((option) =>
+            option.Name?.trim(),
+          ),
+        ),
       })).filter((filter) => filter.options.length > 0),
-    [forType],
+    [dropdownData],
   );
 
   const filtered = useMemo(() => {
@@ -85,7 +122,16 @@ export function useEmployeeList() {
 
       for (const filter of FILTERS) {
         const selected = filters[filter.key];
-        if (selected?.length && !selected.includes(filter.pick(employee) ?? "")) return false;
+        if (
+          selected?.length &&
+          !selected.some(
+            (value) =>
+              value.trim().toLowerCase() ===
+              (filter.pick(employee) ?? "").trim().toLowerCase(),
+          )
+        ) {
+          return false;
+        }
       }
 
       return Object.entries(columnFilters).every(
@@ -128,6 +174,12 @@ export function useEmployeeList() {
     isLoading,
     isError,
     refetch,
+    filterOptionsLoading,
+    filterOptionsError,
+    filterOptionsErrorMessage: filterOptionsError
+      ? getFilterOptionsErrorMessage(filterOptionsQueryError)
+      : null,
+    refetchFilterOptions,
 
     employees: filtered,
     pageRows: filtered.slice(firstIndex, firstIndex + rowsPerPage),
