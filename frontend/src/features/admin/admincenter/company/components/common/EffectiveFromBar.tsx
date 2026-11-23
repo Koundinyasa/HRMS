@@ -153,7 +153,14 @@ export function EffectiveFromBar({
 
         {/* Clock icon */}
         <div className="col-start-2 row-start-1 flex justify-end sm:col-start-3">
-          <Clock className="h-5 w-5 text-[#626262]" />
+          <span
+            className="inline-flex"
+            title="No data found"
+            aria-label="No data found"
+            role="img"
+          >
+            <Clock className="h-5 w-5 text-[#626262]" />
+          </span>
         </div>
       </div>
     </div>

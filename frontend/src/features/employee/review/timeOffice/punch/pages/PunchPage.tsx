@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, RefreshCw, Plus, Bookmark } from "lucide-react";
+import { RefreshCw, Plus, Bookmark, Search } from "lucide-react";
 import PunchDatePicker from "../components/PunchDatePicker";
 import PunchRecordCard from "../components/PunchRecordCard";
 import TimeOfficeNavbar from "../../components/TimeOfficeNavbar";
@@ -19,6 +19,7 @@ import { useAddDailyLogPunchMutation } from "@/shared/api/dailyLogPunchApi";
 import type {
   PunchPageProps,
   PunchNavigationState,
+  ReportingEmployee,
   ViewType,
 } from "../types/punch.types";
 import {
@@ -97,6 +98,157 @@ function getEmployeeCode(employee: Record<string, unknown>): string {
   );
 }
 
+interface PunchEmployeeSearchProps {
+  employees: ReportingEmployee[];
+  selectedEmployeeId: string;
+  employeesLoading: boolean;
+  onChange: (value: string) => void;
+  inputId: string;
+  className: string;
+}
+
+function PunchEmployeeSearch({
+  employees,
+  selectedEmployeeId,
+  employeesLoading,
+  onChange,
+  inputId,
+  className,
+}: PunchEmployeeSearchProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const filteredEmployees = useMemo(() => {
+    const searchTerm = query.trim().toLowerCase();
+    if (!searchTerm) return employees;
+
+    return employees.filter((employee) => {
+      const record = employee as Record<string, unknown>;
+      return [
+        getEmployeeId(record),
+        getEmployeeCode(record),
+        getEmployeeName(record),
+      ].some((value) => value.toLowerCase().includes(searchTerm));
+    });
+  }, [employees, query]);
+
+  const selectedEmployee = employees.find(
+    (employee) =>
+      getEmployeeId(employee as Record<string, unknown>) === selectedEmployeeId,
+  );
+  const selectedLabel = selectedEmployee
+    ? `${getEmployeeCode(
+        selectedEmployee as Record<string, unknown>,
+      )} - ${getEmployeeName(selectedEmployee as Record<string, unknown>)}`
+    : "";
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapperRef} className={`relative min-w-0 ${className}`}>
+      <Search
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-[#8792a3]"
+      />
+      <input
+        id={inputId}
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-label="Search employees by name, code, or ID"
+        value={open ? query : selectedLabel}
+        placeholder={
+          employeesLoading ? "Loading employees..." : "Search employee..."
+        }
+        disabled={employeesLoading}
+        onFocus={() => {
+          setQuery("");
+          setOpen(true);
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+        }}
+        className="h-10 w-full min-w-0 rounded-md border border-[#dfe4ec] bg-white py-2 pl-9 pr-3 text-sm text-[#344054] outline-none focus:border-[#1597e5] disabled:opacity-60"
+      />
+      {open && (
+        <div
+          role="listbox"
+          aria-label="Employees"
+          className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-0 overflow-y-auto rounded-md border border-[#dfe4ec] bg-white p-1 shadow-lg"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={!selectedEmployeeId}
+            onClick={() => {
+              onChange("");
+              setQuery("");
+              setOpen(false);
+            }}
+            className="w-full rounded px-2 py-2 text-left text-sm text-[#344054] hover:bg-slate-100"
+          >
+            Select Employee
+          </button>
+          {filteredEmployees.length > 0 ? (
+            filteredEmployees.map((employee) => {
+              const record = employee as Record<string, unknown>;
+              const id = getEmployeeId(record);
+              if (!id) return null;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="option"
+                  aria-selected={id === selectedEmployeeId}
+                  onClick={() => {
+                    onChange(id);
+                    setQuery("");
+                    setOpen(false);
+                  }}
+                  className="w-full rounded px-2 py-2 text-left text-sm text-[#344054] hover:bg-slate-100"
+                >
+                  {getEmployeeCode(record)} - {getEmployeeName(record)}
+                </button>
+              );
+            })
+          ) : (
+            <p className="px-2 py-3 text-center text-sm text-slate-500">
+              No employees found.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* =========================================================
    PUNCH PAGE
 ========================================================= */
@@ -164,11 +316,6 @@ export default function PunchPage({
     error: employeesError,
     refetch: refetchEmployees,
   } = useReportingEmployees();
-  const selectedEmployee = employees.find(
-    (employee) =>
-      getEmployeeId(employee as Record<string, unknown>) === selectedEmployeeId,
-  );
-
   /* =======================================================
      SAVE EMPLOYEE
   ======================================================= */
@@ -350,62 +497,14 @@ export default function PunchPage({
                   Employee
                 </span>
 
-                <div className="relative font-[Urbanist]">
-                  <select
-                    value={selectedEmployeeId}
-                    onChange={(event) =>
-                      handleEmployeeChange(event.target.value)
-                    }
-                    disabled={employeesLoading}
-                    className="
-                    h-10
-                    w-[200px]
-                    appearance-none
-                    truncate
-                    rounded-md
-                    border
-                    border-[#dfe4ec]
-                    bg-[#f7f8fa]
-                    px-3
-                    pr-9
-                    text-sm
-                    font-medium
-                    text-[#344054]
-                    outline-none
-                    focus:border-[#1597e5]
-                    disabled:opacity-60
-                   font-[Urbanist]"
-                  >
-                    <option value="">
-                      {employeesLoading ? "Loading..." : "Select Employee"}
-                    </option>
-
-                    {employees.map((employee) => {
-                      const record = employee as Record<string, unknown>;
-
-                      const id = getEmployeeId(record);
-
-                      const name = getEmployeeName(record);
-
-                      const code = getEmployeeCode(record);
-
-                      if (!id) {
-                        return null;
-                      }
-
-                      return (
-                        <option key={id} value={id}>
-                          {code} - {name}
-                        </option>
-                      );
-                    })}
-                  </select>
-
-                  <ChevronDown
-                    size={16}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8792a3] font-[Urbanist]"
-                  />
-                </div>
+                <PunchEmployeeSearch
+                  employees={employees}
+                  selectedEmployeeId={selectedEmployeeId}
+                  employeesLoading={employeesLoading}
+                  onChange={handleEmployeeChange}
+                  inputId="punch-employee"
+                  className="w-[200px] font-[Urbanist]"
+                />
               </div>
 
               {/* UPDATE */}
@@ -486,59 +585,14 @@ export default function PunchPage({
                 Employee
               </label>
 
-              <Select
-                value={selectedEmployeeId || null}
-                onValueChange={(value) => {
-                  if (value !== null) {
-                    handleEmployeeChange(value);
-                  }
-                }}
-                disabled={employeesLoading}
-              >
-                <SelectTrigger
-                  id="punch-employee"
-                  className="h-10 w-full min-w-0 rounded-md border-[#dfe4ec] bg-white text-sm text-[#344054] shadow-none focus:ring-0"
-                >
-                  <span className="min-w-0 truncate">
-                    {selectedEmployee
-                      ? `${getEmployeeCode(
-                          selectedEmployee as Record<string, unknown>,
-                        )} - ${getEmployeeName(
-                          selectedEmployee as Record<string, unknown>,
-                        )}`
-                      : employeesLoading
-                      ? "Loading..."
-                      : "Select Employee"}
-                  </span>
-                </SelectTrigger>
-
-                <SelectContent
-                  side="bottom"
-                  align="start"
-                  sideOffset={4}
-                  alignItemWithTrigger={false}
-                  className="max-h-60 w-(--anchor-width) min-w-0 max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto"
-                >
-                  {employees.map((employee) => {
-                    const record = employee as Record<string, unknown>;
-                    const id = getEmployeeId(record);
-
-                    if (!id) {
-                      return null;
-                    }
-
-                    return (
-                      <SelectItem
-                        key={id}
-                        value={id}
-                        className="min-w-0 whitespace-normal break-words"
-                      >
-                        {getEmployeeCode(record)} - {getEmployeeName(record)}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <PunchEmployeeSearch
+                employees={employees}
+                selectedEmployeeId={selectedEmployeeId}
+                employeesLoading={employeesLoading}
+                onChange={handleEmployeeChange}
+                inputId="punch-employee-mobile"
+                className="w-full font-[Urbanist]"
+              />
             </div>
 
             {/* BUTTONS */}

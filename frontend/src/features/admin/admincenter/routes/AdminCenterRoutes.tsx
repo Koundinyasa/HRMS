@@ -29,7 +29,7 @@ export const AdminCenterRoutes = (
     {/* Company */}
     <Route path="company">
       <Route path="details" element={<CompanyDetailsPage />}>
-        <Route index element={<CompanyForm />} />
+        <Route index element={<Navigate to="company" replace />} />
         <Route path="company" element={<CompanyForm />} />
         <Route path="pf" element={<PfDetailsForm />} />
         <Route path="esi" element={<EsiDetailsForm />} />

@@ -180,7 +180,7 @@ h6,
   line-height: 1.5 !important;
 }
 
-@media (max-height: 700px) {
+@media (max-height: 800px) {
   .date-picker-popup > [data-date-picker-header] {
     padding-block: 0.5rem !important;
   }

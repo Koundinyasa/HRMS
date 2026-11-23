@@ -94,7 +94,7 @@ export default function EsiDetailsForm() {
             <Input
               id="cutOffAmount"
               placeholder="21000"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={esiData.cutOffAmount}
               onChange={handleChange}
             />
@@ -109,7 +109,7 @@ export default function EsiDetailsForm() {
             <Input
               id="employeeRate"
               placeholder="0.75"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={esiData.employeeRate}
               onChange={handleChange}
             />
@@ -127,7 +127,7 @@ export default function EsiDetailsForm() {
             <Input
               id="employerRate"
               placeholder="3.25"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={esiData.employerRate}
               onChange={handleChange}
             />
@@ -142,7 +142,7 @@ export default function EsiDetailsForm() {
             <Input
               id="minimumDailyWage"
               placeholder="137"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={esiData.minimumDailyWage}
               onChange={handleChange}
             />

@@ -47,7 +47,7 @@ const TEXT_FIELDS: { id: TextField; label: string; required: boolean }[] = [
 ];
 
 const FIELD_CLASS =
-  "mt-2 w-full rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-sm text-[#2E2E2E] placeholder:text-[#626262] focus:outline-none focus:ring-1 focus:ring-[#7A5BED]";
+  "mt-2 w-full rounded-xl border border-input bg-white px-3 py-2.5 text-sm text-[#2E2E2E] placeholder:text-[#626262] focus:outline-none focus:ring-1 focus:ring-[#7A5BED]";
 
 export default function EstablishmentDetailsForm() {
   const { establishment, isLoading, updateEstablishment, isSaving, refetch } =
@@ -134,7 +134,7 @@ export default function EstablishmentDetailsForm() {
             </Label>
             <Input
               id="natureOfBusiness"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={data.natureOfBusiness ?? ""}
               onChange={(e) =>
                 setData((prev) => ({

@@ -141,7 +141,7 @@ export default function LwfDetailsForm() {
                 type="number"
                 value={cutoffAmount}
                 onChange={(e) => setCutoffAmount(Number(e.target.value))}
-                className="mt-2 h-10 w-full rounded-xl border border-[#EDEDED] sm:h-11"
+                className="mt-2 h-10 w-full rounded-xl border border-input sm:h-11"
                 placeholder="0"
               />
             </div>
@@ -159,7 +159,7 @@ export default function LwfDetailsForm() {
                 onChange={(e) =>
                   setEmployeeContribution(Number(e.target.value))
                 }
-                className="mt-2 h-10 w-full rounded-xl border border-[#EDEDED] sm:h-11"
+                className="mt-2 h-10 w-full rounded-xl border border-input sm:h-11"
                 placeholder="0"
               />
             </div>
@@ -177,7 +177,7 @@ export default function LwfDetailsForm() {
                 onChange={(e) =>
                   setEmployerContribution(Number(e.target.value))
                 }
-                className="mt-2 h-10 w-full rounded-xl border border-[#EDEDED] sm:h-11"
+                className="mt-2 h-10 w-full rounded-xl border border-input sm:h-11"
                 placeholder="0"
               />
             </div>

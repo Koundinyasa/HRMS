@@ -278,7 +278,7 @@ export default function PtDetailsForm() {
                           handleSlabChange(index, "fromSalary", e.target.value)
                         }
                         placeholder="0"
-                        className="h-10 w-full rounded-xl border-[#DDDDDD] text-sm sm:h-11"
+                        className="h-10 w-full rounded-xl border-input text-sm sm:h-11"
                       />
                       <Input
                         value={slab.toSalary}
@@ -286,7 +286,7 @@ export default function PtDetailsForm() {
                           handleSlabChange(index, "toSalary", e.target.value)
                         }
                         placeholder="0"
-                        className="h-10 w-full rounded-xl border-[#DDDDDD] text-sm sm:h-11"
+                        className="h-10 w-full rounded-xl border-input text-sm sm:h-11"
                       />
                       <Input
                         value={slab.ptAmount}
@@ -294,7 +294,7 @@ export default function PtDetailsForm() {
                           handleSlabChange(index, "ptAmount", e.target.value)
                         }
                         placeholder="0"
-                        className="h-10 w-full rounded-xl border-[#DDDDDD] text-sm sm:h-11"
+                        className="h-10 w-full rounded-xl border-input text-sm sm:h-11"
                       />
                     </div>
                   ))}

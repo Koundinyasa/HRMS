@@ -164,7 +164,7 @@ export default function PfDetailsForm() {
                 type="number"
                 min="0"
                 step="any"
-                className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E]"
+                className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E]"
                 value={pfData[field]}
                 onChange={(event) =>
                   handleNumberChange(field, event.target.value)

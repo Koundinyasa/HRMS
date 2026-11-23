@@ -14,11 +14,11 @@ import {
   ChevronRight,
   RotateCcw,
 } from "lucide-react";
- 
+
 import { Input } from "./input";
 import { Button } from "./button";
 import { cn } from "@/lib/utils";
- 
+
 export interface DatePickerCell {
   iso: string;
   day: number;
@@ -26,7 +26,7 @@ export interface DatePickerCell {
   disabled: boolean;
   selected: boolean;
 }
- 
+
 export interface DatePickerProps {
   id?: string;
   text: string;
@@ -48,18 +48,18 @@ export interface DatePickerProps {
   portal?: boolean;
   onPopupMouseMove?: MouseEventHandler<HTMLDivElement>;
   onPopupMouseLeave?: MouseEventHandler<HTMLDivElement>;
- 
+
   monthLabel: string;
   weekdayLabels: string[];
   cells: DatePickerCell[];
- 
+
   onSelectDay: (iso: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onClear: () => void;
   onToday: () => void;
 }
- 
+
 export function DatePicker({
   id,
   text,
@@ -148,7 +148,7 @@ export function DatePicker({
   }, [open, fixedPosition, align]);
   useEffect(() => {
     if (!open) return;
- 
+
     const handleClickOutside = (event: MouseEvent) => {
       if (
         wrapperRef.current &&
@@ -158,22 +158,22 @@ export function DatePicker({
         onOpenChange(false);
       }
     };
- 
+
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onOpenChange(false);
       }
     };
- 
+
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleEscape);
- 
+
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleEscape);
     };
   }, [open, onOpenChange]);
- 
+
   return (
     <div className="relative w-full min-w-0" ref={wrapperRef}>
       <Input
@@ -187,18 +187,15 @@ export function DatePicker({
         onClick={() => handleOpenChange(!open)}
         onBlur={onBlur}
         className={cn(
-          "h-12 w-full rounded-2xl border-slate-300 bg-white px-4 pr-11 text-sm transition-all duration-150 focus:shadow-[0_0_0_4px_rgba(124,58,237,0.12)]",
+          "h-12 w-full rounded-lg border-black bg-transparent px-4 pr-11 text-sm text-slate-700 transition-colors focus-visible:border-blue-500 focus-visible:ring-1 focus-visible:ring-blue/500/20",
+          open && "border-blue-500 ring-1 ring-blue/500/20",
           inputClassName,
         )}
         style={{
-          borderColor: isInvalid
-            ? "#ef4444"
-            : open
-              ? "var(--primary-color)"
-              : undefined,
+          borderColor: isInvalid ? "#ef4444" : undefined,
         }}
       />
- 
+
       <Button
         type="button"
         variant="ghost"
@@ -208,9 +205,9 @@ export function DatePicker({
         onClick={() => handleOpenChange(!open)}
         className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 rounded-full p-0 transition-colors"
         style={{
-          color: open ? "var(--primary-color)" : "#94A3B8",
+          color: open ? "#3b82f6" : "#94A3B8",
           backgroundColor: open
-            ? "rgba(124,58,237,0.1)"
+            ? "rgba(59,130,246,0.1)"
             : "transparent",
         }}
       >
@@ -229,14 +226,13 @@ export function DatePicker({
                   left: popupPosition.left,
                   top: popupPosition.top,
                   zIndex: 9999,
-                  maxHeight: `calc(100dvh - ${popupPosition.top + 8}px)`,
-                  overflowY: "auto",
                 }
               : fixedPosition
                 ? fixedStyle
                 : undefined
           }
           className={`
+      date-picker-popup
       ${portal ? "" : fixedPosition ? "fixed" : `absolute ${align === "right" ? "right-0" : "left-0"} top-full`}
       z-[9999]
       w-[min(16.5rem,calc(100vw-1.5rem))]
@@ -257,6 +253,7 @@ export function DatePicker({
         >
           {/* Header */}
           <div
+            data-date-picker-header
             className="flex items-center justify-between px-3 py-3 sm:px-4"
             style={{
               background:
@@ -273,12 +270,12 @@ export function DatePicker({
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
- 
+
             {/* ✅ STYLING CHANGE — added a small sparkle icon + bold white month label for extra polish */}
             <span className="truncate px-1 text-xs font-bold tracking-wide text-white sm:text-sm">
               {monthLabel}
             </span>
- 
+
             <Button
               type="button"
               variant="ghost"
@@ -290,11 +287,12 @@ export function DatePicker({
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
- 
+
           {/* ✅ STYLING CHANGE — body padding wrapper, since header now bleeds edge-to-edge above it */}
-          <div className="p-3 sm:p-4">
+          <div data-date-picker-body className="p-3 sm:p-4">
             {/* Weekdays */}
             <div
+              data-date-picker-weekdays
               className="mb-2 grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wide sm:text-xs"
               style={{ color: "var(--primary-color)" }}
             >
@@ -302,9 +300,9 @@ export function DatePicker({
                 <span key={label}>{label}</span>
               ))}
             </div>
- 
+
             {/* ✅ STYLING CHANGE — added horizontal gap + slightly larger row gap for breathing room */}
-            <div className="grid grid-cols-7 gap-x-1 gap-y-1.5 text-center text-sm">
+            <div data-date-picker-days className="grid grid-cols-7 gap-x-1 gap-y-1.5 text-center text-sm">
               {cells.map((cell) => (
                 <Button
                   type="button"
@@ -314,9 +312,9 @@ export function DatePicker({
                   disabled={cell.disabled}
                   onClick={() => onSelectDay(cell.iso)}
                   className={`
-  mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-xs font-medium transition-all duration-150
+  date-picker-day mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-xs font-medium transition-all duration-150
   sm:h-10 sm:w-10 sm:text-sm
- 
+
   ${
     cell.selected
       ? "scale-110 font-bold text-white shadow-[0_6px_16px_-4px_rgba(124,58,237,0.6)]"
@@ -324,7 +322,7 @@ export function DatePicker({
       ? "text-slate-700 hover:scale-110 hover:bg-purple-50 hover:text-[var(--primary-color)] hover:shadow-sm"
       : "text-slate-300"
   }
- 
+
   ${
     cell.disabled
       ? "cursor-not-allowed opacity-40 hover:scale-100 hover:bg-transparent hover:shadow-none"
@@ -345,9 +343,9 @@ export function DatePicker({
                 </Button>
               ))}
             </div>
- 
+
             {/* ✅ STYLING CHANGE — footer restyled as two pill buttons with icons, separated by a soft divider, more spacing */}
-            <div className="mt-4 flex items-center justify-between border-t border-dashed border-slate-200 pt-3 text-sm">
+            <div data-date-picker-footer className="mt-4 flex items-center justify-between border-t border-dashed border-slate-200 pt-3 text-sm">
               <Button
                 type="button"
                 variant="ghost"
@@ -358,7 +356,7 @@ export function DatePicker({
                 <RotateCcw className="h-3.5 w-3.5" />
                 Clear
               </Button>
- 
+
               <Button
                 type="button"
                 variant="ghost"
