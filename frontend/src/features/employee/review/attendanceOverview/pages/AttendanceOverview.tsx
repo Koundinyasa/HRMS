@@ -16,6 +16,7 @@ import {
   List,
 } from "lucide-react";
 import { MonthPicker } from "@/components/ui/monthpicker";
+import InPageUnavailableTooltip from "@/features/admin/Time & Office/TimeOffice/components/InPageUnavailableTooltip";
 import { useGetProfileQuery } from "../../../dashboard/api/dashboardApi";
 import {
   PUNCH_PROCESS_TABS,
@@ -221,26 +222,53 @@ export default function AttendanceOverview({
                 }}
               />
             </div>
-            <button
-              type="button"
-              title="Grid view"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("timeOfficeGridClick"))
-              }
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
-            >
-              <Grid2X2 size={16} />
-            </button>
-            <button
-              type="button"
-              title="History"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("timeOfficeHistory"))
-              }
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
-            >
-              <History size={16} />
-            </button>
+            {adminMode ? (
+              <>
+                <InPageUnavailableTooltip>
+                  <button
+                    type="button"
+                    aria-label="Grid view"
+                    disabled
+                    className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 text-[#A3A3A3] font-[Urbanist]"
+                  >
+                    <Grid2X2 size={16} />
+                  </button>
+                </InPageUnavailableTooltip>
+                <InPageUnavailableTooltip>
+                  <button
+                    type="button"
+                    aria-label="History"
+                    disabled
+                    className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 text-[#A3A3A3] font-[Urbanist]"
+                  >
+                    <History size={16} />
+                  </button>
+                </InPageUnavailableTooltip>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  title="Grid view"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent("timeOfficeGridClick"))
+                  }
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
+                >
+                  <Grid2X2 size={16} />
+                </button>
+                <button
+                  type="button"
+                  title="History"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent("timeOfficeHistory"))
+                  }
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
+                >
+                  <History size={16} />
+                </button>
+              </>
+            )}
           </div>
         </div>
 

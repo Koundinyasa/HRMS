@@ -7,8 +7,10 @@ import {
   MapPin,
   Search,
 } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 
 import DateField from "../../components/DateField";
+import InPageUnavailableTooltip from "../../components/InPageUnavailableTooltip";
 import {
   PUNCH_PROCESS_TABS,
   TIME_OFFICE_SECTION_PATH,
@@ -84,6 +86,79 @@ export default function PunchProcessPunchPage() {
   const hasCurrentRequest =
     originalArgs?.employeeId === selected && originalArgs?.date === date;
   const punches = hasCurrentRequest ? rawPunches ?? [] : [];
+  const selectedEmployee = companyEmployees.find((employee) => employee.employeeId === selected);
+
+  const downloadPunchesToExcel = () => {
+    if (!selected || !hasCurrentRequest || isLoading || isError) return;
+
+    const rows: (string | number)[][] = [
+      ["Punch Details"],
+      ["Employee ID", selected, "Date", date],
+      ["Employee Name", selectedEmployee?.employeeName ?? ""],
+      [],
+      ["In/Out", "Time", "Location", "Selfie URL", "Source"],
+      ...(punches.length
+        ? punches.map((punch) => {
+            const rawPunchType = getPunchValue(punch, "PunchType", "Type");
+            const direction = getPunchValue(punch, "Direction", "PunchDirection") ||
+              (rawPunchType
+                ? Number(rawPunchType) === 60
+                  ? "IN"
+                  : Number.isNaN(Number(rawPunchType))
+                    ? rawPunchType
+                    : "OUT"
+                : "");
+            return [
+              direction || "—",
+              getPunchValue(punch, "PunchTimestamp", "PunchTime", "OriginalTime", "CorrectedTime", "Time") || "—",
+              getPunchValue(punch, "LocationAddress", "PunchLocation", "Location") || "—",
+              getPunchValue(punch, "SelfieURL", "SelfieUrl", "Selfie") || "—",
+              getPunchValue(punch, "CaptureSource", "EntryType", "Device", "Source") || "—",
+            ];
+        })
+        : [["—", "—", "—", "—", "—"]]),
+    ];
+    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+    const range = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1:E1");
+    const border = {
+      top: { style: "medium", color: { rgb: "7F98AC" } },
+      bottom: { style: "medium", color: { rgb: "7F98AC" } },
+      left: { style: "medium", color: { rgb: "7F98AC" } },
+      right: { style: "medium", color: { rgb: "7F98AC" } },
+    };
+
+    for (let row = range.s.r; row <= range.e.r; row += 1) {
+      for (let column = range.s.c; column <= range.e.c; column += 1) {
+        const address = XLSX.utils.encode_cell({ r: row, c: column });
+        const cell = worksheet[address] ?? (worksheet[address] = { t: "s", v: "" });
+        const isHeading = row === 0 || row === 4;
+        cell.s = {
+          border,
+          font: { bold: true, ...(isHeading ? { color: { rgb: "FFFFFF" } } : {}) },
+          ...(isHeading ? { fill: { patternType: "solid", fgColor: { rgb: "4472C4" } } } : {}),
+        };
+      }
+    }
+
+    worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+    worksheet["!cols"] = [
+      { wch: 20 },
+      { wch: 26 },
+      { wch: 34 },
+      { wch: 54 },
+      { wch: 22 },
+    ];
+    worksheet["!autofilter"] = {
+      ref: XLSX.utils.encode_range({ s: { r: 4, c: 0 }, e: range.e }),
+    };
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Punch Details");
+    const safeEmployeeName = (selectedEmployee?.employeeName ?? selected)
+      .trim()
+      .replace(/[^a-z0-9_-]+/gi, "_");
+    XLSX.writeFile(workbook, `Punch_Details_${safeEmployeeName}_${selected}_${date}.xlsx`);
+  };
 
   return (
     <div className="min-h-screen w-full min-w-0 bg-[#F3F7FE] px-3 pb-3 pt-0 sm:px-5 sm:pb-5">
@@ -128,19 +203,23 @@ export default function PunchProcessPunchPage() {
         type="button"
         title="Export to Excel"
         aria-label="Export to Excel"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-emerald-600 hover:bg-emerald-50"
+        onClick={downloadPunchesToExcel}
+        disabled={!selected || !hasCurrentRequest || isLoading || isError}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-emerald-600 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <FileSpreadsheet size={16} />
       </button>
 
-      <button
-        type="button"
-        title="History"
-        aria-label="History"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-      >
-        <History size={16} />
-      </button>
+      <InPageUnavailableTooltip>
+        <button
+          type="button"
+          aria-label="History"
+          disabled
+          className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 bg-white text-[#A3A3A3]"
+        >
+          <History size={16} />
+        </button>
+      </InPageUnavailableTooltip>
     </div>
 
   </header>

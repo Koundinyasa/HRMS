@@ -4,10 +4,10 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ClockFading,
-  Filter,
+  FileSpreadsheet,
   Search,
 } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 import DateField from "./DateField";
 import DropdownSelect from "../../../components/DropdownSelect";
 import { ROWS_PER_PAGE_OPTIONS } from "../constants/timeoffice.constants";
@@ -104,6 +104,57 @@ export default function TimeAttendanceEmployeeList({
   );
   const firstVisibleRow = filteredRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
 
+  const downloadExcel = () => {
+    if (rows.length === 0 || isLoading) return;
+
+    const exportRows = [
+      ["Time & Attendance"],
+      ["From Date", fromDate, "To Date", toDate],
+      columns.map((column) => column.label),
+      ...filteredRows.map((row) => columns.map((column) => {
+        const value = row[column.key];
+        return value === null || value === undefined ? "" : String(value);
+      })),
+    ];
+    const worksheet = XLSX.utils.aoa_to_sheet(exportRows);
+    const lastColumn = Math.max(columns.length - 1, 0);
+    const titleCell = worksheet.A1;
+    if (titleCell) {
+      titleCell.s = {
+        font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 },
+        fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+        alignment: { horizontal: "center" },
+      };
+    }
+
+    for (let column = 0; column <= lastColumn; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: 2, c: column });
+      const cell = worksheet[address];
+      if (cell) {
+        cell.s = {
+          font: { bold: true, color: { rgb: "FFFFFF" } },
+          fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+          alignment: { vertical: "center" },
+        };
+      }
+    }
+
+    worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
+    worksheet["!cols"] = columns.map((column) => ({
+      wch: Math.max(16, Math.min(32, column.label.length + 4)),
+    }));
+    worksheet["!autofilter"] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 2, c: 0 },
+        e: { r: Math.max(exportRows.length - 1, 2), c: lastColumn },
+      }),
+    };
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Time Attendance");
+    XLSX.writeFile(workbook, `Time_Attendance_${fromDate}_${toDate}.xlsx`);
+  };
+
   useEffect(() => {
     setPage(1);
   }, [rows.length, fromDate, toDate]);
@@ -143,19 +194,13 @@ export default function TimeAttendanceEmployeeList({
               />
               <button
                 type="button"
-                title="Filter"
-                aria-label="Filter"
-                className="shrink-0 text-slate-400"
+                title="Download Excel"
+                aria-label="Download Time and Attendance Excel"
+                onClick={downloadExcel}
+                disabled={isLoading || rows.length === 0}
+                className="shrink-0 text-emerald-600 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Filter size={19} />
-              </button>
-              <button
-                type="button"
-                title="History"
-                aria-label="History"
-                className="shrink-0 text-slate-400"
-              >
-                <ClockFading size={19} />
+                <FileSpreadsheet size={20} />
               </button>
             </div>
           </div>

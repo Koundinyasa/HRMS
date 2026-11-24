@@ -60,4 +60,4 @@ export const GRID_COLUMNS = [
   ACTION_COLUMN_WIDTH,
 ].join(" ");
 
-export const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
+export const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];

@@ -15,6 +15,8 @@ interface DropdownSelectProps {
   className?: string;
   menuClassName?: string;
   align?: "left" | "right";
+  portalPlacement?: "auto" | "bottom";
+  showAllOptions?: boolean;
   disabled?: boolean;
   /**
    * Draw the option list on document.body with fixed positioning, so it is not
@@ -36,6 +38,8 @@ export default function DropdownSelect({
   className = "",
   menuClassName = "w-40",
   align = "left",
+  portalPlacement = "auto",
+  showAllOptions = false,
   disabled,
   portalMenu = false,
 }: DropdownSelectProps) {
@@ -63,20 +67,27 @@ export default function DropdownSelect({
       const gap = 4;
       const viewportPadding = 8;
       const menuHeight = portalRef.current?.getBoundingClientRect().height ?? 0;
+      const menuWidth = portalRef.current?.getBoundingClientRect().width ?? rect.width;
       const availableBelow = Math.max(0, window.innerHeight - rect.bottom - viewportPadding);
       const availableAbove = Math.max(0, rect.top - viewportPadding);
-      const placeAbove = menuHeight > availableBelow && availableAbove > availableBelow;
+      const placeAbove =
+        portalPlacement === "auto" &&
+        menuHeight > availableBelow &&
+        availableAbove > availableBelow;
       const availableHeight = placeAbove ? availableAbove : availableBelow;
+      const pagePositioned = portalPlacement === "bottom";
       setPortalStyle(
         {
           top: placeAbove
             ? Math.max(viewportPadding, rect.top - Math.min(menuHeight, availableHeight) - gap)
-            : rect.bottom + gap,
-          maxHeight: availableHeight,
-          overflowY: "auto",
+            : rect.bottom + gap + (pagePositioned ? window.scrollY : 0),
+          maxHeight: showAllOptions || portalPlacement === "bottom" ? undefined : availableHeight,
+          overflowY: showAllOptions || portalPlacement === "bottom" ? "visible" : "auto",
           ...(align === "right"
-            ? { right: Math.max(viewportPadding, window.innerWidth - rect.right) }
-            : { left: Math.max(viewportPadding, rect.left) }),
+            ? pagePositioned
+              ? { left: rect.right + window.scrollX - menuWidth }
+              : { right: Math.max(viewportPadding, window.innerWidth - rect.right) }
+            : { left: rect.left + (pagePositioned ? window.scrollX : 0) }),
         },
       );
     };
@@ -88,7 +99,7 @@ export default function DropdownSelect({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [isOpen, portalMenu, align]);
+  }, [isOpen, portalMenu, portalPlacement, showAllOptions, align]);
 
   const selected = options.find((option) => option.value === value);
 
@@ -98,7 +109,9 @@ export default function DropdownSelect({
       role="menu"
       style={portalMenu ? portalStyle : undefined}
       className={`mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg ${
-        portalMenu ? "fixed z-[10000]" : `absolute z-20 ${align === "right" ? "right-0" : "left-0"}`
+        portalMenu
+          ? `${portalPlacement === "bottom" ? "absolute" : "fixed"} z-[10000]`
+          : `absolute z-20 ${align === "right" ? "right-0" : "left-0"}`
       } ${menuClassName}`}
     >
       {options.map((option) => (

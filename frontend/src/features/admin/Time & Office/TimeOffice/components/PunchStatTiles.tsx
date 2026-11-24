@@ -99,7 +99,7 @@ export default function PunchStatTiles({
                 </span>
                 <Send size={15} style={{ color: PUNCH_METRIC_ACCENTS[tile] }} />
               </div>
-              <p className="mt-1 truncate text-xs text-slate-500">{PUNCH_METRIC_LABELS[tile]}</p>
+              <p className="mt-1 truncate text-xs font-semibold text-black">{PUNCH_METRIC_LABELS[tile]}</p>
             </button>
           ))}
         </div>

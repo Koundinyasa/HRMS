@@ -67,7 +67,7 @@ export const useTimeOffice = () => {
   const [metric, setMetric] = useState<PunchMetric | null>(null);
   const [filters, setFilters] = useState<PunchFilters>({});
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(5);
 
   const summaryQuery = useGetTimeOfficeDashboardSummaryQuery(
     { period, selectedDate },

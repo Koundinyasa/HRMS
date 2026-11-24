@@ -66,7 +66,7 @@ export function useEmployeeList() {
   const [filters, setFiltersState] = useState<Record<string, string[]>>({});
   const [columnFilters, setColumnFiltersState] = useState<ColumnFilters>({});
   const [sort, setSort] = useState<SortConfig>({ key: null, dir: "asc" });
-  const [rowsPerPage, setRowsPerPageState] = useState(10);
+  const [rowsPerPage, setRowsPerPageState] = useState(5);
   const [page, setPage] = useState(1);
 
   // Every change that narrows the list goes back to page 1.

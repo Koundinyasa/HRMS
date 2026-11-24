@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Filter,
 } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 import DropdownSelect from "../../../components/DropdownSelect";
 import { ROWS_PER_PAGE_OPTIONS } from "../constants/timeoffice.constants";
 import type { ProcessDrilldownListProps, ProcessDrilldownRow } from "../types/timeoffice.types";
@@ -46,6 +47,10 @@ export default function ProcessDrilldownList({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const showPagination = enablePagination || title.trim().toLowerCase() === "missed punch";
+  const isNonTimeAttendance = title.trim().toLowerCase() === "non time & attendance";
+  const isShiftUnassigned = title.trim().toLowerCase() === "shift unassigned";
+  const isProcessed = title.trim().toLowerCase() === "processed";
+  const hasStyledExcelExport = isNonTimeAttendance || isShiftUnassigned || isProcessed;
   const dataColumns = Object.keys(rows[0] ?? {});
   const centerColumns = title.trim().toLowerCase() === "shift unassigned";
   const employeeIdField = dataColumns.find((field) => EMPLOYEE_ID_FIELDS.has(normalizeField(field)));
@@ -77,6 +82,70 @@ export default function ProcessDrilldownList({
   }, [title, rows.length]);
 
   const handleExport = () => {
+    if (hasStyledExcelExport) {
+      const exportRows: unknown[][] = [
+        [title],
+        ...(fromDate !== undefined && toDate !== undefined
+          ? [["From Date", fromDate, "To Date", toDate]]
+          : []),
+        columns.map((column) => column.label),
+        ...rows.map((row) => columns.map((column) => {
+          const value = row[column.key];
+          return value === null || value === undefined ? "" : String(value);
+        })),
+      ];
+      const worksheet = XLSX.utils.aoa_to_sheet(exportRows);
+      const lastColumn = Math.max(columns.length - 1, 0);
+      const headerRow = fromDate !== undefined && toDate !== undefined ? 2 : 1;
+      const titleCell = worksheet.A1;
+
+      if (titleCell) {
+        titleCell.s = {
+          font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 },
+          fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+          alignment: { horizontal: "center" },
+        };
+      }
+
+      for (let column = 0; column <= lastColumn; column += 1) {
+        const address = XLSX.utils.encode_cell({ r: headerRow, c: column });
+        const cell = worksheet[address];
+        if (cell) {
+          cell.s = {
+            font: { bold: true, color: { rgb: "FFFFFF" } },
+            fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+            alignment: { vertical: "center" },
+          };
+        }
+      }
+
+      worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
+      worksheet["!cols"] = columns.map((column) => ({
+        wch: Math.max(16, Math.min(32, column.label.length + 4)),
+      }));
+      worksheet["!autofilter"] = {
+        ref: XLSX.utils.encode_range({
+          s: { r: headerRow, c: 0 },
+          e: { r: Math.max(exportRows.length - 1, headerRow), c: lastColumn },
+        }),
+      };
+
+      const workbook = XLSX.utils.book_new();
+      const exportName = isShiftUnassigned
+        ? "Shift_Unassigned"
+        : isProcessed
+          ? "Processed"
+          : "Non_Time_Attendance";
+      const sheetName = isShiftUnassigned
+        ? "Shift Unassigned"
+        : isProcessed
+          ? "Processed"
+          : "Non Time Attendance";
+      XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+      XLSX.writeFile(workbook, `${exportName}_${fromDate ?? "all"}_${toDate ?? "dates"}.xlsx`);
+      return;
+    }
+
     const blob = new Blob([toCsv(dataColumns, rows)], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -123,19 +192,23 @@ export default function ProcessDrilldownList({
                     fixedCalendarPosition
                     className="flex w-[170px] shrink-0 items-center gap-2 whitespace-nowrap text-sm text-slate-700 sm:w-[200px]"
                   />
-                  <button type="button" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
-                    <Filter size={19} />
-                  </button>
-                  <button type="button" title="History" aria-label="History" className="shrink-0 text-slate-400">
-                    <ClockFading size={19} />
-                  </button>
+                  {!isNonTimeAttendance && !isShiftUnassigned && !isProcessed && (
+                    <>
+                      <button type="button" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
+                        <Filter size={19} />
+                      </button>
+                      <button type="button" title="History" aria-label="History" className="shrink-0 text-slate-400">
+                        <ClockFading size={19} />
+                      </button>
+                    </>
+                  )}
                 </>
               )}
               <button
                 type="button"
                 onClick={handleExport}
                 disabled={rows.length === 0}
-                title="Export to CSV"
+                title={hasStyledExcelExport ? "Export to Excel" : "Export to CSV"}
                 className="h-8 w-8 shrink-0 flex items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-slate-50 disabled:opacity-40"
               >
                 <FileSpreadsheet size={16} />

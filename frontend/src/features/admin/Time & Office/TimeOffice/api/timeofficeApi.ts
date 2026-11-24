@@ -355,9 +355,9 @@ export const timeofficeApi = baseApi.injectEndpoints({
           ? selectedDate
           : localDate;
         const routes: Record<PunchMetric, { path: string; dateParam?: string }> = {
-          "yet-to-login": { path: `${BASE}/yet-to-login` },
-          "logged-in": { path: `${BASE}/logged-in-employees` },
-          present: { path: `${BASE}/yesterday-present-employees`, dateParam: "date" },
+          "yet-to-login": { path: `${BASE}/yet-to-login`, dateParam: "attendanceDate" },
+          "logged-in": { path: `${BASE}/logged-in-employees`, dateParam: "attendanceDate" },
+          present: { path: `${BASE}/yesterday-present-count`, dateParam: "date" },
           absent: { path: `${PUNCH_PROCESS_BASE}/yesterday-absent-employees` },
           "late-in": { path: `${BASE}/late-in-employees`, dateParam: "date" },
           "early-in": { path: `${BASE}/early-in-employees`, dateParam: "date" },

@@ -159,7 +159,7 @@ export default function ProcessStatTiles({
                   {displayedCounts[tile.key] ?? 0}
                 </span>
 
-                <span className="whitespace-nowrap text-sm font-medium text-slate-400">
+                <span className="whitespace-nowrap text-sm font-medium text-slate-900">
                   {tile.unit}
                 </span>
               </span>

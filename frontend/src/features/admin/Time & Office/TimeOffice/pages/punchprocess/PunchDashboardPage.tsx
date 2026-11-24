@@ -28,7 +28,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import * as XLSX from "xlsx-js-style";
 
 import DropdownSelect from "../../../../components/DropdownSelect";
 import DatePicker2, { type DatePicker2Cell } from "@/components/ui/datepicker2";
@@ -62,6 +62,43 @@ import type { IrregularityClassification, PunchMetric } from "../../types/timeof
 const DATE_FORMAT = "yyyy-MM-dd";
 const DATE_TEXT_FORMAT = "dd-MM-yyyy";
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+function makeDashboardWorksheet(headers: string[], rows: (string | number)[][]) {
+  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const range = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1:A1");
+  const gridBorder = {
+    top: { style: "medium", color: { rgb: "7F98AC" } },
+    bottom: { style: "medium", color: { rgb: "7F98AC" } },
+    left: { style: "medium", color: { rgb: "7F98AC" } },
+    right: { style: "medium", color: { rgb: "7F98AC" } },
+  };
+
+  for (let row = range.s.r; row <= range.e.r; row += 1) {
+    for (let column = range.s.c; column <= range.e.c; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: row, c: column });
+      const cell = worksheet[address] ?? (worksheet[address] = { t: "s", v: "" });
+      cell.s = {
+        border: gridBorder,
+        ...(row === 0
+          ? {
+              fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+              font: { bold: true, color: { rgb: "FFFFFF" } },
+            }
+          : {}),
+      };
+    }
+  }
+
+  worksheet["!cols"] = headers.map((header, column) => {
+    const maxLength = rows.reduce(
+      (max, row) => Math.max(max, String(row[column] ?? "").length),
+      header.length,
+    );
+    return { wch: Math.min(Math.max(maxLength + 2, 14), 32) };
+  });
+  worksheet["!autofilter"] = { ref: XLSX.utils.encode_range(range) };
+  return worksheet;
+}
 
 function DashboardDatePicker({
   value,
@@ -155,29 +192,29 @@ export default function PunchDashboardPage() {
   const exportDashboard = () => {
     const workbook = XLSX.utils.book_new();
 
-    const summary = [
-      {
-        Metric: "Total Employees",
-        Count: timeOffice.totalEmployees,
-      },
-      ...Object.entries(timeOffice.counts).map(
-        ([metric, count]) => ({
-          Metric: metric,
-          Count: count ?? 0,
-        }),
-      ),
+    const summaryRows: (string | number)[][] = [
+      ["Total Employees", timeOffice.totalEmployees],
+      ...Object.entries(timeOffice.counts).map(([metric, count]) => [metric, count ?? 0]),
     ];
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(summary),
+      makeDashboardWorksheet(["Metric", "Count"], summaryRows),
       "Summary",
     );
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(
-        timeOffice.attendanceOverview,
+      makeDashboardWorksheet(
+        ["Date", "Present", "Absent", "Leave", "Week Off", "General Holiday"],
+        timeOffice.attendanceOverview.map((row) => [
+          row.date,
+          row.present,
+          row.absent,
+          row.leave,
+          row.weekOff,
+          row.generalHoliday,
+        ]),
       ),
       "Attendance Overview",
     );
@@ -194,26 +231,17 @@ export default function PunchDashboardPage() {
     const columns = METRIC_COLUMNS[timeOffice.metric];
 
     const rows = timeOffice.filteredRows.map((row) =>
-      columns.reduce<Record<string, string | number>>(
-        (result, column) => {
-          const value = row[column.key];
-
-          result[column.label] =
-            typeof value === "boolean"
-              ? String(value)
-              : value ?? "";
-
-          return result;
-        },
-        {},
-      ),
+      columns.map((column) => {
+        const value = row[column.key];
+        return typeof value === "boolean" ? String(value) : value ?? "";
+      }),
     );
 
     const workbook = XLSX.utils.book_new();
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(rows),
+      makeDashboardWorksheet(columns.map((column) => column.label), rows),
       "Employees",
     );
 

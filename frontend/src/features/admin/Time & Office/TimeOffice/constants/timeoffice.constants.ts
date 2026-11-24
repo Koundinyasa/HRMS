@@ -304,7 +304,7 @@ export const PUNCH_MODE_COLORS: Record<string, string> = {
   ESS: "#34D399",
 };
 
-export const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
+export const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
 /** Order, label, unit and whether the tile drills into a list — per the reference layout. */
 export const PROCESS_TILES: {

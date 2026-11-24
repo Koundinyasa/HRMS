@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CheckCircle2, UploadCloud } from "lucide-react";
-import * as XLSX from "xlsx";
+import { CheckCircle2, FileSpreadsheet, UploadCloud } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 import { Button } from "@/components/ui/button";
 import DropdownSelect from "../../../components/DropdownSelect";
 import type { ImportPanelProps } from "../types/timeoffice.types";
@@ -14,7 +14,44 @@ export default function ImportPanel({ title, onUpload, templateHeaders = [], tem
 
   const downloadTemplate = () => {
     const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.aoa_to_sheet(templateHeaders.length ? [templateHeaders] : []);
+    const blankRows = templateHeaders.length ? 100 : 0;
+    const sheet = XLSX.utils.aoa_to_sheet(
+      templateHeaders.length
+        ? [templateHeaders, ...Array.from({ length: blankRows }, () => Array(templateHeaders.length).fill(""))]
+        : [],
+    );
+
+    if (templateHeaders.length) {
+      const range = {
+        s: { r: 0, c: 0 },
+        e: { r: blankRows, c: templateHeaders.length - 1 },
+      };
+      const border = {
+        top: { style: "medium", color: { rgb: "7F98AC" } },
+        bottom: { style: "medium", color: { rgb: "7F98AC" } },
+        left: { style: "medium", color: { rgb: "7F98AC" } },
+        right: { style: "medium", color: { rgb: "7F98AC" } },
+      };
+
+      for (let row = range.s.r; row <= range.e.r; row += 1) {
+        for (let column = range.s.c; column <= range.e.c; column += 1) {
+          const address = XLSX.utils.encode_cell({ r: row, c: column });
+          const cell = sheet[address] ?? (sheet[address] = { t: "s", v: "" });
+          cell.s = {
+            border,
+            font: { bold: true, ...(row === 0 ? { color: { rgb: "FFFFFF" } } : {}) },
+            ...(row === 0 ? { fill: { patternType: "solid", fgColor: { rgb: "4472C4" } } } : {}),
+          };
+        }
+      }
+
+      sheet["!ref"] = XLSX.utils.encode_range(range);
+      sheet["!cols"] = templateHeaders.map((header) => ({
+        wch: Math.min(Math.max(header.length + 3, 14), 30),
+      }));
+      sheet["!autofilter"] = { ref: XLSX.utils.encode_range(range) };
+    }
+
     XLSX.utils.book_append_sheet(workbook, sheet, "Template");
     XLSX.writeFile(workbook, `${title.replace(/[^a-z0-9]+/gi, "_")}_Template.xlsx`);
   };
@@ -68,6 +105,7 @@ export default function ImportPanel({ title, onUpload, templateHeaders = [], tem
             </label>
             <div className="mt-4 flex justify-end gap-3">
               <Button type="button" onClick={downloadTemplate} className="h-12 rounded-lg bg-slate-500 px-5 text-sm font-semibold text-white hover:bg-slate-600">
+                <FileSpreadsheet className="mr-2" size={18} />
                 Template
               </Button>
               <Button type="button" onClick={uploadSelectedFile} disabled={!file || !onUpload || uploading} className="h-12 rounded-lg bg-[#2196F3] px-5 text-sm font-semibold text-white hover:bg-[#1686D4] disabled:cursor-not-allowed disabled:opacity-60">
