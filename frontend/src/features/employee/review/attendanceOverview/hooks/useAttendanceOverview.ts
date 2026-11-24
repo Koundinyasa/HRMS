@@ -352,7 +352,7 @@ export function useAttendanceOverview(adminMode = false) {
     ) ?? days[0];
 
   // =====================================================
-  // ADMIN: LOAD THE SELECTED DAY'S PUNCHES
+  // LOAD THE SELECTED DAY'S RAW PUNCHES
   // =====================================================
 
   const selectedDayIso = activeDay
@@ -360,14 +360,14 @@ export function useAttendanceOverview(adminMode = false) {
     : "";
 
   useEffect(() => {
-    if (!adminMode || !selectedEmployee || !selectedDayIso) {
+    if (!selectedEmployee || !selectedDayIso) {
       return;
     }
 
     loadRawPunches(selectedDayIso).catch((punchError) => {
-      console.error("Failed to load punches:", punchError);
+      console.error("Failed to load raw punches:", punchError);
     });
-  }, [adminMode, selectedEmployee, selectedDayIso, loadRawPunches]);
+  }, [selectedEmployee, selectedDayIso, loadRawPunches]);
 
   // =====================================================
   // TOAST
@@ -571,7 +571,10 @@ export function useAttendanceOverview(adminMode = false) {
     selectedMonthNumber,
     selectedYear,
 
-    assignedShift,
+    // Employee review's monthly attendance endpoint includes the shift for
+    // the selected day. Use it when the admin-only shift-details endpoint is
+    // unavailable in review mode.
+    assignedShift: adminMode ? assignedShift : activeDay?.shift || assignedShift,
     setAssignedShift,
 
     workedShift,

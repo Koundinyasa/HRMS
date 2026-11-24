@@ -17,6 +17,7 @@ import {
   useGetEmployeeAttendanceOverviewQuery,
   useLazyGetEmployeePunchDashboardQuery,
   useLazyGetEmployeeDailyRawPunchesQuery,
+  useGetEmployeeAttendanceOverviewDetailsQuery,
 } from "../api/regularizationApi";
 
 import type {
@@ -131,7 +132,21 @@ export function useAttendance({
         attendanceDate,
       },
       {
+        // This endpoint is under the admin API. Employee review uses the
+        // review attendance endpoints and must not fail its whole screen on
+        // an admin-only details request.
         skip: !adminMode || !validRequest,
+      },
+    );
+
+  const employeeOverviewDetailsQuery =
+    useGetEmployeeAttendanceOverviewDetailsQuery(
+      {
+        employeeId,
+        attendanceDate,
+      },
+      {
+        skip: adminMode || !validRequest,
       },
     );
 
@@ -203,7 +218,7 @@ export function useAttendance({
     : null;
   const error = !validRequest
     ? "Invalid employee or attendance selection."
-    : isAttendanceError || isOverviewError || adminOverviewDetailsQuery.isError
+    : isAttendanceError || isOverviewError
       ? "Failed to load attendance."
       : null;
 
@@ -291,10 +306,12 @@ export function useAttendance({
           return records;
         }
 
-        return getRawPunches({
+        const records = await getRawPunches({
           employeeId,
           date,
         }).unwrap();
+        setPunchRecords(records);
+        return records;
       },
       [
         adminMode,
@@ -318,14 +335,19 @@ export function useAttendance({
       isAttendanceLoading ||
       isOverviewLoading ||
       adminOverviewDetailsQuery.isLoading ||
+      employeeOverviewDetailsQuery.isLoading ||
       isPunchLoading ||
       isRawPunchLoading ||
       isAdminRawPunchLoading,
 
     isAttendanceLoading,
     isOverviewLoading,
-    attendanceOverviewDetails: adminOverviewDetailsQuery.data,
-    isAttendanceOverviewDetailsLoading: adminOverviewDetailsQuery.isLoading,
+    attendanceOverviewDetails: adminMode
+      ? adminOverviewDetailsQuery.data
+      : employeeOverviewDetailsQuery.data,
+    isAttendanceOverviewDetailsLoading: adminMode
+      ? adminOverviewDetailsQuery.isLoading
+      : employeeOverviewDetailsQuery.isLoading,
     isPunchLoading,
     isRawPunchLoading,
 
