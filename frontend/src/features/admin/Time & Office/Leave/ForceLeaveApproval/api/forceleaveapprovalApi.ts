@@ -215,7 +215,8 @@ export const leaveApprovalApi = baseApi.injectEndpoints({
           attendanceStatusId: params.attendanceStatusId,
         },
       }),
-      transformResponse: extractRows,
+      // RTK passes (response, meta, arg); do not let meta become approvedLeave.
+      transformResponse: (response: unknown) => extractRows(response),
       providesTags: ["ForceLeaveApproval"],
     }),
     getApprovedLeaveApplications: builder.query<LeaveApprovalRow[], LeaveApprovalQuery>({
