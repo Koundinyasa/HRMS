@@ -2,9 +2,12 @@ import LoginForm from "../components/LoginForm";
 import loginIllustration from "../../../assets/images/image(20261109-105952).png";
 import { BarChart2, Clock, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { useGetSessionQuery } from "@/features/auth/api/authApi";
+import { getHomePath } from "@/shared/constants/roles";
 import { hidePageLoader } from "@/features/employee/employeeSlice";
 
 function LoginFormSkeleton() {
@@ -41,6 +44,20 @@ function LoginFormSkeleton() {
 export default function Login() {
   const dispatch = useAppDispatch();
   const location = useLocation();
+  const { domain } = useParams();
+
+  // Someone who is still signed in (for example after pressing Back) must not
+  // see the login form. Ask the server once, the same way ProtectedRoute does,
+  // and send a signed-in user to their home page.
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const sessionChecked = useAppSelector((state) => state.auth.sessionChecked);
+  const mustChangePassword = useAppSelector((state) => state.auth.mustChangePassword);
+  const roleId = useAppSelector((state) => state.auth.roleId);
+  const { isError: sessionCheckFailed } = useGetSessionQuery(undefined, {
+    skip: sessionChecked,
+  });
+  // Server unreachable: do not block the page, just show the form.
+  const checkingSession = !sessionChecked && !sessionCheckFailed;
 
   const [showLoginSkeleton, setShowLoginSkeleton] = useState(
     Boolean(
@@ -65,6 +82,13 @@ export default function Login() {
     return () => window.clearTimeout(timer);
   }, [showLoginSkeleton]);
 
+  if (sessionChecked && isAuthenticated) {
+    const target = mustChangePassword
+      ? `/${domain}/first-login-reset-password`
+      : getHomePath(domain, roleId);
+    if (target) return <Navigate to={target} replace />;
+  }
+
   return (
     <div className="min-h-screen bg-white lg:h-[100dvh] lg:overflow-hidden">
       <main className="grid min-h-screen grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-2">
@@ -72,7 +96,7 @@ export default function Login() {
         {/* LEFT SIDE - LOGIN FORM */}
         <section className="flex flex-col justify-center px-6 py-6 sm:px-12 lg:min-h-0 lg:justify-start lg:px-[clamp(48px,8vw,120px)] lg:py-6">
           <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center lg:justify-start">
-            {showLoginSkeleton ? (
+            {showLoginSkeleton || checkingSession ? (
               <LoginFormSkeleton />
             ) : (
               <LoginForm />

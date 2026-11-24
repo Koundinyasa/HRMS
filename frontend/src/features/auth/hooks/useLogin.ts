@@ -49,7 +49,8 @@ export const useLogin = () => {
       dispatch(showPageLoader());
       toast.success("Login successful.");
       if (response.mustChangePassword) {
-        navigate(`/${domain}/first-login-reset-password`);
+        // replace: the login page leaves the history, so Back cannot return to it.
+        navigate(`/${domain}/first-login-reset-password`, { replace: true });
         return;
       }
       const homePath = getHomePath(domain, response.data.roleId);
@@ -57,7 +58,7 @@ export const useLogin = () => {
         toast.error("Unauthorized role");
         return;
       }
-      navigate(homePath);
+      navigate(homePath, { replace: true });
     } catch (error: unknown) {
       const errorRecord =
         error && typeof error === "object"
