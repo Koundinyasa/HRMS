@@ -15,6 +15,7 @@ import { MenuCode } from '../../../../common/constants/menu-codes';
 import { EmployeeScopeService } from '../../../../common/scope/employee-scope.service';
 
 import { PunchProcessService } from './punchprocess.service';
+import { GetAttendanceOverviewDetailsDto } from './dto/get-attendance-overview-details.dto';
 
 import { GetAttendanceDashboardDto } from './dto/get-attendance-dashboard.dto';
 import { GetYesterdayPresentCountDto } from './dto/get-yesterday-present-count.dto';
@@ -65,12 +66,11 @@ export class PunchProcessController {
 
     return this.punchProcessService.getAttendanceDashboardCounts(companyId, dto.date);
   }
- 
- 
+
   // =====================================================
   // YESTERDAY PRESENT COUNT
   // =====================================================
- 
+
   @Get('dashboard/yesterday-present-count')
   async getYesterdayPresentCount(
     @Req() req: Request,
@@ -88,8 +88,8 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getYesterdayPresentEmployees(companyId, dto);
   }
- 
- 
+
+
   // =====================================================
   // YESTERDAY ABSENT EMPLOYEES
   // =====================================================
@@ -101,12 +101,12 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getYesterdayAbsentEmployees(companyId, dto);
   }
- 
- 
+
+
   // =====================================================
   // ON LEAVE EMPLOYEES
   // =====================================================
- 
+
   @Get('dashboard/on-leave-employees')
   async getOnLeaveEmployees(
     @Req() req: Request,
@@ -115,11 +115,11 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getOnLeaveEmployees(companyId, dto);
   }
- 
+
   // =====================================================
   // LATE IN EMPLOYEES
   // =====================================================
- 
+
   @Get('dashboard/late-in-employees')
   async getLateInEmployees(
     @Req() req: Request,
@@ -128,11 +128,11 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getLateInEmployees(companyId, dto);
   }
- 
+
   // =====================================================
   // EARLY IN EMPLOYEES
   // =====================================================
- 
+
   @Get('dashboard/early-in-employees')
   async getEarlyInEmployees(
     @Req() req: Request,
@@ -141,11 +141,11 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getEarlyInEmployees(companyId, dto);
   }
- 
+
   // =====================================================
   // EARLY OUT EMPLOYEES
   // =====================================================
- 
+
   @Get('dashboard/early-out-employees')
   async getEarlyOutEmployees(
     @Req() req: Request,
@@ -154,8 +154,8 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getEarlyOutEmployees(companyId, dto);
   }
- 
- 
+
+
   // =====================================================
   // YET TO LOGIN EMPLOYEES
   // =====================================================
@@ -167,12 +167,12 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getYetToLoginEmployees(companyId, dto);
   }
- 
- 
+
+
   // =====================================================
   // LOGGED IN EMPLOYEES
   // =====================================================
- 
+
   @Get('dashboard/logged-in-employees')
   async getLoggedInEmployees(
     @Req() req: Request,
@@ -181,7 +181,7 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getLoggedInEmployees(companyId, dto);
   }
- 
+
 
 
 
@@ -194,27 +194,27 @@ export class PunchProcessController {
   ) {
     return this.punchProcessService.getAverageOtWorkHours(req.user.companyId, dto);
   }
- 
 
- 
+
+
   // =====================================================
   // ATTENDANCE DASHBOARD OVERVIEW
   // =====================================================
- 
+
   // @Get('dashboard/overview')
   // async getAttendanceDashboardOverview(
   //   @Query() dto: GetAttendanceDashboardOverviewDto,
   // ) {
   //   return this.punchProcessService.getAttendanceDashboardOverview(dto);
   // }
- 
- 
+
+
 
 
   // =====================================================
   // ATTENDANCE DASHBOARD OVERVIEW
   // =====================================================
- 
+
   @Get('dashboard/overview')
   async getAttendanceDashboardOverview(
     @Req() req: any,
@@ -226,14 +226,14 @@ export class PunchProcessController {
   // =====================================================
   // LATE IN / EARLY OUT GRAPH
   // =====================================================
- 
+
   // @Get('dashboard/late-in-early-out-graph')
   // async getLateInEarlyOutGraph(
   //   @Query() dto: GetLateInEarlyOutGraphDto,
   // ) {
   //   return this.punchProcessService.getLateInEarlyOutGraph(dto);
   // }
- 
+
 
   @Get('dashboard/late-in-early-out-graph')
   async getLateInEarlyOutGraph(
@@ -243,11 +243,11 @@ export class PunchProcessController {
     const companyId = req.user.companyId;
     return this.punchProcessService.getLateInEarlyOutGraph(companyId, dto);
   }
- 
+
   // =====================================================
   // MISSED PUNCH EMPLOYEES
   // =====================================================
- 
+
   @Get('process/missed-punch-employees')
   async getMissedPunchEmployees(
     @Req() req: Request,
@@ -256,28 +256,28 @@ export class PunchProcessController {
     const companyId = (req as any).user.companyId;
     return this.punchProcessService.getMissedPunchEmployees(companyId, dto);
   }
- 
+
   @Post('history')
   async getProcessHistory(
     @Req() req: Request,
     @Body() dto: ProcessHistoryDto,
   ) {
     const companyId = (req as any).user.companyId;
- 
+
     return this.punchProcessService.getProcessHistory(
       companyId,
       dto,
     );
   }
- 
- 
+
+
   @Get('dashboard/processing')
   async getAttendanceProcessingDashboard(
     @Req() req: Request,
     @Query() dto: AttendanceProcessingDashboardDto,
   ) {
     const companyId = (req as any).user.companyId;
- 
+
     return this.punchProcessService.getAttendanceProcessingDashboard(
       companyId,
       dto,
@@ -297,7 +297,7 @@ export class PunchProcessController {
     );
   }
 //=========================================================
-//Get holiday week off employees 
+//Get holiday week off employees
 //============================================================
 @Get('holiday-weekoff-employees')
 async getHolidayWeekOffEmployees(
@@ -315,7 +315,7 @@ async getHolidayWeekOffEmployees(
 }
 
 //==================================================
-//employee dashboard 
+//employee dashboard
 //================================================
 @Get('employee-dashboard-counts')
 async getEmployeeDashboardCounts(
@@ -332,7 +332,7 @@ async getEmployeeDashboardCounts(
   );
 }
 //===================================================
-// Employee Dashboard details 
+// Employee Dashboard details
 //====================================================
 @Get('employee-dashboard-details')
 async getEmployeeDashboardDetails(
@@ -351,7 +351,7 @@ async getEmployeeDashboardDetails(
   );
 }
 //================================================
-// Attendance overview 
+// Attendance overview
 //=============================================
 @Get('employee-attendance-overview')
 async getEmployeeAttendanceOverview(
@@ -379,7 +379,7 @@ async getEmployeesByCompany(
   @Query('branchId') branchId?: string,
 ) {
   const companyId = (req as any).user.companyId;
- 
+
   return this.punchProcessService.getEmployeesByCompany(
     companyId,
     branchId === undefined ? undefined : Number(branchId),
@@ -395,7 +395,7 @@ async getEmployeeMonthlyAttendanceDetails(
 ) {
   const companyId = (req as any).user.companyId;
   await this.scope.assertCanAccess((req as any).user, dto.employeeId);
- 
+
   return this.punchProcessService.getEmployeeMonthlyAttendanceDetails(
     companyId,
     dto,
@@ -404,11 +404,11 @@ async getEmployeeMonthlyAttendanceDetails(
  //=====================================================
 // Attendance Policy and Shift Dropdown
 //=====================================================
- 
+
 @Get('attendance-policy-shifts')
 async getAttendancePolicyAndShift(@Req() req: any) {
   const companyId = req.user.companyId;
- 
+
   return this.punchProcessService.getAttendancePolicyAndShift(companyId);
 }
 
@@ -437,5 +437,41 @@ async getEmployeePunchedetails(
 async getPunchTypes() {
   return this.punchProcessService.getPunchTypes();
 }
+//=====================================================
+// Attendance Overview Details
+//=====================================================
 
+@Get('employee-attendance-overview-details')
+async getAttendanceOverviewDetails(
+  @Req() req: any,
+  @Query() dto: GetAttendanceOverviewDetailsDto,
+) {
+  const companyId = req.user.companyId;
+
+  return this.punchProcessService.getAttendanceOverviewDetails(
+    companyId,
+    dto.employeeId,
+    dto.attendanceDate,
+  );
+}
+//==================================================
+// Attendance Processing Dashboard Details
+//==================================================
+
+@Get('dashboard/processing/details')
+async getAttendanceProcessingDashboardDetails(
+  @Req() req: Request,
+  @Query('fromDate') fromDate?: string,
+  @Query('toDate') toDate?: string,
+  @Query('card') card?: string,
+) {
+  const companyId = (req as any).user.companyId;
+
+  return this.punchProcessService.getAttendanceProcessingDashboardDetails(
+    companyId,
+    fromDate,
+    toDate,
+    Number(card ?? 0),
+  );
+}
 }

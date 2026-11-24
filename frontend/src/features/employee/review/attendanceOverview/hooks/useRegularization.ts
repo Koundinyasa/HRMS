@@ -8,6 +8,7 @@ import {
 import {
   usePostPpEmployeeRawPunchesMutation,
   useGetPpEmployeeAttendanceOverviewQuery,
+  useGetPpEmployeeAttendanceOverviewDetailsQuery,
   useGetPpEmployeeMonthlyAttendanceDetailsQuery,
 } from "@/features/admin/Time & Office/TimeOffice/api/timeofficeApi";
 
@@ -36,6 +37,7 @@ export function useAttendance({
   employeeId,
   month,
   year,
+  attendanceDate,
   classificationId,
 }: UseAttendanceProps) {
   const [punchRecords, setPunchRecords] =
@@ -122,6 +124,17 @@ export function useAttendance({
       },
     );
 
+  const adminOverviewDetailsQuery =
+    useGetPpEmployeeAttendanceOverviewDetailsQuery(
+      {
+        employeeId,
+        attendanceDate,
+      },
+      {
+        skip: !adminMode || !validRequest,
+      },
+    );
+
   const overviewQuery = adminMode
     ? adminOverviewQuery
     : reviewOverviewQuery;
@@ -190,7 +203,7 @@ export function useAttendance({
     : null;
   const error = !validRequest
     ? "Invalid employee or attendance selection."
-    : isAttendanceError || isOverviewError
+    : isAttendanceError || isOverviewError || adminOverviewDetailsQuery.isError
       ? "Failed to load attendance."
       : null;
 
@@ -304,12 +317,15 @@ export function useAttendance({
     loading:
       isAttendanceLoading ||
       isOverviewLoading ||
+      adminOverviewDetailsQuery.isLoading ||
       isPunchLoading ||
       isRawPunchLoading ||
       isAdminRawPunchLoading,
 
     isAttendanceLoading,
     isOverviewLoading,
+    attendanceOverviewDetails: adminOverviewDetailsQuery.data,
+    isAttendanceOverviewDetailsLoading: adminOverviewDetailsQuery.isLoading,
     isPunchLoading,
     isRawPunchLoading,
 

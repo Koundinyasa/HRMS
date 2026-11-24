@@ -34,6 +34,7 @@ import DropdownSelect from "../../../../components/DropdownSelect";
 import DatePicker2, { type DatePicker2Cell } from "@/components/ui/datepicker2";
 import PunchStatTiles from "../../components/PunchStatTiles";
 import PunchMetricList from "../../components/PunchMetricList";
+import InPageUnavailableTooltip from "../../components/InPageUnavailableTooltip";
 
 import {
   AttendanceOverviewChart,
@@ -146,13 +147,10 @@ export default function PunchDashboardPage() {
 
   const dashboardDateLabel = `Time & Office · ${timeOffice.todayLabel}`;
 
-  const pendingMonthLabel =
-    new Intl.DateTimeFormat("en", {
-      month: "short",
-      year: "numeric",
-    })
-      .format(new Date())
-      .toUpperCase();
+  const pendingMonthLabel = format(
+    parse(timeOffice.selectedDate, DATE_FORMAT, new Date()),
+    "MMM yyyy",
+  ).toUpperCase();
 
   const exportDashboard = () => {
     const workbook = XLSX.utils.book_new();
@@ -312,26 +310,29 @@ export default function PunchDashboardPage() {
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="shrink-0 rounded-lg bg-gradient-to-r from-sky-500 via-emerald-500 to-amber-400 p-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-              >
-                <span className="flex h-9 items-center gap-2 rounded-[7px] bg-white px-4 text-sm font-semibold text-slate-800">
-                  <Bookmark size={15} />
-                  Process
-                </span>
-              </button>
+              <InPageUnavailableTooltip>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-lg bg-slate-200 p-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+                >
+                  <span className="flex h-9 items-center gap-2 rounded-[7px] bg-slate-50 px-4 text-sm font-semibold text-slate-400">
+                    <Bookmark size={15} />
+                    Process
+                  </span>
+                </button>
+              </InPageUnavailableTooltip>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsHistoryOpen(true)}
-              aria-label="Process history"
-              title="Process history"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dotted border-slate-300 bg-white text-slate-500 transition-colors hover:border-emerald-400 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-            >
-              <History size={16} />
-            </button>
+            <InPageUnavailableTooltip>
+              <button
+                type="button"
+                onClick={() => setIsHistoryOpen(true)}
+                aria-label="Process history"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dotted border-slate-200 bg-slate-50 text-slate-300 transition-colors hover:border-slate-300 hover:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+              >
+                <History size={16} />
+              </button>
+            </InPageUnavailableTooltip>
           </div>
         </div>
       </div>
@@ -460,18 +461,21 @@ export default function PunchDashboardPage() {
           <IrregularityCharts
             data={timeOffice.irregularities}
             action={
-              <DropdownSelect
-                options={IRREGULARITY_CLASSIFICATIONS}
-                value={timeOffice.classification}
-                onChange={(value) =>
-                  timeOffice.setClassification(
-                    value as IrregularityClassification,
-                  )
-                }
-                align="right"
-                menuClassName="w-44"
-                className="h-8 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-emerald-600"
-              />
+              <InPageUnavailableTooltip>
+                <DropdownSelect
+                  options={IRREGULARITY_CLASSIFICATIONS}
+                  value={timeOffice.classification}
+                  disabled
+                  onChange={(value) =>
+                    timeOffice.setClassification(
+                      value as IrregularityClassification,
+                    )
+                  }
+                  align="right"
+                  menuClassName="w-44 max-h-48 overflow-y-auto"
+                  className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-400"
+                />
+              </InPageUnavailableTooltip>
             }
           />
 

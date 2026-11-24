@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import DropdownSelect from "../../../components/DropdownSelect";
 import PunchFilterBar from "./PunchFilterBar";
@@ -26,7 +25,6 @@ export default function PunchMetricList({
   isLoading = false,
   errorMessage = "",
 }: PunchMetricListProps) {
-  const [filterBarVisible, setFilterBarVisible] = useState(true);
   const columns = METRIC_COLUMNS[metric];
   const total = filteredRows.length;
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
@@ -40,16 +38,15 @@ export default function PunchMetricList({
         </h2>
       </div>
 
-      {showFilters && filterBarVisible && (
+      {showFilters && (
         <div className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
           <PunchFilterBar
             rows={allRows}
             filters={filters}
             onChange={onFiltersChange}
             onClear={onClearFilters}
-            onDismiss={() => setFilterBarVisible(false)}
-            showChipsInitially
-            showOverflowControls
+            showChipsInitially={false}
+            showOverflowControls={false}
             showAddFilter={false}
             scrollable
           />

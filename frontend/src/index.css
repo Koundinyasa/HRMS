@@ -30,6 +30,15 @@ html, body, #root {
 body {
   color: var(--dashboard-heading, #0F172A);
   background: #f5f7fb;
+  caret-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+[contenteditable="plaintext-only"],
+[role="textbox"] {
+  caret-color: auto;
 }
 
 *,

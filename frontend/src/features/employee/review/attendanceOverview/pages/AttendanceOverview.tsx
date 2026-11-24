@@ -11,7 +11,6 @@ import { NavLink, useParams } from "react-router-dom";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarDays,
-  FileSpreadsheet,
   Grid2X2,
   History,
   List,
@@ -63,9 +62,6 @@ export default function AttendanceOverview({
     assignedPolicy,
     setAssignedPolicy,
 
-    assignedPattern,
-    setAssignedPattern,
-
     selectedDate,
     setSelectedDate,
 
@@ -76,6 +72,7 @@ export default function AttendanceOverview({
     activeDay,
     overview,
     overviewStats,
+    attendanceOverviewDetails,
 
     loading,
     error,
@@ -236,14 +233,6 @@ export default function AttendanceOverview({
             </button>
             <button
               type="button"
-              title="Export"
-              onClick={handleExport}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-emerald-600 font-[Urbanist]"
-            >
-              <FileSpreadsheet size={16} />
-            </button>
-            <button
-              type="button"
               title="History"
               onClick={() =>
                 window.dispatchEvent(new CustomEvent("timeOfficeHistory"))
@@ -279,13 +268,13 @@ export default function AttendanceOverview({
             reportingEmployeesLoading={reportingEmployeesLoading}
             selectedEmployee={selectedEmployee}
             managerEmployee={adminMode ? null : managerEmployee}
+            attendanceOverviewDetails={attendanceOverviewDetails}
             selectedDate={selectedDate}
             selectedMonthNumber={selectedMonthNumber}
             selectedYear={selectedYear}
             assignedShift={assignedShift}
             workedShift={workedShift}
             assignedPolicy={assignedPolicy}
-            assignedPattern={assignedPattern}
             days={days}
             onDateChange={setSelectedDate}
             onEmployeeChange={(employee) => {
@@ -295,8 +284,7 @@ export default function AttendanceOverview({
             onShiftChange={setAssignedShift}
             onWorkedShiftChange={setWorkedShift}
             onPolicyChange={setAssignedPolicy}
-            onPatternChange={setAssignedPattern}
-            onExport={handleExport}
+            onExport={() => handleExport(profile?.CompanyName ?? "")}
           />
         )}
 
@@ -349,14 +337,7 @@ export default function AttendanceOverview({
 
               {/* Request Status */}
 
-              <RequestStatus
-                onRaiseRequest={() =>
-                  pushToast(
-                    "Regularization request form is a placeholder in this demo",
-                    "info",
-                  )
-                }
-              />
+              <RequestStatus />
             </div>
           </>
         )}

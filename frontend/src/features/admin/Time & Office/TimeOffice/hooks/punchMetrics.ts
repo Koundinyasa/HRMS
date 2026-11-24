@@ -57,7 +57,10 @@ export const applyFilters = (rows: PunchRow[], filters: PunchFilters) => {
 
     return PUNCH_FILTER_FIELDS.every((field) => {
       const selected = filters[field.filterKey as keyof PunchFilters];
-      return !selected || String(row[field.value]) === selected;
+      if (!selected) return true;
+      return Array.isArray(selected)
+        ? selected.includes(String(row[field.value]))
+        : String(row[field.value]) === selected;
     });
   });
 };

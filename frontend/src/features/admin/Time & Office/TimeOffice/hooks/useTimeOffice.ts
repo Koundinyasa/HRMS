@@ -69,7 +69,10 @@ export const useTimeOffice = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const summaryQuery = useGetTimeOfficeDashboardSummaryQuery({ period, selectedDate });
+  const summaryQuery = useGetTimeOfficeDashboardSummaryQuery(
+    { period, selectedDate },
+    { pollingInterval: 30_000 },
+  );
   const employeeTotalQuery = useGetTimeOfficeDashboardSummaryQuery({ period: "today" });
   const employeesQuery = useGetDashboardEmployeesQuery(
     {
@@ -188,7 +191,9 @@ export const useTimeOffice = () => {
     totalEmployees:
       employeeTotalQuery.data?.totalEmployees ?? summaryQuery.data?.totalEmployees ?? 0,
     latestPunchIntegratedAt: summaryQuery.data?.latestPunchIntegratedAt ?? "—",
-    todayLabel: formatSelectedDate(summaryQuery.data?.selectedDate),
+    todayLabel: summaryQuery.data?.dayName && summaryQuery.data?.displayDate
+      ? `${summaryQuery.data.dayName}, ${summaryQuery.data.displayDate}`
+      : summaryQuery.data?.displayDate ?? formatSelectedDate(summaryQuery.data?.selectedDate),
     attendanceOverview: overviewQuery.data ?? [],
     punchModeDistribution,
     irregularities,

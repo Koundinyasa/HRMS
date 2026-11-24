@@ -64,15 +64,6 @@ export default function PunchProcessPunchPage() {
   const basePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
 
   useEffect(() => {
-    if (
-      companyEmployees.length > 0 &&
-      !companyEmployees.some((employee) => employee.employeeId === selected)
-    ) {
-      setSelected(companyEmployees[0].employeeId);
-    }
-  }, [companyEmployees, selected]);
-
-  useEffect(() => {
     if (selected) {
       fetchRawPunches({ employeeId: selected, date });
     }
@@ -171,7 +162,10 @@ export default function PunchProcessPunchPage() {
                 type="search"
                 placeholder="Search..."
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setSelected("");
+                }}
                 className="h-9 w-full rounded-lg border border-slate-200 pl-8 pr-3 text-sm outline-none focus:border-emerald-400"
               />
             </div>

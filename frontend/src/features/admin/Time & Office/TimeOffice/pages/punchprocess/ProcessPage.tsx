@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import DateField from "../../components/DateField";
 import ProcessStatTiles from "../../components/ProcessStatTiles";
 import ProcessDrilldownList from "../../components/ProcessDrilldownList";
+import TimeAttendanceEmployeeList from "../../components/TimeAttendanceEmployeeList";
+import InPageUnavailableTooltip from "../../components/InPageUnavailableTooltip";
 import {
   PunchRequestsPanel,
   TemporaryShiftPanel,
@@ -13,7 +15,6 @@ import {
 } from "../../components/ProcessPanels";
 
 import {
-  ASSIGN_SECTION_PATH,
   PROCESS_TILES,
   PUNCH_PROCESS_TABS,
   REGULARIZATION_SECTION_PATH,
@@ -26,6 +27,8 @@ import type { ProcessDrilldownTile } from "../../types/timeoffice.types";
 const isDrilldownTile = (
   tile: string,
 ): tile is ProcessDrilldownTile =>
+  tile === "timeAttendance" ||
+  tile === "nonTimeAttendance" ||
   tile === "missedPunch" ||
   tile === "shiftUnassigned" ||
   tile === "yetToProcess" ||
@@ -50,21 +53,20 @@ export default function ProcessPage() {
 
   const basePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
   const regularizationBasePath = `/${domain}/admin/${REGULARIZATION_SECTION_PATH}`;
-  const shiftUnassignedBasePath = basePath.replace(/\/punch-process$/, "/shift-unassigned");
-  const assignBasePath = `/${domain}/admin/${ASSIGN_SECTION_PATH}`;
 
   const openTileMeta =
     process.openTile &&
     PROCESS_TILES.find((tile) => tile.key === process.openTile);
   const isReprocessView =
     process.openTile === "reProcessEffectiveDate" || process.openTile === "allReProcess";
+  const isCardDrilldownView = Boolean(openTileMeta) && !isReprocessView;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {/* Top navigation */}
       <nav
         aria-label="Time Office navigation"
-        className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]"
+        className={`${isCardDrilldownView ? "hidden " : ""}w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]`}
       >
         <div className="flex w-max min-w-full flex-row flex-nowrap items-center gap-3 whitespace-nowrap px-3 py-2">
           <div className="flex shrink-0 flex-row flex-nowrap items-center gap-2 whitespace-nowrap">
@@ -95,15 +97,16 @@ export default function ProcessPage() {
               </Button> */}
               </>
             )}
-            <Button
-              type="button"
-              variant="ghost"
-              aria-label="Process history"
-              title="Process history"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-white hover:text-slate-800"
-            >
-              <ClockFading size={32} />
-            </Button>
+            <InPageUnavailableTooltip>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Process history"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-50 hover:text-slate-400"
+              >
+                <ClockFading size={32} />
+              </Button>
+            </InPageUnavailableTooltip>
           </div>
         </div>
       </nav>
@@ -118,12 +121,17 @@ export default function ProcessPage() {
           Unable to load process history. Please try again.
         </p>
       )}
+      {process.isDrilldownError && (
+        <p role="alert" className="text-sm text-red-600">
+          Unable to load process details. Please try again.
+        </p>
+      )}
       {process.isSummaryLoading && (
         <p className="text-sm text-slate-500">Loading process dashboard...</p>
       )}
 
       {/* Process header and controls */}
-      {!isReprocessView && <section className="overflow-visible rounded-lg border border-slate-200 bg-white shadow-sm">
+      {!isReprocessView && !openTileMeta && <section className="overflow-visible rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-between">
           <h2 className="min-w-0 text-lg font-semibold text-slate-900">
             Time &amp; Attendance Process
@@ -150,51 +158,52 @@ export default function ProcessPage() {
 
             {/* Auto Shortfall Permission toggle */}
             <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <span className="whitespace-nowrap text-sm text-slate-800">
+              <span className="whitespace-nowrap text-sm text-slate-400">
                 Auto Shortfall Permission
               </span>
 
-              <Button
-                type="button"
-                variant="ghost"
-                role="switch"
-                aria-checked={autoShortfallPermission}
-                aria-label="Auto Shortfall Permission"
-                onClick={() =>
-                  setAutoShortfallPermission((current) => !current)
-                }
-                className={[
-                  "relative inline-flex h-5 w-9 shrink-0 items-center justify-start rounded-full p-0",
-                  "cursor-pointer transition-colors focus:outline-none",
-                  "focus-visible:ring-2 focus-visible:ring-sky-500",
-                  "focus-visible:ring-offset-2",
-                  autoShortfallPermission
-                    ? "bg-sky-500 hover:bg-sky-500"
-                    : "bg-slate-300 hover:bg-slate-300",
-                ].join(" ")}
-              >
-                <span
+              <InPageUnavailableTooltip>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  role="switch"
+                  aria-checked={autoShortfallPermission}
+                  aria-label="Auto Shortfall Permission"
+                  onClick={() =>
+                    setAutoShortfallPermission((current) => !current)
+                  }
                   className={[
-                    "inline-block h-4 w-4 transform rounded-full bg-white",
-                    "shadow-sm ring-1 ring-black/5 transition-transform",
-                    autoShortfallPermission
-                      ? "translate-x-4"
-                      : "translate-x-0.5",
+                    "relative inline-flex h-5 w-9 shrink-0 items-center justify-start rounded-full p-0",
+                    "cursor-pointer transition-colors focus:outline-none",
+                    "focus-visible:ring-2 focus-visible:ring-slate-300",
+                    "focus-visible:ring-offset-2",
+                    "bg-slate-200 hover:bg-slate-200",
                   ].join(" ")}
-                />
-              </Button>
+                >
+                  <span
+                    className={[
+                      "inline-block h-4 w-4 transform rounded-full bg-white",
+                      "shadow-sm ring-1 ring-black/5 transition-transform",
+                      autoShortfallPermission
+                        ? "translate-x-4"
+                        : "translate-x-0.5",
+                    ].join(" ")}
+                  />
+                </Button>
+              </InPageUnavailableTooltip>
             </div>
 
             {/* Filter control */}
-            <Button
-              type="button"
-              variant="ghost"
-              title="Filter"
-              aria-label="Filter"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800"
-            >
-              <Filter size={32} />
-            </Button>
+            <InPageUnavailableTooltip>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Filter"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-50 hover:text-slate-400"
+              >
+                <Filter size={32} />
+              </Button>
+            </InPageUnavailableTooltip>
 
             {/* Existing Process action, hidden per request. */}
             {/* <Button
@@ -215,22 +224,12 @@ export default function ProcessPage() {
             <ProcessStatTiles
               summary={process.summary}
               onOpenTile={(tile) => {
-                if (tile === "nonTimeAttendance") {
-                  navigate(`${assignBasePath}/policy-update`);
-                  return;
-                }
-
                 if (tile === "missedPunch") {
                   const dateRange = new URLSearchParams({
                     fromDate: process.dateFrom,
                     toDate: process.dateTo,
                   });
                   navigate(`${regularizationBasePath}/missed-punch?${dateRange}`);
-                  return;
-                }
-
-                if (tile === "shiftUnassigned") {
-                  navigate(`${shiftUnassignedBasePath}/shift-pattern`);
                   return;
                 }
 
@@ -292,13 +291,35 @@ export default function ProcessPage() {
               </div>
             </div>
           ) : (
-            <ProcessDrilldownList
-              title={openTileMeta.label}
-              color={openTileMeta.color}
-              rows={process.drilldownRows}
-              isLoading={process.isDrilldownLoading}
-              onBack={process.closeProcessTile}
-            />
+            process.openTile === "timeAttendance" ? (
+              <TimeAttendanceEmployeeList
+                rows={process.drilldownRows}
+                isLoading={process.isDrilldownLoading}
+                fromDate={process.dateFrom}
+                toDate={process.dateTo}
+                onFromDateChange={process.setDateFrom}
+                onToDateChange={process.setDateTo}
+                onBack={process.closeProcessTile}
+              />
+            ) : (
+              <ProcessDrilldownList
+                title={openTileMeta.label}
+                color={openTileMeta.color}
+                rows={process.drilldownRows}
+                isLoading={process.isDrilldownLoading}
+                fromDate={process.dateFrom}
+                toDate={process.dateTo}
+                onFromDateChange={process.setDateFrom}
+                onToDateChange={process.setDateTo}
+                enablePagination={[
+                  "nonTimeAttendance",
+                  "shiftUnassigned",
+                  "processed",
+                  "yetToProcess",
+                ].includes(process.openTile ?? "")}
+                onBack={process.closeProcessTile}
+              />
+            )
           )
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import DateField from "../../components/DateField";
 import PunchFilterBar from "../../components/PunchFilterBar";
 import ProcessDrilldownList from "../../components/ProcessDrilldownList";
+import UnavailableHoverCard from "../../components/UnavailableHoverCard";
 import {
+  useGetAttendancePolicyShiftsQuery,
   useGetPunchProcessTaInsightsCountsQuery,
   useGetPunchProcessTaInsightsDetailsQuery,
 } from "../../api/timeofficeApi";
@@ -28,6 +30,13 @@ const INSIGHT_IDS: Record<string, number> = {
   punchProcessPending: 9,
   integrationPending: 10,
 };
+
+const UNAVAILABLE_INSIGHT_KEYS = new Set([
+  "cwPendingAuth",
+  "cwStatus",
+  "pendingPermissionPunches",
+  "punchProcessPending",
+]);
 
 const INSIGHT_COUNT_FIELDS: Record<string, string[]> = {
   totalAbsent: ["totalAbsent", "totalAbsentCount", "totalAbsentEmployees", "absentCount"],
@@ -62,6 +71,11 @@ export default function PunchProcessTaInsightsPage() {
   const [from, setFrom] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [to, setTo] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [filters, setFilters] = useState<PunchFilters>({});
+  const [showIntegrationMessage, setShowIntegrationMessage] = useState(false);
+  const { currentData: attendancePolicyData } = useGetAttendancePolicyShiftsQuery();
+  const taPolicyOptions = attendancePolicyData?.attendancePolicies
+    .map((policy) => policy.name)
+    .filter((name, index, names) => name && names.indexOf(name) === index);
   const [openTile, setOpenTile] = useState<{ key: string; label: string; color: string; insightId: number } | null>(null);
   const [gridColumns, setGridColumns] = useState(getInsightGridColumns);
   const detailsRef = useRef<HTMLDivElement>(null);
@@ -188,9 +202,14 @@ export default function PunchProcessTaInsightsPage() {
         onChange={(next) => setFilters((previous) => ({ ...previous, ...next }))}
         onClear={() => setFilters({})}
         showChipsInitially
-        showOverflowControls
+        showOverflowControls={false}
+        showAddFilter={false}
         scrollable
         showSearch={false}
+        visibleFilterKeys={["taPolicy"]}
+        taPolicyOptions={taPolicyOptions ?? []}
+        taPolicyOptionsMaxHeight={108}
+        unavailableFilterKeys={["taPolicy"]}
       />
 
       {isSummaryLoading && <p className="text-sm text-slate-500">Loading TA Insights...</p>}
@@ -203,15 +222,28 @@ export default function PunchProcessTaInsightsPage() {
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
         {tiles.map((tile, index) => (
           <Fragment key={tile.key}>
-            <article className="flex min-h-[205px] flex-col overflow-hidden rounded-[22px] border-2 bg-white shadow-sm" style={{ borderColor: tile.color }}>
+            <UnavailableHoverCard active={UNAVAILABLE_INSIGHT_KEYS.has(tile.key)}>
+            <article className="flex min-h-[205px] flex-col overflow-hidden rounded-[22px] border-2 bg-white shadow-sm" style={{ borderColor: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#CBD5E1" : tile.color }}>
               <div className="flex flex-1 flex-col px-5 py-4">
-                <h2 className="text-sm font-semibold text-slate-900">{tile.label}</h2>
+                <h2 className={`text-sm font-semibold ${UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "text-slate-400" : "text-slate-900"}`}>{tile.label}</h2>
                 {tile.key === "integrationPending" && (
-                  <Button type="button" variant="outline" className="mt-3 h-auto self-center rounded-md border-2 border-emerald-500 bg-white px-3 py-1 text-xs font-semibold text-slate-800">
-                    Integrate
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowIntegrationMessage(true)}
+                      className="mt-3 h-auto self-center rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-500"
+                    >
+                      Integrate
+                    </Button>
+                    {showIntegrationMessage && (
+                      <span role="status" className="mt-1 self-center text-xs text-slate-400">
+                        Currently not available
+                      </span>
+                    )}
+                  </>
                 )}
-                <p className="mt-auto flex items-baseline gap-1.5 pt-4" style={{ color: tile.color }}>
+                <p className="mt-auto flex items-baseline gap-1.5 pt-4" style={{ color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : tile.color }}>
                   <span
                     className="inline-block shrink-0 text-right text-3xl font-bold tabular-nums"
                     style={{ width: `${Math.max(2, String(Math.trunc(tile.value)).length)}ch` }}
@@ -230,18 +262,20 @@ export default function PunchProcessTaInsightsPage() {
               <Button
                 variant="ghost"
                 type="button"
+                disabled={UNAVAILABLE_INSIGHT_KEYS.has(tile.key)}
                 onClick={() => setOpenTile((current) => current?.key === tile.key ? null : {
                   key: tile.key,
                   label: tile.label,
                   color: tile.color,
                   insightId: INSIGHT_IDS[tile.key],
                 })}
-                className="h-12 rounded-none border-t text-sm font-semibold transition-opacity hover:opacity-75"
-                style={{ borderColor: tile.color, color: index < 5 ? "#238BE8" : tile.color }}
+                className={`h-12 rounded-none border-t text-sm font-semibold transition-opacity ${UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "cursor-not-allowed text-slate-400" : "hover:opacity-75"}`}
+                style={{ borderColor: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#CBD5E1" : tile.color, color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : index < 5 ? "#238BE8" : tile.color }}
               >
                 View Details {openTile?.key === tile.key ? <ChevronDown size={18} className="ml-2" /> : <ChevronRight size={18} className="ml-2" />}
               </Button>
             </article>
+            </UnavailableHoverCard>
             {index === detailsAfterIndex && openTile && (
               <div ref={detailsRef} className="col-span-full min-w-0">
                 {isDetailsError && (
@@ -254,7 +288,7 @@ export default function PunchProcessTaInsightsPage() {
                   color={openTile.color}
                   rows={details}
                   isLoading={isDetailsLoading}
-                  scrollable={openTile.key === "integrationPending"}
+                  scrollable
                   onBack={() => setOpenTile(null)}
                 />
               </div>

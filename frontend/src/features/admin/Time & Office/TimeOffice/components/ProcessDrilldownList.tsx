@@ -1,5 +1,17 @@
-import { ChevronLeft, FileSpreadsheet } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ClockFading,
+  FileSpreadsheet,
+  Filter,
+} from "lucide-react";
+import DropdownSelect from "../../../components/DropdownSelect";
+import { ROWS_PER_PAGE_OPTIONS } from "../constants/timeoffice.constants";
 import type { ProcessDrilldownListProps, ProcessDrilldownRow } from "../types/timeoffice.types";
+import DateField from "./DateField";
 
 /** Column labels the backend hasn't confirmed yet -- humanised from whatever keys come back. */
 const toLabel = (key: string) =>
@@ -7,17 +19,65 @@ const toLabel = (key: string) =>
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/^./, (c) => c.toUpperCase());
 
+const EMPLOYEE_ID_FIELDS = new Set(["employeeid", "employeecode", "employeeno", "empid"]);
+const EMPLOYEE_NAME_FIELDS = new Set(["employeename", "employeefullname", "fullname", "empname", "name"]);
+
+const normalizeField = (field: string) =>
+  field.replace(/[^a-z0-9]/gi, "").toLowerCase();
+
 const toCsv = (columns: string[], rows: ProcessDrilldownRow[]) => {
   const header = columns.map(toLabel).join(",");
   const body = rows.map((row) => columns.map((col) => `"${row[col] ?? ""}"`).join(","));
   return [header, ...body].join("\n");
 };
 
-export default function ProcessDrilldownList({ title, color, rows, isLoading, onBack, scrollable = false }: ProcessDrilldownListProps) {
-  const columns = Object.keys(rows[0] ?? {});
+export default function ProcessDrilldownList({
+  title,
+  rows,
+  isLoading,
+  onBack,
+  scrollable = false,
+  enablePagination = false,
+  fromDate,
+  toDate,
+  onFromDateChange,
+  onToDateChange,
+}: ProcessDrilldownListProps) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
+  const showPagination = enablePagination || title.trim().toLowerCase() === "missed punch";
+  const dataColumns = Object.keys(rows[0] ?? {});
+  const centerColumns = title.trim().toLowerCase() === "shift unassigned";
+  const employeeIdField = dataColumns.find((field) => EMPLOYEE_ID_FIELDS.has(normalizeField(field)));
+  const employeeNameField = dataColumns.find((field) => EMPLOYEE_NAME_FIELDS.has(normalizeField(field)));
+  const columns = [
+    { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
+    { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
+    ...dataColumns
+      .filter((field) => {
+        const normalized = normalizeField(field);
+        return !EMPLOYEE_ID_FIELDS.has(normalized) && !EMPLOYEE_NAME_FIELDS.has(normalized);
+      })
+      .map((field) => ({ key: field, label: toLabel(field) })),
+  ];
+  const gridTemplateColumns = [
+    "180px",
+    columns.length > 2 ? "300px" : "minmax(300px, 1fr)",
+    ...columns.slice(2).map(() => "minmax(110px, 1fr)"),
+  ].join(" ");
+  const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, lastPage);
+  const firstRow = rows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const visibleRows = showPagination
+    ? rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : rows;
+
+  useEffect(() => {
+    setPage(1);
+  }, [title, rows.length]);
 
   const handleExport = () => {
-    const blob = new Blob([toCsv(columns, rows)], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([toCsv(dataColumns, rows)], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -27,69 +87,158 @@ export default function ProcessDrilldownList({ title, color, rows, isLoading, on
   };
 
   return (
-    <div className="flex min-w-0 max-w-full flex-col rounded-xl border border-slate-100 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-2 px-4 py-3 flex-wrap">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-1 h-8 px-3 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50"
+    <div className="flex min-w-0 max-w-full flex-col">
+      <div className="mb-3 w-full min-w-0 overflow-visible rounded-xl border border-[#e0e5ec] bg-white px-3 py-2 shadow-sm">
+        <div className="punch-horizontal-scroll w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x]">
+          <div className="flex w-max min-w-full items-center justify-between gap-3">
+            <nav aria-label={`${title} navigation`} className="flex shrink-0 items-center gap-4">
+              <span className="shrink-0 whitespace-nowrap border-b-2 border-sky-500 px-1 py-2 text-sm font-semibold text-sky-500">
+                {title}
+              </span>
+            </nav>
+            <div className="flex shrink-0 items-center gap-2">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-300 px-3 text-sm text-slate-600"
+                >
+                  <ChevronLeft size={16} /> Back
+                </button>
+              )}
+              {fromDate !== undefined && toDate !== undefined && (
+                <>
+                  <DateField
+                    label="From"
+                    value={fromDate}
+                    onChange={(value) => onFromDateChange?.(value)}
+                    fixedCalendarPosition
+                    className="flex w-[170px] shrink-0 items-center gap-2 whitespace-nowrap text-sm text-slate-700 sm:w-[200px]"
+                  />
+                  <DateField
+                    label="To"
+                    value={toDate}
+                    onChange={(value) => onToDateChange?.(value)}
+                    align="right"
+                    fixedCalendarPosition
+                    className="flex w-[170px] shrink-0 items-center gap-2 whitespace-nowrap text-sm text-slate-700 sm:w-[200px]"
+                  />
+                  <button type="button" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
+                    <Filter size={19} />
+                  </button>
+                  <button type="button" title="History" aria-label="History" className="shrink-0 text-slate-400">
+                    <ClockFading size={19} />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={rows.length === 0}
+                title="Export to CSV"
+                className="h-8 w-8 shrink-0 flex items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <FileSpreadsheet size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={`punch-horizontal-scroll mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x] ${scrollable ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll" : ""}`}>
+        <div className="w-full min-w-[760px] space-y-3">
+          <div
+            className={`grid w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
+            style={{ gridTemplateColumns }}
           >
-            <ChevronLeft size={15} /> Back
-          </button>
-        ) : (
-          <span />
-        )}
-
-        <h2 className="text-sm font-semibold text-center" style={{ color }}>
-          {title}
-        </h2>
-
-        <button
-          type="button"
-          onClick={handleExport}
-          disabled={rows.length === 0}
-          title="Export to CSV"
-          className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-slate-50 disabled:opacity-40"
-        >
-          <FileSpreadsheet size={16} />
-        </button>
-      </div>
-
-      <div className={`punch-horizontal-scroll max-w-full overflow-x-auto px-4 pb-4 ${scrollable ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll" : ""}`}>
-        <table className="w-full min-w-max text-sm">
-          <thead className="bg-[#EAF1FE]">
-            <tr className="text-left">
-              {columns.map((column) => (
-                <th key={column} className="font-semibold text-slate-700 px-4 py-3 whitespace-nowrap">
-                  {toLabel(column)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={index} className="border-t border-slate-100">
-                {columns.map((column) => (
-                  <td key={column} className="px-4 py-3 whitespace-nowrap text-slate-700">
-                    {row[column] ?? "—"}
-                  </td>
-                ))}
-              </tr>
+            {columns.map((column) => (
+              <div key={column.key}>{column.label}</div>
             ))}
-            {!isLoading && rows.length === 0 && (
-              <tr>
-                <td className="px-4 py-12 text-center text-slate-400">No data found</td>
-              </tr>
-            )}
-            {isLoading && (
-              <tr>
-                <td className="px-4 py-12 text-center text-slate-400">Loading…</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+          </div>
+
+          <div className="space-y-3">
+          {isLoading ? (
+            <div className="rounded-lg bg-white px-3 py-8 text-center text-sm text-[#68758a] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]">
+              Loading employees...
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="rounded-lg bg-white px-3 py-8 text-center text-sm text-[#68758a] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]">
+              No employees found.
+            </div>
+          ) : (
+            visibleRows.map((row, index) => (
+              <div
+                key={`${row[employeeIdField ?? "EmployeeID"] ?? "employee"}-${index}`}
+                className={`grid w-full items-center gap-8 rounded-lg bg-white px-3 py-4 text-sm text-[#172554] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
+                style={{ gridTemplateColumns }}
+              >
+                {columns.map((column) => (
+                  <div key={column.key} className="min-w-0 break-words font-medium">
+                    {row[column.key] ?? "—"}
+                  </div>
+                ))}
+              </div>
+            ))
+          )}
+          </div>
+        </div>
       </div>
+
+      {showPagination && (
+        <div aria-label={`${title} pagination`} className="mt-3 flex flex-wrap items-center justify-end gap-4 rounded-xl border border-[#e0e5ec] bg-white px-4 py-2 text-sm text-slate-600">
+          <label className="flex items-center gap-2">
+            Rows per page
+            <DropdownSelect
+              options={[5, ...ROWS_PER_PAGE_OPTIONS.filter((size) => size !== 5)].map((size) => ({ label: String(size), value: String(size) }))}
+              value={String(pageSize)}
+              onChange={(value) => {
+                setPageSize(Number(value));
+                setPage(1);
+              }}
+              align="right"
+              menuClassName="w-20"
+              className="h-7 rounded-lg border border-slate-200 bg-white px-1.5"
+            />
+          </label>
+
+          <span>
+            {firstRow} to {Math.min(currentPage * pageSize, rows.length)} of {rows.length}
+          </span>
+
+          <div className="flex items-center gap-1">
+            <PagerButton ariaLabel="First page" disabled={currentPage === 1} onClick={() => setPage(1)}><ChevronsLeft size={15} /></PagerButton>
+            <PagerButton ariaLabel="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={15} /></PagerButton>
+            <span className="px-2 font-medium text-slate-700">Page {currentPage} of {lastPage}</span>
+            <PagerButton ariaLabel="Next page" disabled={currentPage >= lastPage} onClick={() => setPage(currentPage + 1)}><ChevronRight size={15} /></PagerButton>
+            <PagerButton ariaLabel="Last page" disabled={currentPage >= lastPage} onClick={() => setPage(lastPage)}><ChevronsRight size={15} /></PagerButton>
+          </div>
+
+        </div>
+      )}
     </div>
+  );
+}
+
+function PagerButton({
+  ariaLabel,
+  disabled,
+  onClick,
+  children,
+}: {
+  ariaLabel: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
+    >
+      {children}
+    </button>
   );
 }

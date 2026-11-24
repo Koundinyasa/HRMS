@@ -60,10 +60,24 @@ export default function DropdownSelect({
     const place = () => {
       const rect = menuRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const gap = 4;
+      const viewportPadding = 8;
+      const menuHeight = portalRef.current?.getBoundingClientRect().height ?? 0;
+      const availableBelow = Math.max(0, window.innerHeight - rect.bottom - viewportPadding);
+      const availableAbove = Math.max(0, rect.top - viewportPadding);
+      const placeAbove = menuHeight > availableBelow && availableAbove > availableBelow;
+      const availableHeight = placeAbove ? availableAbove : availableBelow;
       setPortalStyle(
-        align === "right"
-          ? { top: rect.bottom, right: Math.max(8, window.innerWidth - rect.right) }
-          : { top: rect.bottom, left: Math.max(8, rect.left) },
+        {
+          top: placeAbove
+            ? Math.max(viewportPadding, rect.top - Math.min(menuHeight, availableHeight) - gap)
+            : rect.bottom + gap,
+          maxHeight: availableHeight,
+          overflowY: "auto",
+          ...(align === "right"
+            ? { right: Math.max(viewportPadding, window.innerWidth - rect.right) }
+            : { left: Math.max(viewportPadding, rect.left) }),
+        },
       );
     };
 

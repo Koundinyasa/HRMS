@@ -124,7 +124,7 @@ export function IrregularityCharts({
         <h3 className="text-sm font-semibold text-slate-800">Attendance Irregularities (Last 7 Days)</h3>
         {action}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SingleBarChart data={data} dataKey="lateIn" title="Late In" color="#A78BFA" yLabel="Employee Count" />
         <SingleBarChart data={data} dataKey="earlyOut" title="Early Out" color="#38BDF8" yLabel="Employee Count" />
       </div>

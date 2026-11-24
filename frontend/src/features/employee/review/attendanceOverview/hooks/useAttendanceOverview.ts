@@ -27,7 +27,7 @@ const NO_REVIEW_EMPLOYEES: ReportingEmployee[] = [];
 const NO_ADMIN_EMPLOYEES: TimeOfficeEmployee[] = [];
 
 import { buildOverview } from "../utils/buildOverview";
-import { downloadAttendanceCsv } from "../utils/downloadAttendanceCsv";
+import { downloadAttendanceWorkbook } from "../utils/downloadAttendanceWorkbook";
 import { extractStatusByDay } from "../utils/attendanceStatus";
 
 import {
@@ -150,9 +150,6 @@ export function useAttendanceOverview(adminMode = false) {
   const [assignedPolicy, setAssignedPolicy] =
     useState("");
 
-  const [assignedPattern, setAssignedPattern] =
-    useState("");
-
   // =====================================================
   // SELECTED DATE
   // =====================================================
@@ -212,6 +209,17 @@ export function useAttendanceOverview(adminMode = false) {
     Number(monthYear) ||
     currentDate.getFullYear();
 
+  const daysInSelectedMonth = new Date(
+    selectedYear,
+    selectedMonthNumber,
+    0,
+  ).getDate();
+  const selectedAttendanceDay =
+    selectedDateState >= 1 && selectedDateState <= daysInSelectedMonth
+      ? selectedDateState
+      : 1;
+  const attendanceDate = `${selectedYear}-${String(selectedMonthNumber).padStart(2, "0")}-${String(selectedAttendanceDay).padStart(2, "0")}`;
+
   // =====================================================
   // ATTENDANCE API
   // =====================================================
@@ -219,6 +227,8 @@ export function useAttendanceOverview(adminMode = false) {
   const {
     attendance,
     overview: rawOverview,
+    attendanceOverviewDetails,
+    isAttendanceOverviewDetailsLoading,
     punchRecords,
     loading,
     error,
@@ -231,6 +241,8 @@ export function useAttendanceOverview(adminMode = false) {
     month: selectedMonthNumber,
 
     year: selectedYear,
+
+    attendanceDate,
 
     /*
      * classificationId must come from the employee/API data.
@@ -396,11 +408,23 @@ export function useAttendanceOverview(adminMode = false) {
   // =====================================================
 
   const handleExport =
-    useCallback(() => {
+    useCallback((companyName = "") => {
       try {
-        downloadAttendanceCsv(
+        const employeeFileName = (selectedEmployee?.name || selectedEmployee?.id || "employee")
+          .trim()
+          .replace(/[<>:"/\\|?*]/g, "_")
+          .replace(/\s+/g, "_")
+          .replace(/[. ]+$/g, "");
+        downloadAttendanceWorkbook(
           days,
-          `attendance_${selectedEmployee?.id ?? ""}_${selectedMonth.replace("/", "-")}.csv`,
+          `attendance_${employeeFileName || "employee"}_${selectedMonth.replace("/", "-")}.xlsx`,
+          selectedEmployee,
+          new Date(selectedYear, selectedMonthNumber - 1, 1).toLocaleDateString(
+            "en-US",
+            { month: "long" },
+          ),
+          selectedYear,
+          companyName,
         );
 
         pushToast(
@@ -409,7 +433,7 @@ export function useAttendanceOverview(adminMode = false) {
         );
       } catch (exportError) {
         console.error(
-          "CSV export failed:",
+          "Excel export failed:",
           exportError,
         );
 
@@ -423,6 +447,8 @@ export function useAttendanceOverview(adminMode = false) {
       pushToast,
       selectedEmployee,
       selectedMonth,
+      selectedMonthNumber,
+      selectedYear,
     ]);
 
   // =====================================================
@@ -554,9 +580,6 @@ export function useAttendanceOverview(adminMode = false) {
     assignedPolicy,
     setAssignedPolicy,
 
-    assignedPattern,
-    setAssignedPattern,
-
     selectedDate,
     setSelectedDate:
       selectDate,
@@ -569,6 +592,8 @@ export function useAttendanceOverview(adminMode = false) {
 
     overview,
     overviewStats,
+    attendanceOverviewDetails,
+    isAttendanceOverviewDetailsLoading,
 
     loading,
     error,

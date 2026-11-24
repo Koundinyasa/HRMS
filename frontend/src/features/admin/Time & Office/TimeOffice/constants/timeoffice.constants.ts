@@ -316,13 +316,12 @@ export const PROCESS_TILES: {
   showArrow?: boolean;
   actionable?: boolean;
 }[] = [
-  { key: "timeAttendance", label: "Time & Attendance", unit: "Employee(s)", color: "#2563EB", hasDrilldown: false },
-  // ponytail: no /nontimeattendance endpoint yet, flip to true once the backend adds one.
-  { key: "nonTimeAttendance", label: "Non Time & Attendance", unit: "Employee(s)", color: "#7C3AED", hasDrilldown: false, showArrow: true, actionable: true },
+  { key: "timeAttendance", label: "Time & Attendance", unit: "Employee(s)", color: "#2563EB", hasDrilldown: true },
+  { key: "nonTimeAttendance", label: "Non Time & Attendance", unit: "Employee(s)", color: "#7C3AED", hasDrilldown: true, showArrow: true },
   { key: "missedPunch", label: "Missed Punch", unit: "Record(s)", color: "#EF4444", hasDrilldown: true },
   { key: "shiftUnassigned", label: "Shift Unassigned", unit: "Employee(s)", color: "#9333EA", hasDrilldown: true },
-  { key: "processed", label: "Processed", unit: "Employee(s)", color: "#10B981", hasDrilldown: true, showArrow: false },
-  { key: "yetToProcess", label: "Yet To Process", unit: "Employee(s)", color: "#F59E0B", hasDrilldown: true, showArrow: false },
+  { key: "processed", label: "Processed", unit: "Employee(s)", color: "#10B981", hasDrilldown: true },
+  { key: "yetToProcess", label: "Yet To Process", unit: "Employee(s)", color: "#EC4899", hasDrilldown: true },
   // { key: "reProcessEffectiveDate", label: "Re-Process Effective Date", unit: "Record(s)", color: "#F97316", hasDrilldown: true },
   { key: "allReProcess", label: "All Re-Process", unit: "Record(s)", color: "#EC4899", hasDrilldown: true },
 ];
