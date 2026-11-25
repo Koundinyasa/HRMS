@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, FileSpreadsheet, UploadCloud } from "lucide-react";
-import * as XLSX from "xlsx-js-style";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import { Button } from "@/components/ui/button";
 import DropdownSelect from "../../../components/DropdownSelect";
 import type { ImportPanelProps } from "../types/timeoffice.types";
@@ -12,7 +12,8 @@ export default function ImportPanel({ title, onUpload, templateHeaders = [], tem
   const [message, setMessage] = useState("");
   const [templateType, setTemplateType] = useState(templateTypeOptions[0] ?? "");
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
+    const XLSX = await loadXlsxStyle();
     const workbook = XLSX.utils.book_new();
     const blankRows = templateHeaders.length ? 100 : 0;
     const sheet = XLSX.utils.aoa_to_sheet(

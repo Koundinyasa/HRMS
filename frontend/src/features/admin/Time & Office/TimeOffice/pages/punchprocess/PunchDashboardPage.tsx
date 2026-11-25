@@ -28,7 +28,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import * as XLSX from "xlsx-js-style";
+import { loadXlsxStyle, type XlsxStyleModule } from "@/shared/utils/loadXlsx";
 
 import DropdownSelect from "../../../../components/DropdownSelect";
 import DatePicker2, { type DatePicker2Cell } from "@/components/ui/datepicker2";
@@ -63,7 +63,11 @@ const DATE_FORMAT = "yyyy-MM-dd";
 const DATE_TEXT_FORMAT = "dd-MM-yyyy";
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-function makeDashboardWorksheet(headers: string[], rows: (string | number)[][]) {
+function makeDashboardWorksheet(
+  XLSX: XlsxStyleModule,
+  headers: string[],
+  rows: (string | number)[][],
+) {
   const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const range = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1:A1");
   const gridBorder = {
@@ -189,7 +193,8 @@ export default function PunchDashboardPage() {
     "MMM yyyy",
   ).toUpperCase();
 
-  const exportDashboard = () => {
+  const exportDashboard = async () => {
+    const XLSX = await loadXlsxStyle();
     const workbook = XLSX.utils.book_new();
 
     const summaryRows: (string | number)[][] = [
@@ -199,13 +204,14 @@ export default function PunchDashboardPage() {
 
     XLSX.utils.book_append_sheet(
       workbook,
-      makeDashboardWorksheet(["Metric", "Count"], summaryRows),
+      makeDashboardWorksheet(XLSX, ["Metric", "Count"], summaryRows),
       "Summary",
     );
 
     XLSX.utils.book_append_sheet(
       workbook,
       makeDashboardWorksheet(
+        XLSX,
         ["Date", "Present", "Absent", "Leave", "Week Off", "General Holiday"],
         timeOffice.attendanceOverview.map((row) => [
           row.date,
@@ -225,7 +231,8 @@ export default function PunchDashboardPage() {
     );
   };
 
-  const exportMetric = () => {
+  const exportMetric = async () => {
+    const XLSX = await loadXlsxStyle();
     if (!timeOffice.metric) return;
 
     const columns = METRIC_COLUMNS[timeOffice.metric];
@@ -241,7 +248,7 @@ export default function PunchDashboardPage() {
 
     XLSX.utils.book_append_sheet(
       workbook,
-      makeDashboardWorksheet(columns.map((column) => column.label), rows),
+      makeDashboardWorksheet(XLSX, columns.map((column) => column.label), rows),
       "Employees",
     );
 

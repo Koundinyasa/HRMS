@@ -8,7 +8,7 @@ import {
   FileSpreadsheet,
   Filter,
 } from "lucide-react";
-import * as XLSX from "xlsx-js-style";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import DropdownSelect from "../../../components/DropdownSelect";
 import { ROWS_PER_PAGE_OPTIONS } from "../constants/timeoffice.constants";
 import type { ProcessDrilldownListProps, ProcessDrilldownRow } from "../types/timeoffice.types";
@@ -81,8 +81,9 @@ export default function ProcessDrilldownList({
     setPage(1);
   }, [title, rows.length]);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (hasStyledExcelExport) {
+      const XLSX = await loadXlsxStyle();
       const exportRows: unknown[][] = [
         [title],
         ...(fromDate !== undefined && toDate !== undefined

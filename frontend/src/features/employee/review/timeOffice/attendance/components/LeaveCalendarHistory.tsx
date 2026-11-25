@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import * as XLSX from "xlsx";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import { saveAs } from "file-saver";
 import { FaFileExcel } from "react-icons/fa";
 import { useMonthlyLeaveCalendar } from "../hooks/useMonthlyLeaveCalendar";
-import { getEmployeeId, getEmployeeName, summarizeAttendance } from "../constants/leaveCalendar.constants";
+import {
+  getEmployeeId,
+  getEmployeeName,
+  summarizeAttendance,
+} from "../constants/leaveCalendar.constants";
 import type { AttendanceHistoryEmployee } from "../types/leavecalendar.types";
 export default function LeaveCalendarHistory() {
   const navigate = useNavigate();
@@ -44,7 +48,8 @@ export default function LeaveCalendarHistory() {
   // ===============================
   // Export to Excel
   // ===============================
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    const XLSX = await loadXlsx();
     const exportData = employees.map((employee) => ({
       "Employee ID": employee.employeeId,
       "Employee Name": employee.employeeName,
@@ -94,7 +99,10 @@ export default function LeaveCalendarHistory() {
               title="Export Excel"
               type="button"
             >
-              <FaFileExcel size={22} className="text-green-600 sm:size-[26px] font-[Urbanist]" />
+              <FaFileExcel
+                size={22}
+                className="text-green-600 sm:size-[26px] font-[Urbanist]"
+              />
             </button>
           </div>
         </div>

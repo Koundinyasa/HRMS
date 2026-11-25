@@ -4,7 +4,7 @@ import { Bookmark, ClockFading, FileSpreadsheet, Filter, MoreVertical, Plus, Sea
 import DateField from "../../components/DateField";
 import DropdownSelect from "../../../../components/DropdownSelect";
 import ImportPanel from "../../components/ImportPanel";
-import * as XLSX from "xlsx-js-style";
+import { loadXlsxStyle, type XlsxStyleModule } from "@/shared/utils/loadXlsx";
 
 const SHIFT_UNASSIGNED_TABS = [
   { label: "Shift Pattern", path: "shift-pattern" },
@@ -14,7 +14,10 @@ const SHIFT_UNASSIGNED_TABS = [
   { label: "Import", path: "import" },
 ] as const;
 
-function makeShiftTemplateSheet(headers: (string | number)[]) {
+function makeShiftTemplateSheet(
+  XLSX: XlsxStyleModule,
+  headers: (string | number)[],
+) {
   const blankRows = 100;
   const sheet = XLSX.utils.aoa_to_sheet([
     headers,
@@ -74,8 +77,9 @@ export default function ShiftUnassignedPage() {
       label: `${date.toLocaleString("en", { month: "short" })}/${date.getFullYear()}`,
     };
   });
-  const downloadExcelTemplate = () => {
-    const sheet = makeShiftTemplateSheet([
+  const downloadExcelTemplate = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
       "Employee Id", "Employee Name", "Current Shift Pattern", "New Shift Pattern", "Effective From DOJ", "Effective Date",
     ]);
     const workbook = XLSX.utils.book_new();
@@ -92,16 +96,18 @@ export default function ShiftUnassignedPage() {
       weekday: date.toLocaleString("en", { weekday: "short" }),
     };
   });
-  const downloadRoster = () => {
-    const sheet = makeShiftTemplateSheet([
+  const downloadRoster = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
       "Employee Id", "Employee Name", ...rosterDays.map(({ day }) => day),
     ]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Shift Roster");
     XLSX.writeFile(workbook, `Shift_Roster_${monthYear}.xlsx`);
   };
-  const downloadWeeklyOffTemplate = () => {
-    const sheet = makeShiftTemplateSheet([
+  const downloadWeeklyOffTemplate = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
       "Employee Id", "Employee Name", "Weekly Off Day", "Month/Year",
     ]);
     const workbook = XLSX.utils.book_new();

@@ -1,16 +1,17 @@
-import * as XLSX from "xlsx-js-style";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 
 import type { AttendanceDay } from "../types/regularization.types";
 
 /** Builds a month-view attendance workbook and starts a browser download. */
-export function downloadAttendanceWorkbook(
+export async function downloadAttendanceWorkbook(
   days: AttendanceDay[],
   fileName: string,
   employee: { id: string; name: string } | null = null,
   monthLabel = "",
   year: number | string = "",
   companyName = "",
-): void {
+): Promise<void> {
+  const XLSX = await loadXlsxStyle();
   const monthYear = `${new Date(`${monthLabel} 1, ${year}`).toLocaleString("en-US", {
     month: "short",
   })}-${String(year).slice(-2)}`;

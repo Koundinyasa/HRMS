@@ -408,14 +408,14 @@ export function useAttendanceOverview(adminMode = false) {
   // =====================================================
 
   const handleExport =
-    useCallback((companyName = "") => {
+    useCallback(async (companyName = "") => {
       try {
         const employeeFileName = (selectedEmployee?.name || selectedEmployee?.id || "employee")
           .trim()
           .replace(/[<>:"/\\|?*]/g, "_")
           .replace(/\s+/g, "_")
           .replace(/[. ]+$/g, "");
-        downloadAttendanceWorkbook(
+        await downloadAttendanceWorkbook(
           days,
           `attendance_${employeeFileName || "employee"}_${selectedMonth.replace("/", "-")}.xlsx`,
           selectedEmployee,

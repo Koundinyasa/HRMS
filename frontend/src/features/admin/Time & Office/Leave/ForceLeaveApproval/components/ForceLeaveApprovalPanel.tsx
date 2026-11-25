@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import * as XLSX from "xlsx";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import { toast } from "react-toastify";
 import { type FilterOption } from "@/features/admin/components/FilterDropdown";
 import EmptyState from "./EmptyState";
@@ -358,7 +358,8 @@ export default function ForceLeaveApprovalPanel() {
     setShowRejectDialog(true);
   };
 
-  const handleExcelDownload = () => {
+  const handleExcelDownload = async () => {
+    const XLSX = await loadXlsx();
     const headers = viewType === "cancellation"
       ? ["Employee Id", "Employee Name", "Leave Type", "Approved By", "Approved Date", "From Date", "To Date", "No. of Days"]
       : ["Approver Name", "Employee Id", "Employee Name", "Leave Type", "Applied Date", "From Date", "To Date", "No. of Days"];

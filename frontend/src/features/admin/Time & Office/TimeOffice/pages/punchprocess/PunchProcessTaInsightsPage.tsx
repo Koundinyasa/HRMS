@@ -3,7 +3,7 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { format } from "date-fns";
 import { NavLink, useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, ClockFading, FileSpreadsheet, Filter } from "lucide-react";
-import * as XLSX from "xlsx";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import { Button } from "@/components/ui/button";
 import DateField from "../../components/DateField";
 import PunchFilterBar from "../../components/PunchFilterBar";
@@ -139,7 +139,8 @@ export default function PunchProcessTaInsightsPage() {
     return () => window.removeEventListener("resize", updateGridColumns);
   }, []);
 
-  const downloadExcel = () => {
+  const downloadExcel = async () => {
+    const XLSX = await loadXlsx();
     const sheet = XLSX.utils.aoa_to_sheet([
       ["Insight", "Employees", "Total Employees"],
       ...tiles.map((tile) => [tile.label, tile.value, tile.total]),
