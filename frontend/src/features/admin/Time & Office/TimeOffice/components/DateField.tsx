@@ -53,7 +53,7 @@ function useDatePicker(
   };
 
   const [open, setOpen] = useState(false);
-  const [viewMonth, setViewMonth] = useState(validSelected ?? new Date());
+  const [viewMonth, setViewMonth] = useState(validSelected ?? validMinDate ?? new Date());
   const [text, setText] = useState(validSelected ? format(validSelected, TEXT_FORMAT) : "");
   const [previousValue, setPreviousValue] = useState(value);
 
@@ -95,7 +95,10 @@ function useDatePicker(
     placeholder: "dd-mm-yyyy",
 
     open,
-    onOpenChange: setOpen,
+    onOpenChange: (nextOpen: boolean) => {
+      if (nextOpen && !validSelected && validMinDate) setViewMonth(validMinDate);
+      setOpen(nextOpen);
+    },
 
     monthLabel: format(viewMonth, "MMMM yyyy"),
     weekdayLabels: WEEKDAY_LABELS,

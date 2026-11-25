@@ -186,7 +186,6 @@ export default function ForceLeaveApprovalPanel() {
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const [showFilters, setShowFilters] = useState(true);
   const [selectedIds, setSelectedIds] =
     useState<Set<number>>(new Set());
   const [showRejectDialog, setShowRejectDialog] = useState(false);
@@ -262,14 +261,6 @@ export default function ForceLeaveApprovalPanel() {
       isLoading: isApproving,
     },
   ] = useApproveForceLeaveApprovals();
-  const clearAllFilters = () => {
-    setSearch("");
-    setFromDate("");
-    setToDate("");
-    setFilters({});
-    setPage(1);
-    setSelectedIds(new Set());
-  };
   const switchView = (
     value: LeaveApprovalViewType,
   ) => {
@@ -462,7 +453,7 @@ export default function ForceLeaveApprovalPanel() {
 
       </div>
       <ForceLeaveApprovalFilterBar
-        show={showFilters}
+        show={true}
         searchValue={search}
         fromDate={fromDate}
         toDate={toDate}
@@ -472,8 +463,6 @@ export default function ForceLeaveApprovalPanel() {
         onFromDateChange={(value) => updateDateRange("from", value)}
         onToDateChange={(value) => updateDateRange("to", value)}
         onFilterChange={updateFilter}
-        onClear={clearAllFilters}
-        onClose={() => setShowFilters(false)}
       />
       <div className="mt-4 min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-3 shadow-sm sm:px-4 sm:py-4">
         {isLoadError ? (

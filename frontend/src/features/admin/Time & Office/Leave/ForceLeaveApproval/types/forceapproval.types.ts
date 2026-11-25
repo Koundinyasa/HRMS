@@ -157,8 +157,6 @@ export interface ForceLeaveApprovalFilterBarProps {
   onFromDateChange: (value: string) => void;
   onToDateChange: (value: string) => void;
   onFilterChange: (key: keyof FilterValues, value: string[]) => void;
-  onClear: () => void;
-  onClose: () => void;
 }
 
 export interface ForceLeaveApprovalRecord {
