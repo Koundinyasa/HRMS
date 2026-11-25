@@ -153,8 +153,10 @@ export default function UserMenu({
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+                aria-disabled="true"
+                aria-label="Help is currently unavailable"
+                title="Help is currently unavailable"
+                className="flex w-full cursor-not-allowed items-center gap-2.5 px-3.5 py-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-50"
               >
                 <HelpCircle size={15} className="text-slate-500" />
                 Help
