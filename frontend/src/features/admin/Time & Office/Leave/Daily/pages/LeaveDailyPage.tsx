@@ -17,7 +17,6 @@ import {
   FileSpreadsheet,
   FileText,
   Lock,
-  MoreVertical,
   RefreshCw,
   Search,
   X,
@@ -37,7 +36,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import * as XLSX from "xlsx";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import noDataImage from "@/assets/images/no-data.png";
 import {
   useLeaveDailyFilterOptions,
@@ -204,11 +203,12 @@ const getMonthDays = (value: string): LeaveDailyDay[] => {
 /* ======================= Excel export ======================= */
 
 /** Exports all currently visible employee attendance data for the selected month. */
-function exportDailyAttendanceExcel(
+async function exportDailyAttendanceExcel(
   month: string,
   days: LeaveDailyDay[],
   employees: Record<string, unknown>[],
 ) {
+  const XLSX = await loadXlsx();
   const pad = (value: number) => String(value).padStart(2, "0");
   const headers = [
     "Employee Name",
@@ -839,14 +839,23 @@ const LeaveDailyToolbar = ({
         >
           <FileSpreadsheet size={21} />
         </button>
-        <button
-          type="button"
-          aria-label="History"
-          title="History"
-          className={`${iconButton} text-[#7e91ad] hover:text-[#914f3f]`}
-        >
-          <ClockFading size={21} />
-        </button>
+        {/* History / audit log is not built yet: same "not available" hover as the Company Details clock. */}
+        <div className="group relative">
+          <button
+            type="button"
+            aria-label="History is currently not available"
+            aria-disabled="true"
+            className={`${iconButton} cursor-not-allowed text-[#7e91ad]`}
+          >
+            <ClockFading size={21} />
+          </button>
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute right-0 top-full z-[100] mt-1.5 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            Currently not available
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -1234,8 +1243,6 @@ interface LeaveDailyFilterBarProps {
   onSelectedChange: (key: LeaveDailyFilterKey, values: string[]) => void;
   /** Clears every selected filter (bar stays open) */
   onClearAll: () => void;
-  /** Clears every filter and hides the bar */
-  onClose: () => void;
 }
 
 const LeaveDailyFilterBar = ({
@@ -1245,7 +1252,6 @@ const LeaveDailyFilterBar = ({
   selected,
   onSelectedChange,
   onClearAll,
-  onClose,
 }: LeaveDailyFilterBarProps) => {
   const appliedTags = LEAVE_DAILY_FILTER_CHIPS.flatMap(({ key, label }) =>
     selected[key].map((value) => ({
@@ -1280,24 +1286,6 @@ const LeaveDailyFilterBar = ({
           />
         ))}
 
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            aria-label="More filters"
-            className="flex h-10 w-9 items-center justify-center rounded-lg text-[#8795ab] transition hover:bg-[#f3f5f9] hover:text-[#5f6d85]"
-          >
-            <MoreVertical size={20} />
-          </button>
-          <button
-            type="button"
-            aria-label="Clear search and filters"
-            title="Clear search and filters"
-            onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-[#e33c4b] transition hover:bg-[#fff1f2]"
-          >
-            <X size={21} />
-          </button>
-        </div>
       </div>
 
       {appliedTags.length > 0 && (
@@ -1856,12 +1844,13 @@ const LeaveDailyDateGrid = ({
   };
 
   /** Saves all result rows (from every request) into ONE Excel file */
-  const saveBulkResultExcel = (
+  const saveBulkResultExcel = async (
     headers: string[],
     rows: Record<string, unknown>[],
     fileName: string,
   ) => {
     if (!rows.length) return;
+    const XLSX = await loadXlsx();
     const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
     worksheet["!cols"] = headers.map((header) => ({
       wch: Math.min(
@@ -1935,7 +1924,7 @@ const LeaveDailyDateGrid = ({
       }
 
       // Download the result Excel (even if a later request failed, the earlier rows are real)
-      saveBulkResultExcel(
+      await saveBulkResultExcel(
         allHeaders,
         allRows,
         fileName || `bulk-leave-result-${new Date().toISOString().replace(/[:.]/g, "-")}.xlsx`,
@@ -2884,12 +2873,6 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
 
   const handleClearFilters = () => setSelectedFilters(EMPTY_FILTER_SELECTION);
 
-  // Filter bar is always visible now (filter icon removed) - X just clears everything
-  const handleCloseFilters = () => {
-    setSearch("");
-    setSelectedFilters(EMPTY_FILTER_SELECTION);
-  };
-
   const todayDay = month === getCurrentMonthValue() ? new Date().getDate() : undefined;
 
   // ----- Reprocess: which employee/date pairs are sent -----
@@ -3033,7 +3016,6 @@ const LeaveDailyPage = ({ filterOptions }: LeaveDailyPageProps) => {
         selected={selectedFilters}
         onSelectedChange={handleFilterChange}
         onClearAll={handleClearFilters}
-        onClose={handleCloseFilters}
       />
 
       {/* Shows Network: POST .../monthly-leave-calendar */}
