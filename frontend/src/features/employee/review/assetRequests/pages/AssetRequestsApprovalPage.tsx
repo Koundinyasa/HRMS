@@ -195,24 +195,21 @@ export default function AssetRequestsApprovalPage() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <ReadOnlyField
-                label="Asset Type"
-                value={getDisplayField(rejectionRequest, "AssetType")}
-              />
-              <ReadOnlyField
-                label="Request ID"
-                value={getDisplayField(rejectionRequest, "RequestID")}
-              />
-              <ReadOnlyField
                 label="Employee Name"
                 value={getDisplayField(rejectionRequest, "EmployeeName")}
-              />
-              <ReadOnlyField
-                label="Date"
-                value={getDisplayField(rejectionRequest, "RequestDate")}
+                className="sm:col-span-2"
               />
               <ReadOnlyField
                 label="Asset Name"
                 value={getDisplayField(rejectionRequest, "AssetName")}
+              />
+              <ReadOnlyField
+                label="Asset Type"
+                value={getDisplayField(rejectionRequest, "AssetType")}
+              />
+              <ReadOnlyField
+                label="Date"
+                value={getDisplayField(rejectionRequest, "RequestDate")}
               />
               <ReadOnlyField
                 label="Quantity"
@@ -260,9 +257,17 @@ export default function AssetRequestsApprovalPage() {
   );
 }
 
-function ReadOnlyField({ label, value }: { label: string; value: string }) {
+function ReadOnlyField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <div>
+    <div className={className}>
       <p className="mb-1 text-sm font-medium text-slate-800">{label}</p>
       <div className="rounded-md border border-slate-900/80 bg-slate-50 px-3 py-3 text-sm text-slate-800">
         {value}
