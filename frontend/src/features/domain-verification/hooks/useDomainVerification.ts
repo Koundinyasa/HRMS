@@ -28,7 +28,10 @@ export const useDomainVerification = () => {
 
         toast.success("Domain verified successfully.");
 
+        // replace: the domain page leaves history, so Back from the
+        // dashboard does not land on it again.
         navigate(`/${domain}/login`, {
+          replace: true,
           state: { showLoginSkeleton: true },
         });
 
