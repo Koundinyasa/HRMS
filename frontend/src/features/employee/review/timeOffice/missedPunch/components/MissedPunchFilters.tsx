@@ -15,33 +15,19 @@ export default function MissedPunchFilters({
           SEARCH / FILTER BAR
       ===================================================== */}
 
-      <div className="punch-horizontal-scroll flex w-full min-w-0 items-center justify-between gap-3 overflow-x-auto rounded-xl border border-[#e0e5ec] bg-white px-3 py-3 sm:px-4">
-
-        {/* SEARCH */}
-
-        <div className="flex w-[150px] shrink-0 items-center gap-3">
-
-          <Search
-            size={20}
-            className="shrink-0 text-[#8ba2c5] font-[Urbanist]"
-          />
-
-          <input
-            type="text"
-            value={
-              filters.searchText
-            }
-            onChange={(event) =>
-              onSearchChange(
-                event.target.value,
-              )
-            }
-            placeholder="Start Typing..."
-            className="min-w-0 w-full bg-transparent text-sm text-[#374151] outline-none placeholder:text-[#9aa9bd]"
-          />
-
-        </div>
-
+      <div className="punch-horizontal-scroll flex h-11 w-full min-w-0 max-w-sm items-center gap-3 rounded-xl border border-[#e0e5ec] bg-white px-3 sm:w-80 sm:px-4">
+        <Search
+          size={18}
+          className="shrink-0 text-[#8ba2c5] font-[Urbanist]"
+        />
+        <input
+          type="text"
+          value={filters.searchText}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Start Typing..."
+          aria-label="Search missed punch records"
+          className="min-w-0 flex-1 bg-transparent text-sm text-[#374151] outline-none placeholder:text-[#9aa9bd]"
+        />
       </div>
     </div>
   );

@@ -137,9 +137,6 @@ export default function TeamCard() {
       <div className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-100 bg-white px-3.5 pb-4 pt-5 shadow-[0_2px_6px_rgba(15,23,42,0.06),0_10px_28px_rgba(15,23,42,0.14)]">
         <div className="mb-3.5 flex items-center justify-between border-b border-[#F08A8A] pb-1.5">
           <h3 className="admin-dashboard-heading">Team</h3>
-          <button className="rounded-md border border-slate-200 px-3 py-1.5 text-[11px] text-slate-800 hover:bg-slate-50">
-            Manage Team
-          </button>
         </div>
  
         {isLeadsLoading ? (

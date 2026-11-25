@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Menu, Search, Calendar, Bell, X, Users } from "lucide-react";
+import { createPortal } from "react-dom";
 import NotificationPanel from "./Notificationpanel";
 import UserMenu from "./UserMenu";
 import CalendarPanel from "./CalendarPanel";
@@ -15,6 +16,18 @@ export default function Navbar() {
   const notifRef = useRef<HTMLDivElement>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const [unavailableTooltip, setUnavailableTooltip] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
+ 
+  const showUnavailableTooltip = (element: HTMLButtonElement) => {
+    const bounds = element.getBoundingClientRect();
+    setUnavailableTooltip({
+      left: bounds.left + bounds.width / 2,
+      top: bounds.bottom + 6,
+    });
+  };
  
   const { isOpen, toggleSidebar } = useSidebar();
   const { welcome } = useDashboard();
@@ -100,7 +113,11 @@ export default function Navbar() {
             type="button"
             aria-label="Open calendar"
             onClick={() => setCalendarOpen((p) => !p)}
-            className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
+            onMouseEnter={(event) => showUnavailableTooltip(event.currentTarget)}
+            onMouseLeave={() => setUnavailableTooltip(null)}
+            onFocus={(event) => showUnavailableTooltip(event.currentTarget)}
+            onBlur={() => setUnavailableTooltip(null)}
+            className="hidden sm:flex cursor-not-allowed items-center justify-center w-9 h-9 rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
           >
             <Calendar size={17} />
           </button>
@@ -108,13 +125,17 @@ export default function Navbar() {
         </div>
  
         <SessionCountdown />
-
+ 
         <div className="relative" ref={notifRef}>
           <button
             type="button"
             aria-label="Notifications"
             onClick={() => setNotifOpen((p) => !p)}
-            className="relative flex items-center justify-center w-9 h-9 rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
+            onMouseEnter={(event) => showUnavailableTooltip(event.currentTarget)}
+            onMouseLeave={() => setUnavailableTooltip(null)}
+            onFocus={(event) => showUnavailableTooltip(event.currentTarget)}
+            onBlur={() => setUnavailableTooltip(null)}
+            className="relative flex cursor-not-allowed items-center justify-center w-9 h-9 rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
           >
             <Bell size={17} />
           </button>
@@ -131,6 +152,20 @@ export default function Navbar() {
       </div>
       </div>
       </div>
+      {unavailableTooltip &&
+        createPortal(
+          <div
+            role="tooltip"
+            className="pointer-events-none fixed z-[100] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow"
+            style={{
+              left: unavailableTooltip.left,
+              top: unavailableTooltip.top,
+            }}
+          >
+            Currently not available
+          </div>,
+          document.body,
+        )}
     </header>
   );
-}
+}

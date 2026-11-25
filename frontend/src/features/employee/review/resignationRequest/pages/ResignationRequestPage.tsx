@@ -24,7 +24,6 @@ const ResignationRequestPage = () => {
     toggleSelectAll,
     approveSelected,
     rejectSelected,
-    refetch,
     isLoading,
     isFetching,
     isError,
@@ -109,7 +108,6 @@ const ResignationRequestPage = () => {
           onSearchChange={handleSearchChange}
           onApprove={() => void handleApprove()}
           onReject={openRejectModal}
-          onRefresh={refetch}
           disableActions={selectedIds.length === 0 || isActionLoading}
         />
 

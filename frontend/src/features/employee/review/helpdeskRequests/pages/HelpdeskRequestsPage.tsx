@@ -21,7 +21,6 @@ const HelpdeskRequestsPage = () => {
     toggleSelection,
     toggleSelectAll,
     processSelectedAction,
-    refetch,
     isLoading,
     isFetching,
     isError,
@@ -88,7 +87,6 @@ const HelpdeskRequestsPage = () => {
           onSearchChange={handleSearchChange}
           onApprove={() => openAction("approve")}
           onReject={() => openAction("reject")}
-          onRefresh={refetch}
           disableActions={
             selectedIds.length === 0 ||
             isActionLoading

@@ -6,7 +6,7 @@ import { useLwfDetails, monthsToArray, arrayToMonths } from "../hooks/useLwfDeta
 import { useToast, Toast } from "./common/Toast";
 import { Bookmark, Loader2 } from "lucide-react";
 import { EffectiveFromBar } from "./common/EffectiveFromBar";
-
+ 
 const ALL_MONTHS = [
   "January",
   "February",
@@ -21,18 +21,18 @@ const ALL_MONTHS = [
   "November",
   "December",
 ];
-
+ 
 export default function LwfDetailsForm() {
   const { lwf, isLoading, updateLwf, isSaving, refetch } = useLwfDetails();
-
+ 
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [cutoffAmount, setCutoffAmount] = useState(0);
   const [employeeContribution, setEmployeeContribution] = useState(0);
   const [employerContribution, setEmployerContribution] = useState(0);
   const [deductionMonths, setDeductionMonths] = useState<string[]>([]);
-
+ 
   const { toast, showToast } = useToast();
-
+ 
   useEffect(() => {
     if (lwf) {
       setEffectiveFrom(lwf.effectiveFrom);
@@ -42,13 +42,13 @@ export default function LwfDetailsForm() {
       setDeductionMonths(monthsToArray(lwf));
     }
   }, [lwf]);
-
+ 
   function handleMonthChange(month: string) {
     setDeductionMonths((prev) =>
       prev.includes(month) ? prev.filter((m) => m !== month) : [...prev, month]
     );
   }
-
+ 
   async function handleSave() {
     if (!lwf) {
       showToast("LWF configuration is not loaded yet. Please wait and try again.", "error");
@@ -68,7 +68,7 @@ export default function LwfDetailsForm() {
       );
       return;
     }
-
+ 
     const payload = {
       ...lwf,
       id: lwf.id,
@@ -106,7 +106,7 @@ export default function LwfDetailsForm() {
       );
     }
   }
-
+ 
   if (isLoading) {
     return (
       <div className="p-4 text-sm text-[#626262] sm:p-6">
@@ -114,10 +114,10 @@ export default function LwfDetailsForm() {
       </div>
     );
   }
-
+ 
   const firstColumnMonths = ALL_MONTHS.slice(0, 6);
   const secondColumnMonths = ALL_MONTHS.slice(6);
-
+ 
   return (
     <div className="w-full min-w-0 max-w-full font-['Urbanist'] text-[#131313]">
       <Toast toast={toast} />
@@ -126,7 +126,7 @@ export default function LwfDetailsForm() {
         className="w-full min-w-0 rounded-2xl border border-[#EDEDED] bg-white p-4 shadow-sm sm:p-6"
       >
         <EffectiveFromBar value={effectiveFrom} onChange={setEffectiveFrom} />
-
+ 
         <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
           <div className="min-w-0 space-y-4 sm:space-y-5">
             <div>
@@ -182,7 +182,7 @@ export default function LwfDetailsForm() {
               />
             </div>
           </div>
-
+ 
           <div className="min-w-0 rounded-xl border border-[#EDEDED] p-3 sm:p-4">
             <h3 className="mb-3 text-sm font-semibold text-[#2E2E2E] sm:mb-4 sm:text-base">
               Deduction Months
@@ -190,41 +190,43 @@ export default function LwfDetailsForm() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:gap-x-8">
               <div className="space-y-2 sm:space-y-3">
                 {firstColumnMonths.map((month) => (
-                  <label
+                  <div
                     key={month}
-                    className="flex cursor-pointer items-center gap-2 text-sm text-[#2E2E2E]"
+                    className="flex items-center gap-2 text-sm text-[#2E2E2E]"
                   >
                     <input
                       type="checkbox"
+                      aria-label={month}
                       checked={deductionMonths.includes(month)}
                       onChange={() => handleMonthChange(month)}
                       className="h-4 w-4 shrink-0 rounded border-[#EDEDED] text-[#7A5BED] focus:ring-[#7A5BED]"
                     />
                     <span className="truncate">{month}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
               <div className="space-y-2 sm:space-y-3">
                 {secondColumnMonths.map((month) => (
-                  <label
+                  <div
                     key={month}
-                    className="flex cursor-pointer items-center gap-2 text-sm text-[#2E2E2E]"
+                    className="flex items-center gap-2 text-sm text-[#2E2E2E]"
                   >
                     <input
                       type="checkbox"
+                      aria-label={month}
                       checked={deductionMonths.includes(month)}
                       onChange={() => handleMonthChange(month)}
                       className="h-4 w-4 shrink-0 rounded border-[#EDEDED] text-[#7A5BED] focus:ring-[#7A5BED]"
                     />
                     <span className="truncate">{month}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
           </div>
         </div>
       </Card>
-
+ 
       <div className="mt-4 flex flex-col-reverse justify-end gap-3 sm:mt-6 sm:flex-row sm:gap-4">
         <button
           type="button"

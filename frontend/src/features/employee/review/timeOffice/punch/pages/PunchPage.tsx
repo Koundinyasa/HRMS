@@ -202,19 +202,7 @@ function PunchEmployeeSearch({
           aria-label="Employees"
           className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-0 overflow-y-auto rounded-md border border-[#dfe4ec] bg-white p-1 shadow-lg"
         >
-          <button
-            type="button"
-            role="option"
-            aria-selected={!selectedEmployeeId}
-            onClick={() => {
-              onChange("");
-              setQuery("");
-              setOpen(false);
-            }}
-            className="w-full rounded px-2 py-2 text-left text-sm text-[#344054] hover:bg-slate-100"
-          >
-            Select Employee
-          </button>
+          
           {filteredEmployees.length > 0 ? (
             filteredEmployees.map((employee) => {
               const record = employee as Record<string, unknown>;
@@ -1190,18 +1178,21 @@ export default function PunchPage({
 
                   <button
                     type="button"
+                    disabled
+                    title="Permission is currently unavailable"
+                    aria-label="Permission is currently unavailable"
                     className="
                     flex
                     items-center
                     gap-2
                     rounded-md
-                    bg-[#1597e5]
+                    bg-slate-200
                     px-4
                     py-2
                     text-sm
                     font-semibold
-                    text-white
-                    hover:bg-[#0788d2]
+                    text-slate-400
+                    cursor-not-allowed
                    font-[Urbanist]"
                   >
                     <Plus size={16} />

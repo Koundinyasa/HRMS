@@ -690,10 +690,26 @@ export default function MissedPunchNavbar({
                 onChange={onToDateChange}
                 align="right"
               />
-              <Button type="button" variant="ghost" size="icon" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled
+                title="Filter is currently unavailable"
+                aria-label="Filter is currently unavailable"
+                className="shrink-0 cursor-not-allowed text-slate-400 disabled:pointer-events-auto hover:bg-transparent"
+              >
                 <Filter size={19} />
               </Button>
-              <Button type="button" variant="ghost" size="icon" title="History" aria-label="History" className="shrink-0 text-slate-400">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled
+                title="History is currently unavailable"
+                aria-label="History is currently unavailable"
+                className="shrink-0 cursor-not-allowed text-slate-400 disabled:pointer-events-auto hover:bg-transparent"
+              >
                 <ClockFading size={19} />
               </Button>
             </div>

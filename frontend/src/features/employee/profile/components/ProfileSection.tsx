@@ -80,7 +80,10 @@ field.label === "Mobileno" ? "Mobile Number" : field.label;
  
  <Input
  readOnly
+ aria-readonly="true"
+ tabIndex={-1}
  value={String(field.value ?? "")}
+ style={{ cursor: "default", caretColor: "transparent", userSelect: "none" }}
  className="
  h-10 w-full min-w-0 cursor-default caret-transparent rounded-xl
  border border-[#E2E8F0] bg-[#F1F5F9]

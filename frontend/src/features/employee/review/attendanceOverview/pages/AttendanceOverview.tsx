@@ -188,18 +188,17 @@ export default function AttendanceOverview({
             >
               <List size={16} />
             </button>
-            <button
-              type="button"
-              title="Calendar view"
-              onClick={() => setView("calendar")}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
-                view === "calendar"
-                  ? "border-sky-500 bg-sky-500 text-white"
-                  : "border-slate-200 text-slate-500"
-              }`}
-            >
-              <CalendarDays size={16} />
-            </button>
+            {/* Calendar view is not built yet (only the list view exists). */}
+            <InPageUnavailableTooltip>
+              <button
+                type="button"
+                aria-disabled="true"
+                aria-label="Calendar view is currently not available"
+                className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 text-[#A3A3A3] font-[Urbanist]"
+              >
+                <CalendarDays size={16} />
+              </button>
+            </InPageUnavailableTooltip>
             <div className="w-[120px] font-[Urbanist]">
               <MonthPicker
                 value={selectedMonth}
@@ -247,26 +246,26 @@ export default function AttendanceOverview({
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  title="Grid view"
-                  onClick={() =>
-                    window.dispatchEvent(new CustomEvent("timeOfficeGridClick"))
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
-                >
-                  <Grid2X2 size={16} />
-                </button>
-                <button
-                  type="button"
-                  title="History"
-                  onClick={() =>
-                    window.dispatchEvent(new CustomEvent("timeOfficeHistory"))
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-black text-slate-500 font-[Urbanist]"
-                >
-                  <History size={16} />
-                </button>
+                <InPageUnavailableTooltip>
+                  <button
+                    type="button"
+                    aria-label="Grid view"
+                    disabled
+                    className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 text-[#A3A3A3] font-[Urbanist]"
+                  >
+                    <Grid2X2 size={16} />
+                  </button>
+                </InPageUnavailableTooltip>
+                <InPageUnavailableTooltip>
+                  <button
+                    type="button"
+                    aria-label="History"
+                    disabled
+                    className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 text-[#A3A3A3] font-[Urbanist]"
+                  >
+                    <History size={16} />
+                  </button>
+                </InPageUnavailableTooltip>
               </>
             )}
           </div>

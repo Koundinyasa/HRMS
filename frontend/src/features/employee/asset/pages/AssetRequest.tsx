@@ -113,11 +113,7 @@ export default function AssetRequest() {
                   align="start"
                   sideOffset={4}
                   alignItemWithTrigger={false}
-                  className="max-h-[90px]
-                    overflow-y-auto
-                    bg-white
-                    text-slate-900
-                    shadow-lg"
+                  className="max-h-[min(110px,var(--available-height))]"
                 >
                   {assetTypes.map((type) => (
                     <SelectItem

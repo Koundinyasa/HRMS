@@ -8,7 +8,6 @@ interface HelpdeskRequestsFiltersProps {
   onSearchChange: (value: string) => void;
   onApprove: () => void;
   onReject: () => void;
-  onRefresh: () => void;
   disableActions?: boolean;
 }
 
@@ -17,7 +16,6 @@ const HelpdeskRequestsFilters = ({
   onSearchChange,
   onApprove,
   onReject,
-  onRefresh,
   disableActions = true,
 }: HelpdeskRequestsFiltersProps) => {
   return (
@@ -65,9 +63,10 @@ const HelpdeskRequestsFilters = ({
 
           <button
             type="button"
-            onClick={onRefresh}
-            title="Refresh"
-            className="ml-1 flex h-10 w-10 items-center justify-center rounded-md text-blue-400 transition hover:bg-blue-50 hover:text-blue-600"
+            disabled
+            title="Audit log is currently unavailable"
+            aria-label="Audit log is currently unavailable"
+            className="ml-1 flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-md text-slate-400 opacity-50"
           >
             <History size={22} />
           </button>

@@ -188,9 +188,10 @@ function EmployeeMissedPunchPage() {
         employees={paginatedEmployees}
         isLoading={isLoading}
         onAction={handleRegularize}
+        showPagination={false}
       />
       {!isLoading && !error && filteredEmployees.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 px-2 py-3 font-[Urbanist] text-[12px] text-slate-500">
+        <div className="ml-auto mt-3 flex w-fit max-w-full flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-3 py-2 font-[Urbanist] text-[12px] text-slate-500">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 whitespace-nowrap">Rows per page</span>
             {[5, 10, 25, 50, 100].map((size) => (

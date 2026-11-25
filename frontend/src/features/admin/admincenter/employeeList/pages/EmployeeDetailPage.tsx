@@ -26,7 +26,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
  
 type FieldValue = string | number | null | undefined;
-
+ 
 function Field({
   label,
   value,
@@ -39,11 +39,11 @@ function Field({
     value === undefined ||
     (typeof value === "string" && value.trim() === "");
   if (isEmpty) return null;
-
+ 
   return (
     <div className="min-w-0">
-      <div className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#626262]">{label}</div>
-      <div className="mt-1 truncate text-[14.5px] text-[#131313]">{value}</div>
+      <div className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#7A8699]">{label}</div>
+      <div className="mt-1 truncate text-[14.5px] font-medium text-[#0B1220]">{value}</div>
     </div>
   );
 }
@@ -59,7 +59,7 @@ function Boolean_({
   return (
     <div className="flex items-center gap-[8px]">
       <span className={["h-[8px] w-[8px] rounded-full", value === 1 ? "bg-[#10B981]" : "bg-[#BFBFBF]"].join(" ")} />
-      <span className="text-[13.5px] text-[#131313]">{label}</span>
+      <span className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#7A8699]">{label}</span>
     </div>
   );
 }
@@ -74,7 +74,7 @@ async function viewDocument(filePath: string) {
     window.alert(err instanceof Error ? err.message : "Could not open the document.");
   }
 }
-
+ 
 export default function EmployeeDetailPage() {
   const { empId } = useParams<{ empId: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>("general");
@@ -104,6 +104,29 @@ export default function EmployeeDetailPage() {
       doc.FilePath,
     ].some((value) => value?.trim()),
   );
+  // Skip workflow rows the API sends back with no real data in them.
+  // Reads the first non-empty value among the field names the API may use.
+  const pickValue = (row: Record<string, unknown>, keys: string[]) => {
+    for (const key of keys) {
+      const value = row[key];
+      if (value !== null && value !== undefined && String(value).trim() !== "") {
+        return String(value).trim();
+      }
+    }
+    return "";
+  };
+  const visibleWorkflows = workflowDetails
+    .map((row, index) => {
+      const r = row as unknown as Record<string, unknown>;
+      return {
+        key: `${pickValue(r, ["Name", "name"])}-${pickValue(r, ["SlNo", "slNo"])}-${index}`,
+        workflow: pickValue(r, ["WorkflowName", "workflowName", "Name", "name"]),
+        approver: pickValue(r, ["Approver", "approver", "ApproverName", "approverName"]),
+        group: pickValue(r, ["GroupName", "groupName"]),
+        level: pickValue(r, ["Level", "level", "ApprovalLevel", "approvalLevel"]),
+      };
+    })
+    .filter((w) => w.workflow || w.approver || w.group || w.level);
   const hasAddressData = Boolean(
     a &&
       [
@@ -142,7 +165,7 @@ export default function EmployeeDetailPage() {
         <ArrowLeft size={15} /> Back to Employee List
       </Link>
       </div>
-
+ 
       <div className="rounded-[8px] border border-[#E2E2E2] bg-white p-[16px] shadow-[0_1px_3px_rgba(19,19,19,0.07)]">
         <div className="flex items-center gap-[14px]">
           {g?.ProfilePhoto ? (
@@ -297,22 +320,56 @@ export default function EmployeeDetailPage() {
         )}
  
         {activeTab === "workflow" && (
-          workflowDetails.length === 0 ? (
+          visibleWorkflows.length === 0 ? (
             <div className="py-[40px] text-center text-[14px] text-[#626262]">No workflow details available.</div>
           ) : (
-            <div className="space-y-[8px]">
-              {workflowDetails.map((w, i) => (
-                <div key={`${w.Name}-${w.SlNo}-${i}`} className="flex items-center justify-between rounded-[6px] border border-[#E2E2E2] px-[14px] py-[10px]">
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-semibold text-[#131313]">{w.WorkflowName}</div>
-                    <div className="mt-[2px] text-[13px] text-[#626262]">
-                      {w.Approver && <span>Approver: {w.Approver}</span>}
-                      {w.GroupName && <span> · {w.GroupName}</span>}
-                    </div>
+            <div className="space-y-[10px]">
+              {/* Column headings (desktop) */}
+              <div className="hidden grid-cols-[1.4fr_1.4fr_1fr_90px] gap-[16px] px-[16px] text-[12px] font-bold uppercase tracking-[0.04em] text-[#7A8699] sm:grid">
+                <span>Workflow</span>
+                <span>Approver</span>
+                <span>Group</span>
+                <span className="text-right">Level</span>
+              </div>
+ 
+              {visibleWorkflows.map((w) => (
+                <div
+                  key={w.key}
+                  className="grid grid-cols-1 items-center gap-[10px] rounded-[10px] border border-[#E2E2E2] bg-white px-[16px] py-[12px] transition-colors hover:border-[#FFD2B3] hover:bg-[#FFFAF6] sm:grid-cols-[1.4fr_1.4fr_1fr_90px] sm:gap-[16px]"
+                >
+                  <div className="flex min-w-0 items-center gap-[10px]">
+                    <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] bg-[#FFF5EE] text-[#FF6200]">
+                      <Workflow size={17} />
+                    </span>
+                    <span className="truncate text-[14px] font-semibold text-[#0B1220]">
+                      {w.workflow || "—"}
+                    </span>
                   </div>
-                  <span className="shrink-0 rounded-[4px] bg-[#FFF5EE] px-2.5 py-1 text-[12px] font-semibold text-[#FF6200]">
-                    Level {w.Level}
+ 
+                  <div className="flex min-w-0 items-center gap-[8px]">
+                    {w.approver && (
+                      <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-[11px] font-semibold text-[#1D4ED8]">
+                        {w.approver[0].toUpperCase()}
+                      </span>
+                    )}
+                    <span className="truncate text-[13.5px] font-medium text-[#0B1220]">
+                      {w.approver || "—"}
+                    </span>
+                  </div>
+ 
+                  <span className="truncate text-[13.5px] font-medium text-[#0B1220]">
+                    {w.group || "—"}
                   </span>
+ 
+                  <div className="sm:text-right">
+                    {w.level ? (
+                      <span className="inline-block rounded-full bg-[#FFF5EE] px-3 py-1 text-[12px] font-semibold text-[#FF6200]">
+                        Level {w.level}
+                      </span>
+                    ) : (
+                      <span className="text-[13.5px] text-[#7A8699]">—</span>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

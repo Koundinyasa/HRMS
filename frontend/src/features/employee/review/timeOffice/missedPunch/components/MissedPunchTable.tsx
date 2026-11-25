@@ -41,16 +41,18 @@ export default function MissedPunchTable({
   employees,
   isLoading,
   onAction,
+  showPagination = true,
 }: MissedPunchTableProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const lastPage = Math.max(1, Math.ceil(employees.length / pageSize));
   const currentPage = Math.min(page, lastPage);
   const firstRow = employees.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const visibleEmployees = employees.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  // showPagination={false}: the page already passes one page of rows and
+  // draws its own pager, so show the rows as given and hide this pager.
+  const visibleEmployees = showPagination
+    ? employees.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : employees;
 
   useEffect(() => {
     setPage(1);
@@ -87,6 +89,7 @@ export default function MissedPunchTable({
         </div>
       </div>
 
+      {showPagination && (
       <div aria-label="Missed Punch pagination" className="mt-3 flex flex-wrap items-center justify-end gap-4 rounded-xl border border-[#e0e5ec] bg-white px-4 py-2 text-sm text-slate-600">
         <label className="flex items-center gap-2">
           Rows per page
@@ -126,6 +129,7 @@ export default function MissedPunchTable({
           </PagerButton>
         </div>
       </div>
+      )}
     </>
   );
 }

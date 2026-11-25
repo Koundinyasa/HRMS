@@ -104,7 +104,6 @@ export interface RequisitionToolbarProps {
   onSearchChange: (value: string) => void;
   onApprove: () => void;
   onReject: () => void;
-  onHistory: () => void;
   hasSelection: boolean;
   approved?: boolean;
 }

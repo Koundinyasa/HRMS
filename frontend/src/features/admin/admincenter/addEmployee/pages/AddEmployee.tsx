@@ -26,8 +26,7 @@ import type {
   MasterData,
   Option,
 } from "../types/types";
-// ✅ CHANGED (validation 5/5): maxDobISO = today minus 18 years (DOB picker max)
-import { EMPTY_VALUES, FIELD_NAMES, RULES, generateEmployeeCode, maxDobISO, todayISO, validateAll, validateField } from "../validation/validation";
+import { EMPTY_VALUES, FIELD_NAMES, RULES, generateEmployeeCode, todayISO, validateAll, validateField } from "../validation/validation";
  
 /* =====================================================================
    Config
@@ -318,7 +317,9 @@ function DateFieldControl({ name, value, onCommit, onFieldBlur, error, hint, min
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => isoToDmy(value));
   const [formatError, setFormatError] = useState<string | undefined>(undefined);
-  const seed = value ? new Date(`${value}T00:00:00`) : new Date();
+  const currentIso = todayISO();
+  const seedIso = value || (maxIso && currentIso > maxIso ? maxIso : minIso && currentIso < minIso ? minIso : currentIso);
+  const seed = new Date(`${seedIso}T00:00:00`);
   const [viewYear, setViewYear] = useState(seed.getFullYear());
   const [viewMonth, setViewMonth] = useState(seed.getMonth() + 1);
   const [previousValue, setPreviousValue] = useState(value);
@@ -549,7 +550,7 @@ interface Status {
  
 /** How long the post-create loader shows before opening Employee Details */
 const REDIRECT_LOADER_MS = 2400;
-
+ 
 export default function AddEmployee({
   masterData = SAMPLE_MASTER_DATA,
   createdBy = "admin",
@@ -573,7 +574,7 @@ export default function AddEmployee({
  
   const fileRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-
+ 
   // Navigation helper -> /:domain/admin/admin-center/employee/list
   const navigate = useNavigate();
   const { domain } = useParams();
@@ -596,6 +597,7 @@ export default function AddEmployee({
     return CHECKED_FIELDS.includes(key as CheckedField) ? asyncErrors[key as CheckedField] : undefined;
   };
   const hasAsyncError = CHECKED_FIELDS.some(f => !!asyncErrors[f]);
+ 
   const isChecking = CHECKED_FIELDS.some(f => !!checking[f]);
  
   const branches = useMemo(
@@ -1050,7 +1052,6 @@ export default function AddEmployee({
               onCommit={v => handleChange("DOB", v)}
               onFieldBlur={() => handleBlur("DOB")}
               error={visibleError("DOB")}
-              maxIso={maxDobISO()} /* ✅ CHANGED: employees must be 18+ */
             />
             <SelectField {...bind("GenderID")} options={masterData.genders} />
             <SelectField {...bind("MaritalStatusID")} options={masterData.maritalStatuses} />
@@ -1129,7 +1130,8 @@ export default function AddEmployee({
               onCommit={v => handleChange("DOJ", v)}
               onFieldBlur={() => handleBlur("DOJ")}
               error={visibleError("DOJ")}
-              minIso={values.DOB || undefined}
+              /* Every date can be picked; a joining date before the 18th birthday
+                 (or before the date of birth) shows the red message from RULES.DOJ. */
             />
           </Section>
  
@@ -1203,7 +1205,7 @@ export default function AddEmployee({
       )}
  
       {redirecting && <EmployeeRedirectLoader duration={REDIRECT_LOADER_MS} />}
-
+ 
       <dialog
         ref={dialogRef}
         className="fixed left-1/2 top-1/2 z-[110] m-0 w-[min(440px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-none bg-transparent p-0 text-[#1B2230] shadow-none open:flex open:flex-col backdrop:bg-[rgba(15,23,42,0.5)] backdrop:backdrop-blur-[2px]"

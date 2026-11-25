@@ -839,14 +839,23 @@ const LeaveDailyToolbar = ({
         >
           <FileSpreadsheet size={21} />
         </button>
-        <button
-          type="button"
-          aria-label="History"
-          title="History"
-          className={`${iconButton} text-[#7e91ad] hover:text-[#914f3f]`}
-        >
-          <ClockFading size={21} />
-        </button>
+        {/* History / audit log is not built yet: same "not available" hover as the Company Details clock. */}
+        <div className="group relative">
+          <button
+            type="button"
+            aria-label="History is currently not available"
+            aria-disabled="true"
+            className={`${iconButton} cursor-not-allowed text-[#7e91ad]`}
+          >
+            <ClockFading size={21} />
+          </button>
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute right-0 top-full z-[100] mt-1.5 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            Currently not available
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -1499,10 +1508,9 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * Column widths live in CSS variables so the layout is defined in ONE place:
  *   --c1  Dates / Emp Id column     --c2  Actions column (eye + summary icons)
  *   --dw  width of a single day
- * Both left columns are sticky, the days scroll horizontally.
+ * Both left columns are sticky; days fit when possible and scroll on narrow screens.
  */
-const gridVars =
-  "[--c1:132px] [--c2:92px] [--dw:42px] sm:[--c1:160px] sm:[--c2:100px] sm:[--dw:44px]";
+const gridVars = "[--c1:132px] [--c2:92px] sm:[--c1:160px] sm:[--c2:100px]";
 
 const LeaveDailyDateGrid = ({
   month,
@@ -2268,12 +2276,10 @@ const LeaveDailyDateGrid = ({
         className={`overflow-x-auto overflow-y-hidden [container-type:inline-size] ${SCROLL_X}`}
       >
         <div
-          className={`w-max min-w-full ${gridVars}`}
+          className={`leave-daily-grid-columns w-max min-w-full ${gridVars}`}
           style={
             {
-              // Fit all days on one screen when there is room; on narrow screens keep each
-              // day at least 38px wide so the status circles never overlap (the grid scrolls sideways)
-              "--dw": `max(38px, calc((100cqw - var(--c1) - var(--c2)) / ${count}))`,
+              "--dw-fit": `calc((100cqw - var(--c1) - var(--c2)) / ${count})`,
             } as CSSProperties
           }
         >

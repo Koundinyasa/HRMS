@@ -252,23 +252,35 @@ export default function ProfileMenu() {
               Help
           ========================= */}
 
-          <Button
-            type="button"
-            variant="ghost"
-            className="
-              w-full
-              justify-start
-              gap-3
-              px-4
-              py-6
-              text-[#1E3A5F]
-              hover:bg-[#EAF5FE]
-              hover:text-[#1E3A5F]
-            "
-          >
-            <HelpCircle size={16} strokeWidth={2} />
-            Help
-          </Button>
+          {/* Help is not built yet: not-allowed cursor + "Currently not available" popup */}
+          <div className="group relative">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-disabled="true"
+              aria-label="Help is currently not available"
+              className="
+                w-full
+                cursor-not-allowed
+                justify-start
+                gap-3
+                px-4
+                py-6
+                text-slate-400
+                hover:bg-transparent
+                hover:text-slate-400
+              "
+            >
+              <HelpCircle size={16} strokeWidth={2} />
+              Help
+            </Button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute right-4 top-1/2 z-[101] -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+            >
+              Currently not available
+            </span>
+          </div>
 
           {/* =========================
               Sign Out

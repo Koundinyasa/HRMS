@@ -7,7 +7,6 @@ export default function RequisitionToolbar({
   onSearchChange,
   onApprove,
   onReject,
-  onHistory,
   hasSelection,
   approved = false,
 }: RequisitionToolbarProps) {
@@ -63,10 +62,10 @@ export default function RequisitionToolbar({
 
         <button
           type="button"
-          onClick={onHistory}
-          title="Leave history"
-          aria-label="Leave history"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-[#91a6c7] hover:bg-slate-100 font-[Urbanist]"
+          disabled
+          title="Audit log is currently unavailable"
+          aria-label="Audit log is currently unavailable"
+          className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-full text-slate-400 opacity-50 font-[Urbanist]"
         >
           <History size={23} strokeWidth={1.8} />
         </button>

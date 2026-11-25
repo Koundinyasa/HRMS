@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { History } from "lucide-react";
 
 import ReviewPagination from "../../components/ReviewPagination";
 import RequisitionNavbar from "../../requisition/components/RequisitionNavbar";
@@ -28,7 +27,6 @@ export default function AssetRequestsApprovalPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-  const [showHistory, setShowHistory] = useState(false);
   const [rejectionRequest, setRejectionRequest] =
     useState<AssetRecord | null>(null);
   const [rejectionRemarks, setRejectionRemarks] = useState("");
@@ -143,23 +141,8 @@ export default function AssetRequestsApprovalPage() {
           onSearchChange={handleSearchChange}
           onApprove={() => void updateSelected("approve")}
           onReject={() => void updateSelected("reject")}
-          onHistory={() => setShowHistory((current) => !current)}
           hasSelection={selectedIds.length > 0}
         />
-
-        {showHistory && (
-          <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            <History size={18} />
-            Asset request history
-            <button
-              type="button"
-              onClick={() => setShowHistory(false)}
-              className="ml-2 text-sky-600"
-            >
-              Close
-            </button>
-          </div>
-        )}
 
         {isError && (
           <div role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-600">

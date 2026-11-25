@@ -100,7 +100,10 @@ function OverviewDetailsGrid({
 
   return (
     <dl
-      className="grid min-w-[600px] grid-cols-3 grid-rows-5 gap-x-3 gap-y-1 px-2 py-2"
+      className="grid gap-x-3 gap-y-1 px-2 py-2"
+      style={{
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+      }}
     >
       {entries.map(([key, value]) => (
         <div

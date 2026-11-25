@@ -8,15 +8,15 @@ import { useToast, Toast } from "./common/Toast";
 import type { CompanyDetails } from "../types/company.types";
 import { Switch } from "@/components/ui/switch";
 import { DatePicker, type DatePickerCell } from "@/components/ui/datepicker";
-
+ 
 import { MapPinned, Info, Upload, Bookmark, Loader2, Image as ImageIcon } from "lucide-react";
-
+ 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
+ 
 /** "uploads/company-documents/1793363971391-Screenshot 2026.png" -> "Screenshot 2026.png" */
 function getLogoFileName(path: string): string {
   const last = path.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? "";
@@ -29,18 +29,18 @@ function getLogoFileName(path: string): string {
   // backend prefixes every upload with Date.now() + "-"
   return name.replace(/^\d{10,}-/, "");
 }
-
+ 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
-
+ 
 function isoToDisplay(iso: string): string {
   if (!iso) return "";
   const [y, m, d] = iso.split("-");
   if (!y || !m || !d) return "";
   return `${d}-${m}-${y}`;
 }
-
+ 
 function displayToIso(display: string): string | null {
   const match = display.trim().match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
   if (!match) return null;
@@ -51,13 +51,28 @@ function displayToIso(display: string): string | null {
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth) return null;
   return `${yyyy}-${pad2(month)}-${pad2(day)}`;
 }
-
+ 
+/** Scrolls the field into view first so the whole calendar fits on screen, then opens it. */
+function openCalendarInView(inputId: string, setOpen: (open: boolean) => void) {
+  return (next: boolean) => {
+    if (!next) {
+      setOpen(false);
+      return;
+    }
+    const input = document.getElementById(inputId);
+    if (input && window.innerHeight - input.getBoundingClientRect().bottom < 380) {
+      input.scrollIntoView({ block: "center", behavior: "auto" });
+    }
+    requestAnimationFrame(() => setOpen(true));
+  };
+}
+ 
 function getDateCells(year: number, month: number, selectedIso: string): DatePickerCell[] {
   const startWeekday = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
   const cells: DatePickerCell[] = [];
-
+ 
   for (let i = startWeekday - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i;
     const d = new Date(year, month - 1, day);
@@ -76,7 +91,7 @@ function getDateCells(year: number, month: number, selectedIso: string): DatePic
   }
   return cells;
 }
-
+ 
 const CompanyInformationIcon = ({
   color = "#7A5BED",
   size = 20,
@@ -105,7 +120,7 @@ const CompanyInformationIcon = ({
     <rect x="5.5" y="13" width="1.8" height="1.8" />
   </svg>
 );
-
+ 
 const ApplicableIcon = ({
   color = "#7A5BED",
   size = 18,
@@ -128,7 +143,7 @@ const ApplicableIcon = ({
     <line x1="4" y1="19" x2="15" y2="19" />
   </svg>
 );
-
+ 
 const EMPTY_COMPANY: CompanyDetails = {
   companyName: "",
   dateOfEstablishment: "",
@@ -149,7 +164,7 @@ const EMPTY_COMPANY: CompanyDetails = {
   isLWFAvailable: true,
   companyLogoPath: "",
 };
-
+ 
 export default function CompanyForm() {
   const { company, isLoading, updateCompany, uploadDocument, isSaving, refetch } =
     useCompany();
@@ -157,7 +172,7 @@ export default function CompanyForm() {
   const [logo, setLogo] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
-
+ 
   // One preview URL per selected file (avoids creating a new blob URL on every render)
   const logoPreviewUrl = useMemo(
     () => (logo ? URL.createObjectURL(logo) : ""),
@@ -168,22 +183,22 @@ export default function CompanyForm() {
       if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
     };
   }, [logoPreviewUrl]);
-
+ 
   useEffect(() => {
     setLogoLoadFailed(false);
   }, [company?.companyLogoUrl]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+ 
   const today = new Date();
   const [dateText, setDateText] = useState("");
   const [dateCalendarOpen, setDateCalendarOpen] = useState(false);
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
-
+ 
   useEffect(() => {
     if (company) setCompanyData(company);
   }, [company]);
-
+ 
   useEffect(() => {
     setDateText(isoToDisplay(companyData.dateOfEstablishment));
     if (companyData.dateOfEstablishment) {
@@ -194,16 +209,16 @@ export default function CompanyForm() {
       }
     }
   }, [companyData.dateOfEstablishment]);
-
+ 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { id, value } = e.target;
     setCompanyData((prev) => ({ ...prev, [id]: value }));
   }
-
+ 
   function handleDateTextChange(raw: string) {
     setDateText(raw);
   }
-
+ 
   function handleDateBlur() {
     if (dateText.trim() === "") {
       setCompanyData((prev) => ({ ...prev, dateOfEstablishment: "" }));
@@ -216,12 +231,12 @@ export default function CompanyForm() {
       setDateText(isoToDisplay(companyData.dateOfEstablishment));
     }
   }
-
+ 
   function handleSelectDay(iso: string) {
     setCompanyData((prev) => ({ ...prev, dateOfEstablishment: iso }));
     setDateCalendarOpen(false);
   }
-
+ 
   function handlePrevMonth() {
     setViewMonth((m) => {
       if (m === 0) {
@@ -231,7 +246,7 @@ export default function CompanyForm() {
       return m - 1;
     });
   }
-
+ 
   function handleNextMonth() {
     setViewMonth((m) => {
       if (m === 11) {
@@ -241,19 +256,19 @@ export default function CompanyForm() {
       return m + 1;
     });
   }
-
+ 
   function handleDateClear() {
     setCompanyData((prev) => ({ ...prev, dateOfEstablishment: "" }));
     setDateCalendarOpen(false);
   }
-
+ 
   function handleDateToday() {
     const now = new Date();
     const iso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
     setCompanyData((prev) => ({ ...prev, dateOfEstablishment: iso }));
     setDateCalendarOpen(false);
   }
-
+ 
   function handleLogoSelect(file: File | null) {
     if (!file) return;
     if (!["image/png", "image/jpeg"].includes(file.type)) {
@@ -266,19 +281,19 @@ export default function CompanyForm() {
     }
     setLogo(file);
   }
-
+ 
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     handleLogoSelect(e.target.files?.[0] ?? null);
   }
-
+ 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragging(false);
     handleLogoSelect(e.dataTransfer.files?.[0] ?? null);
   }
-
+ 
   const { toast, showToast } = useToast();
-
+ 
   async function handleSave() {
     if (!companyData.companyName?.trim()) {
       showToast("Company Name is required.", "error");
@@ -292,10 +307,10 @@ export default function CompanyForm() {
       showToast("Phone 1 is required.", "error");
       return;
     }
-
+ 
     try {
       let logoPath = companyData.companyLogoPath ?? "";
-
+ 
       // 1) Upload logo via multipart/form-data if a new file was selected
       if (logo) {
         const uploadResult = await uploadDocument(logo).unwrap();
@@ -305,7 +320,7 @@ export default function CompanyForm() {
           return;
         }
       }
-
+ 
       // 2) PUT company config including companyLogoPath + all mandatory fields
       await updateCompany({
         ...companyData,
@@ -342,15 +357,15 @@ export default function CompanyForm() {
       showToast(msg, "error");
     }
   }
-
+ 
   if (isLoading) {
     return <div className="text-sm text-[#626262] p-6">Loading company details…</div>;
   }
-
+ 
   return (
     <div className="grid w-full min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
       <Toast toast={toast} />
-
+ 
       {/* Company Information */}
       <Card data-company-module-card className="min-w-0 rounded-2xl border border-[#EDEDED] p-6 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
@@ -374,7 +389,7 @@ export default function CompanyForm() {
               onChange={handleChange}
             />
           </div>
-
+ 
           <div>
             <Label htmlFor="dateOfEstablishment">Date of Establishment</Label>
             <div className="mt-2">
@@ -384,7 +399,7 @@ export default function CompanyForm() {
                 onTextChange={handleDateTextChange}
                 onBlur={handleDateBlur}
                 open={dateCalendarOpen}
-                onOpenChange={setDateCalendarOpen}
+                onOpenChange={openCalendarInView("dateOfEstablishment", setDateCalendarOpen)}
                 portal
                 monthLabel={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
                 weekdayLabels={WEEKDAY_LABELS}
@@ -398,7 +413,7 @@ export default function CompanyForm() {
               />
             </div>
           </div>
-
+ 
           <div>
             <Label htmlFor="cin_LPIN">CIN / LLPIN</Label>
             <div className="relative mt-2">
@@ -415,7 +430,7 @@ export default function CompanyForm() {
               />
             </div>
           </div>
-
+ 
           <div>
             <Label htmlFor="tan">TAN</Label>
             <div className="relative mt-2">
@@ -432,7 +447,7 @@ export default function CompanyForm() {
               />
             </div>
           </div>
-
+ 
           <div>
             <Label htmlFor="website">Website</Label>
             <Input
@@ -445,7 +460,7 @@ export default function CompanyForm() {
           </div>
         </div>
       </Card>
-
+ 
       {/* Address Details */}
       <Card data-company-module-card className="min-w-0 rounded-2xl border border-[#EDEDED] p-6 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
@@ -489,7 +504,7 @@ export default function CompanyForm() {
               onChange={handleChange}
             />
           </div>
-
+ 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="contactMobile">
@@ -514,7 +529,7 @@ export default function CompanyForm() {
               />
             </div>
           </div>
-
+ 
           <div>
             <p className="mb-2 text-xs text-[#626262]">
               Note: This ShortName will be used as ESS Login URL.
@@ -536,7 +551,7 @@ export default function CompanyForm() {
           </div>
         </div>
       </Card>
-
+ 
       {/* Right Column: Applicable + Company Logo */}
       <div className="min-w-0 space-y-6">
         <Card data-company-module-card className="min-w-0 rounded-2xl border border-[#EDEDED] p-6 shadow-sm">
@@ -548,9 +563,9 @@ export default function CompanyForm() {
               <h2 className="text-[16px] leading-6 font-semibold text-[#5932E9]">Applicable</h2>
             </div>
           </div>
-
+ 
           <p className="mb-3 text-sm font-semibold text-[#131313]">Applicable</p>
-
+ 
           <div className="space-y-4">
             {[
               { name: "isPFApplicable", label: "PF ( Provident Fund )" },
@@ -580,7 +595,7 @@ export default function CompanyForm() {
             ))}
           </div>
         </Card>
-
+ 
         <Card data-company-module-card className="min-w-0 rounded-2xl border border-[#EDEDED] p-6 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -591,7 +606,7 @@ export default function CompanyForm() {
                 <h2 className="text-[16px] leading-6 font-semibold text-[#5932E9]">Company Logo</h2>
               </div>
             </div>
-
+ 
             {logo && (
               <button
                 type="button"
@@ -602,7 +617,7 @@ export default function CompanyForm() {
               </button>
             )}
           </div>
-
+ 
           <div
             onClick={() => fileInputRef.current?.click()}
             onDragOver={(e) => {
@@ -646,14 +661,14 @@ export default function CompanyForm() {
                     <ImageIcon className="h-9 w-9 text-[#7A5BED]" />
                   </div>
                 )}
-
+ 
                 <p
                   title={getLogoFileName(companyData.companyLogoPath)}
                   className="max-w-full truncate rounded-full bg-[#F6F3FF] px-3 py-1 text-xs font-medium text-[#5932E9]"
                 >
                   {getLogoFileName(companyData.companyLogoPath)}
                 </p>
-
+ 
                 <Button
                   type="button"
                   onClick={(e) => {
@@ -684,7 +699,7 @@ export default function CompanyForm() {
                 </Button>
               </div>
             )}
-
+ 
             <input
               ref={fileInputRef}
               type="file"
@@ -693,7 +708,7 @@ export default function CompanyForm() {
               onChange={handleFileInputChange}
             />
           </div>
-
+ 
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-1 text-xs text-[#626262]">
               <Info className="h-4 w-4" />
@@ -702,7 +717,7 @@ export default function CompanyForm() {
           </div>
         </Card>
       </div>
-
+ 
       {/* Footer Button */}
       <div className="flex justify-end gap-4 pt-2 lg:col-span-3">
         <Button

@@ -22,7 +22,6 @@ export default function RequisitionPage() {
     actionError,
   } = useRequisition();
 
-  const [showHistory, setShowHistory] = useState(false);
   const [approved, setApproved] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
@@ -78,9 +77,6 @@ export default function RequisitionPage() {
           onReject={() => {
             handleReject();
           }}
-          onHistory={() => {
-            setShowHistory((previous) => !previous);
-          }}
           hasSelection={selectedIds.length > 0}
           approved={approved}
         />
@@ -108,21 +104,6 @@ export default function RequisitionPage() {
         {loading && (
           <div className="rounded-md bg-white p-5 text-center text-sm text-slate-500 font-[Urbanist]">
             Loading leave requisitions...
-          </div>
-        )}
-
-        {/* History */}
-        {showHistory && (
-          <div className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600 font-[Urbanist]">
-            Leave history
-
-            <button
-              type="button"
-              onClick={() => setShowHistory(false)}
-              className="ml-3 text-sky-600 font-[Urbanist]"
-            >
-              Close
-            </button>
           </div>
         )}
 
