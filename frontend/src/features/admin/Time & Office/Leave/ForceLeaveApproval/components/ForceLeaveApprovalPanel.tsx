@@ -119,9 +119,20 @@ const filterLeaveApprovalRows = ({
   return rows.filter((row) => {
     if (viewType === "cancellation" && !row.isCancellation) return false;
 
-    const matchesSearch = !searchTerm ||
-      row.employeeName.toLocaleLowerCase().includes(searchTerm) ||
-      row.employeeId.toLocaleLowerCase().includes(searchTerm);
+    // Search looks at every column shown in the table, not only name / id.
+    const matchesSearch = !searchTerm || [
+      row.approverName,
+      row.employeeId,
+      row.employeeName,
+      row.leaveName,
+      row.leaveCode,
+      row.date,
+      row.approvedDate,
+      row.fromDate,
+      row.toDate,
+      row.noofdaysDisplay,
+      row.noofdays,
+    ].some((value) => String(value ?? "").toLocaleLowerCase().includes(searchTerm));
     if (!matchesSearch) return false;
 
     const matchesFilter = (key: keyof FilterValues, ...rowValues: (string | undefined)[]) => {
