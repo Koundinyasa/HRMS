@@ -26,7 +26,10 @@ import { EmployeeMonthlyAttendanceDetailsDto } from './dto/employee-monthly-atte
 import { EmployeeAttendanceOverviewDto } from './dto/employee-attendance-overview.dto';
 import { EmployeeDashboardDetailsDto } from './dto/employee-dashboard-details.dto';
 import { HierarchicalLeaveActionDto } from '../employee/leave/dto/hierarchical-leave-action.dto';
+import { BulkHierarchicalLeaveActionDto } from './dto/bulk-hierarchical-leave-action.dto';
 import { FaceReRegistrationService } from '../employee/attendance/face-reregistration/face-reregistration.service';
+import { GetAttendanceOverviewDetailsDto } from '../admin/talenthub/timeoffice/punchprocess/dto/get-attendance-overview-details.dto';
+ 
 // Review is the reporting-manager menu. Force Leave Approval (HR Admin) also
 // uses the approval route.
 @RequiresMenu(MenuCode.Review)
@@ -218,6 +221,20 @@ export class ReviewController {
       body.remarks,
     );
   }
+  // Bulk Approval / Rejection (one or many leave requests)
+  @RequiresMenu(MenuCode.Review, MenuCode.ForceLeaveApproval)
+  @Post('bulk-hierarchical-action')
+  async bulkHierarchicalLeaveAction(
+    @Req() req: any,
+    @Body() dto: BulkHierarchicalLeaveActionDto,
+  ) {
+    return this.reviewService.bulkHierarchicalLeaveAction(
+      dto.approvalIds,
+      req.user.employeeId,
+      dto.actionStatusId,
+      dto.remarks,
+    );
+  }
   //Dropdown for Attendance Statuses
   @Get('attendance-statuses')
   async getAttendanceStatuses(@Req() req: any) {
@@ -244,4 +261,21 @@ export class ReviewController {
     }
     return this.reviewService.getEmployeesWithAuthority(ownCompanyId);
   }
+  //=====================================================
+// Attendance Overview Details
+//=====================================================
+ 
+@Get('employee-attendance-overview-details')
+async getAttendanceOverviewDetails(
+  @Req() req: any,
+  @Query() dto: GetAttendanceOverviewDetailsDto,
+) {
+  const companyId = req.user.companyId;
+ 
+  return this.reviewService.getAttendanceOverviewDetails(
+    companyId,
+    dto.employeeId,
+    dto.attendanceDate,
+  );
+}
 }

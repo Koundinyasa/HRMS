@@ -53,9 +53,10 @@ export class ForceLeaveApprovalController {
     @Body() dto: BulkHierarchicalLeaveActionDto,
   ) {
     return this.forceLeaveApprovalService.bulkHierarchicalLeaveAction(
-      dto,
+      dto.approvalIds,
       req.user.employeeId,
-      Number(req.user.companyId),
+      dto.actionStatusId,
+      dto.remarks,
     );
   }
 

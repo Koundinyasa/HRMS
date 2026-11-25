@@ -63,25 +63,9 @@ export default function AssetRequestsApprovalPage() {
   const getStageOrder = (request: AssetRecord) =>
     Number(getFieldValue(request, "CurrentStageOrder") ?? 0);
 
+  // Only one asset request can be selected at a time (reject works on one).
   const toggleSelect = (id: number) => {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((selectedId) => selectedId !== id)
-        : [...current, id],
-    );
-  };
-
-  const toggleSelectAll = () => {
-    const visibleIds = visibleRequests.map(getRequestId);
-    const allSelected =
-      visibleIds.length > 0 &&
-      visibleIds.every((id) => selectedIds.includes(id));
-
-    setSelectedIds((current) =>
-      allSelected
-        ? current.filter((id) => !visibleIds.includes(id))
-        : Array.from(new Set([...current, ...visibleIds])),
-    );
+    setSelectedIds((current) => (current.includes(id) ? [] : [id]));
   };
 
   const updateSelected = async (action: "approve" | "reject") => {
@@ -160,7 +144,6 @@ export default function AssetRequestsApprovalPage() {
             selectedIds={selectedIds}
             currentPage={safeCurrentPage}
             rowsPerPage={rowsPerPage}
-            onSelectAll={toggleSelectAll}
             onSelect={toggleSelect}
             isApproving={isApproving}
           />
@@ -300,14 +283,12 @@ function AssetRequestsTable({
   selectedIds,
   currentPage,
   rowsPerPage,
-  onSelectAll,
   onSelect,
 }: {
   requests: AssetRecord[];
   selectedIds: number[];
   currentPage: number;
   rowsPerPage: number;
-  onSelectAll: () => void;
   onSelect: (id: number) => void;
   isApproving: boolean;
 }) {
@@ -315,25 +296,10 @@ function AssetRequestsTable({
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage,
   );
-  const allSelected =
-    requests.length > 0 &&
-    requests.every((request) =>
-      selectedIds.includes(Number(getFieldValue(request, "RequestID") ?? 0)),
-    );
 
   return (
     <>
     <div className="space-y-3 lg:hidden">
-      <label className="flex items-center gap-2 rounded-md bg-[#d5e9f7] px-3 py-3 text-sm font-medium text-slate-800">
-        <input
-          type="checkbox"
-          checked={allSelected}
-          onChange={onSelectAll}
-          aria-label="Select all asset requests"
-        />
-        Select all
-      </label>
-
       {requests.length === 0 ? (
         <div className="rounded-md border border-slate-200 bg-white p-10 text-center text-sm text-slate-400">
           No asset requests found
@@ -401,12 +367,7 @@ function AssetRequestsTable({
             <th className="px-3 py-4">Quantity</th>
             <th className="px-3 py-4">Reason</th>
             <th className="px-3 py-4 text-center">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={onSelectAll}
-                aria-label="Select all asset requests"
-              />
+              <span className="sr-only">Select</span>
             </th>
           </tr>
         </thead>

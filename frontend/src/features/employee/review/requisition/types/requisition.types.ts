@@ -70,6 +70,9 @@ export interface Requisition {
   /** Display date for the leave request. */
   date: string;
 
+  /** Leave end date (same as `date` for a one-day leave). */
+  toDate?: string;
+
   /** Number of leave days. */
   days: number;
 

@@ -58,12 +58,9 @@ export const useHelpdeskRequests = () => {
     );
   }, [requests, search]);
 
+  // Only one request can be selected at a time.
   const toggleSelection = (id: string | number) => {
-    setSelectedIds((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id],
-    );
+    setSelectedIds((previous) => (previous.includes(id) ? [] : [id]));
   };
 
   const toggleSelectAll = () => {

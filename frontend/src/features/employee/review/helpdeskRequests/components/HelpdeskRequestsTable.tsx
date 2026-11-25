@@ -8,7 +8,8 @@ interface HelpdeskRequestsTableProps {
   currentPage: number;
   rowsPerPage: number;
   onToggle: (id: string | number) => void;
-  onToggleAll: () => void;
+  /** Not used: only one request can be selected at a time. */
+  onToggleAll?: () => void;
   onView: (request: HelpdeskRequest) => void;
 }
 
@@ -73,12 +74,8 @@ const HelpdeskRequestsTable = ({
   currentPage,
   rowsPerPage,
   onToggle,
-  onToggleAll,
   onView,
 }: HelpdeskRequestsTableProps) => {
-  const allSelected =
-    requests.length > 0 &&
-    requests.every((request) => selectedIds.includes(request.id));
   const visibleRequests = requests.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage,
@@ -87,16 +84,6 @@ const HelpdeskRequestsTable = ({
   return (
     <>
     <div className="space-y-3 lg:hidden">
-      <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-[#d8ebf8] px-3 py-3 text-sm font-semibold text-[#0b315d]">
-        <input
-          type="checkbox"
-          checked={allSelected}
-          onChange={onToggleAll}
-          className="h-4 w-4 cursor-pointer accent-blue-600"
-        />
-        Select all
-      </label>
-
       {requests.length === 0 ? (
         <div className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-400">
           No helpdesk requests found
@@ -192,12 +179,7 @@ const HelpdeskRequestsTable = ({
               </th>
 
               <th className="w-[55px] px-4 py-4 text-center">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={onToggleAll}
-                  className="h-4 w-4 cursor-pointer accent-blue-600"
-                />
+                <span className="sr-only">Select</span>
               </th>
             </tr>
           </thead>

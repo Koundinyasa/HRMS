@@ -264,7 +264,7 @@ export class AuthController {
     @Req() req: any,
     @Body() dto: SendWishDto,
   ) {
-    return this.authService.sendWish(
+    return this.authService.sendWishCelebration(
       req.user.employeeId,
       dto,
     );

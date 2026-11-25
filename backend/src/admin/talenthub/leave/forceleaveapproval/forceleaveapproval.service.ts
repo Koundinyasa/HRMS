@@ -7,12 +7,15 @@ import {
 import * as sql from 'mssql';
 import { DatabaseService } from '../../../../database/database.service';
 import { ApproveRejectLeaveDto } from './dto/approve-reject-leave.dto';
-import { BulkHierarchicalLeaveActionDto } from './dto/bulk-hierarchical-leave-action.dto';
 import { GetApprovedLeaveApplicationsDto } from './dto/get-approved-leave-applications.dto';
 import { CancelApprovedLeaveDto } from './dto/cancel-approved-leave.dto';
+import { MailService } from '../../../../mail/mail.service';
 @Injectable()
 export class ForceLeaveApprovalService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly mailService: MailService,
+  ) {}
 
   // ==========================================
   // Approve Leave
@@ -213,60 +216,122 @@ export class ForceLeaveApprovalService {
 
   // ==========================================
   // Bulk Hierarchical Leave Action
-  // Bulk and single employee approve (4) or reject (5)
+  // Approve (4) or reject (5) one or many leave requests
   // ==========================================
 
+  // ---------- helpers ----------
+
+  /** Table-valued parameter for dbo.LeaveApprovalType (column: ApprovalId INT). */
+  private buildApprovalIdsTable(ids: number[]) {
+    const table = new sql.Table('dbo.LeaveApprovalType');
+    table.columns.add('ApprovalId', sql.Int);
+    ids.forEach((id) => table.rows.add(id));
+    return table;
+  }
+
+  /** Rows come back only for approvals that are in a FINAL state (4 / 5). */
+  private async getLeaveEmailContexts(approvalIds: number[]): Promise<any[]> {
+    const pool = await this.databaseService.connect();
+    const res = await pool
+      .request()
+      .input('ApprovalIds', this.buildApprovalIdsTable(approvalIds))
+      .execute('USP_GetLeaveApprovalEmailDetails');
+
+    const rows = res.recordset ?? [];
+    if (rows[0]?.ErrorMessage) {
+      console.warn(
+        'USP_GetLeaveApprovalEmailDetails error:',
+        rows[0].ErrorMessage,
+      );
+      return [];
+    }
+    return rows;
+  }
+
+  // ---------- bulk action ----------
+
   async bulkHierarchicalLeaveAction(
-    dto: BulkHierarchicalLeaveActionDto,
+    approvalIds: number[],
     approverEmployeeId: string,
-    companyId: number, // see CHECK 1 below
+    actionStatusId: number,
+    remarks?: string,
   ) {
+    console.log('REVIEW BULK HIERARCHICAL ACTION', {
+      approvalIds,
+      approverEmployeeId,
+      actionStatusId,
+    });
+
     try {
+      if (!approvalIds?.length) {
+        throw new BadRequestException('At least one approval ID is required.');
+      }
+
+      if (![4, 5].includes(actionStatusId)) {
+        throw new BadRequestException(
+          'Invalid action status. Only Approved (4) or Rejected (5) is allowed.',
+        );
+      }
+
+      const uniqueApprovalIds = [...new Set(approvalIds.map(Number))];
+
       const pool = await this.databaseService.connect();
 
-      // Table-valued parameter matching dbo.LeaveApprovalType
-      const approvalTable = new sql.Table('dbo.LeaveApprovalType');
-      approvalTable.columns.add('ApprovalId', sql.Int, { nullable: true });
-      // no duplicates in the table
-      Array.from(new Set(dto.approvalIds)).forEach((id) =>
-        approvalTable.rows.add(id),
+      // Approvals already final BEFORE this call must not be mailed again.
+      const alreadyFinal = new Set<number>(
+        (await this.getLeaveEmailContexts(uniqueApprovalIds)).map((r) =>
+          Number(r.ApprovalId),
+        ),
       );
 
       const result = await pool
         .request()
-        .input('ApprovalIds', approvalTable)
+        .input('ApprovalIds', this.buildApprovalIdsTable(uniqueApprovalIds))
         .input('ApproverEmployeeId', sql.VarChar(25), approverEmployeeId)
-        .input('ActionStatusId', sql.Int, dto.actionStatusId)
-        .input('Remarks', sql.NVarChar(500), dto.remarks ?? null)
-        // CHECK 1: add only after the TL adds @CompanyId to the procedure.
-        // An extra parameter gives "too many arguments" (like the calendar
-        // error), so it stays commented until the procedure has it.
-        // .input('CompanyId', sql.Int, companyId)
+        .input('ActionStatusId', sql.Int, actionStatusId)
+        .input('Remarks', sql.NVarChar(500), remarks ?? null)
         .execute('USP_BulkHierarchicalLeaveAction');
 
-      const recordsets = result.recordsets as any[][];
-      const rows = recordsets.length ? recordsets[recordsets.length - 1] : [];
+      // The inner SP emits its own result sets (e.g. NotificationId), so the
+      // bulk summary is always the LAST recordset.
+      const recordsets = result.recordsets as any[];
+      const summary = recordsets?.[recordsets.length - 1]?.[0];
 
-      // CHECK 2: change these column names to what the procedure really
-      // returns for a failed row.
-      const failedRows = rows.filter(
-        (r) => r?.StatusCode !== undefined && Number(r.StatusCode) >= 400,
-      );
+      const statusCode = Number(summary?.StatusCode);
+      const successCount = Number(summary?.SuccessCount ?? 0);
+      const failureCount = Number(summary?.FailureCount ?? 0);
+
+      console.log('BULK APPROVAL RESULT:', summary);
+
+      // Partial success (207) must still mail the leaves that succeeded.
+      if (successCount > 0) {
+        try {
+          await this.notifyLeaveDecision(uniqueApprovalIds, alreadyFinal);
+        } catch (emailError) {
+          console.error('Bulk email notification failed:', emailError);
+        }
+      } else {
+        console.warn('Mail skipped: no leave was processed', summary);
+      }
+
+      const message = summary?.Message ?? 'Bulk leave action completed.';
 
       return {
-        success: failedRows.length === 0,
-        message:
-          failedRows.length === 0
-            ? 'Leave action completed.'
-            : `${rows.length - failedRows.length} done, ${failedRows.length} failed.`,
-        succeeded: rows.length - failedRows.length,
-        failed: failedRows.length,
-        data: rows,
+        statusCode,
+        successCount,
+        failureCount,
+        message,
+        // Kept for the Force Leave Approval screen, which reads these fields
+        // (success / succeeded / failed / data[0].Message).
+        success: successCount > 0 && failureCount === 0,
+        succeeded: successCount,
+        failed: failureCount,
+        data: summary ? [summary] : [],
       };
     } catch (error: any) {
       if (error instanceof BadRequestException) throw error;
 
-      console.error('Error processing bulk hierarchical leave action:', error);
+      console.error('Error in bulkHierarchicalLeaveAction:', error);
 
       // A rule the procedure refused (THROW 50000 and above): show the reason.
       if (error instanceof sql.RequestError && Number(error.number) >= 50000) {
@@ -275,6 +340,164 @@ export class ForceLeaveApprovalService {
       throw new InternalServerErrorException(
         'Failed to process bulk hierarchical leave action.',
       );
+    }
+  }
+
+  // ---------- mail ----------
+
+  // Send Approval / Rejection Emails and Save Email Logs
+  private async notifyLeaveDecision(
+    approvalIds: number[],
+    skipApprovalIds: Set<number> = new Set(),
+  ): Promise<void> {
+    console.log('notifyLeaveDecision called, approvalIds =', approvalIds);
+
+    try {
+      if (!approvalIds?.length) {
+        console.warn('No approval IDs provided for email notification.');
+        return;
+      }
+
+      const pool = await this.databaseService.connect();
+      const emailDetails = await this.getLeaveEmailContexts(approvalIds);
+
+      if (!emailDetails.length) {
+        console.warn('No leave email details found (not final yet?).');
+        return;
+      }
+
+      for (const ctx of emailDetails) {
+        const approvalId = Number(ctx.ApprovalId);
+
+        try {
+          if (skipApprovalIds.has(approvalId)) continue;
+
+          const finalStatus = String(ctx.FinalStatus ?? '').toUpperCase();
+          if (finalStatus !== 'APPROVED' && finalStatus !== 'REJECTED') {
+            console.warn(
+              `Invalid final status for ApprovalId ${approvalId}: ${finalStatus}`,
+            );
+            continue;
+          }
+
+          if (!ctx.EmployeeEmail) {
+            console.warn(
+              `Employee has no email; leave mail skipped (${approvalId})`,
+            );
+            continue;
+          }
+
+          const fmt = (d: any) =>
+            d ? new Date(d).toISOString().slice(0, 10) : '';
+
+          const emailVariables = {
+            companycode: String(ctx.CompanyCode ?? ''),
+            companyname: String(ctx.CompanyName ?? ''),
+            recipientname: String(ctx.EmployeeName ?? ''),
+            sendername: String(ctx.ApproverName ?? ''),
+            employeename: String(ctx.EmployeeName ?? ''),
+            leavetype: String(ctx.LeaveTypeName ?? ''),
+            fromdate: fmt(ctx.FromDate),
+            todate: fmt(ctx.ToDate),
+            totaldays: String(ctx.NoOfDays ?? ''),
+            appliedon: fmt(ctx.AppliedDate),
+            // Approved: always "Approved". Rejected: the rejection remark.
+            comments:
+              finalStatus === 'APPROVED'
+                ? 'Approved'
+                : String(ctx.Remarks ?? '').trim(),
+            senderdesignation: String(ctx.ApproverDesignation ?? ''),
+          };
+
+          const emailSubject =
+            finalStatus === 'APPROVED'
+              ? 'Leave Approval Status - Approved'
+              : 'Leave Approval Status - Rejected';
+
+          const emailBody = [
+            `Dear ${emailVariables.recipientname},`,
+            `Your leave request has been ${finalStatus.toLowerCase()}.`,
+            `Leave Type: ${emailVariables.leavetype}`,
+            `From Date: ${emailVariables.fromdate}`,
+            `To Date: ${emailVariables.todate}`,
+            `Total Days: ${emailVariables.totaldays}`,
+            `Applied On: ${emailVariables.appliedon}`,
+            `Comments: ${emailVariables.comments}`,
+            'Regards,',
+            emailVariables.sendername,
+          ].join('\n');
+
+          // Step 1: send through MSG91
+          const emailResult = await this.mailService.sendLeaveActionEmail(
+            ctx.EmployeeEmail,
+            ctx.EmployeeName,
+            finalStatus as 'APPROVED' | 'REJECTED',
+            emailVariables,
+          );
+          console.log(
+            `MSG91 RESPONSE for ApprovalId ${approvalId}:`,
+            JSON.stringify(emailResult, null, 2),
+          );
+
+          const messageId = emailResult?.data?.unique_id ?? null;
+
+          // Step 2: save the email log (failure here must not matter)
+          try {
+            const logResult = await pool
+              .request()
+              .input('ModuleName', sql.VarChar(50), 'Leave')
+              .input(
+                'EmailType',
+                sql.VarChar(50),
+                finalStatus === 'APPROVED' ? 'LeaveApproved' : 'LeaveRejected',
+              )
+              .input('ToEmail', sql.VarChar(500), ctx.EmployeeEmail)
+              .input('ReferenceTable', sql.VarChar(100), 'LeaveApplication')
+              .input('ReferenceId', sql.Int, Number(ctx.LeaveApplicationId))
+              .input('CompanyId', sql.Int, ctx.CompanyId ?? null)
+              .input(
+                'RecipientEmployeeId',
+                sql.VarChar(25),
+                String(ctx.EmployeeID),
+              )
+              .input(
+                'ApproverEmployeeId',
+                sql.VarChar(25),
+                ctx.ApproverEmployeeId ? String(ctx.ApproverEmployeeId) : null,
+              )
+              .input('FromEmail', sql.VarChar(200), null)
+              .input('Subject', sql.NVarChar(500), emailSubject)
+              .input('Body', sql.NVarChar(sql.MAX), emailBody)
+              .input(
+                'MessageId',
+                sql.VarChar(300),
+                messageId ? String(messageId) : null,
+              )
+              .output('LogId', sql.Int)
+              .execute('USP_SaveSentEmailLog');
+
+            const logResponse = logResult.recordset?.[0];
+            if (Number(logResponse?.StatusCode) !== 200) {
+              console.warn(
+                `Email sent, but log not saved for ApprovalId ${approvalId}:`,
+                logResponse?.Message,
+              );
+            }
+          } catch (logError) {
+            console.error(
+              `Email sent, but saving email log failed for ApprovalId ${approvalId}:`,
+              logError,
+            );
+          }
+        } catch (emailError) {
+          console.error(
+            `Notification failed for ApprovalId ${approvalId}:`,
+            emailError,
+          );
+        }
+      }
+    } catch (error) {
+      console.error('notifyLeaveDecision failed (non-fatal):', error);
     }
   }
 

@@ -40,17 +40,17 @@ export default function WithdrawLeaveDialog({
     const { withdrawLeave, isWithdrawing } =
         useWithdrawLeave();
 
-    const [remarksState, setRemarksState] = useState({
-        open,
-        value: "",
-    });
-    const remarks =
-        remarksState.open === open ? remarksState.value : "";
-    const setRemarks = (value: string) =>
-        setRemarksState({ open, value });
+    // Remarks belong to one withdrawal only: clear them when the dialog
+    // closes (Cancel, X, outside click, success) or a different leave opens.
+    const [remarks, setRemarks] = useState("");
+    const [remarksRecord, setRemarksRecord] = useState(record);
+    if (remarksRecord !== record) {
+        setRemarksRecord(record);
+        setRemarks("");
+    }
     const handleOpenChange = (nextOpen: boolean) => {
-        if (nextOpen && !open) {
-            setRemarksState({ open: true, value: "" });
+        if (!nextOpen) {
+            setRemarks("");
         }
         onOpenChange(nextOpen);
     };
@@ -85,7 +85,7 @@ export default function WithdrawLeaveDialog({
             });
 
             onSuccess();
-            onOpenChange(false);
+            handleOpenChange(false);
         } catch {
             // Error toast is handled in the hook
         }
@@ -189,7 +189,7 @@ export default function WithdrawLeaveDialog({
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => handleOpenChange(false)}
                         disabled={isWithdrawing}
                     >
                         Cancel

@@ -69,14 +69,9 @@ export const useResignationRequest = () => {
     });
   }, [requests, search]);
 
+  // Only one request can be selected at a time.
   const toggleSelection = (id: string | number) => {
-    setSelectedIds((previous) => {
-      if (previous.includes(id)) {
-        return previous.filter((item) => item !== id);
-      }
-
-      return [...previous, id];
-    });
+    setSelectedIds((previous) => (previous.includes(id) ? [] : [id]));
   };
 
   const toggleSelectAll = () => {
