@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { getIcon } from "@/shared/icons/lucideByName";
 import type { StatsCardProps } from "../types/dashboard.types";
  
 export default function StatsCard({ config, value, change, onClick }: StatsCardProps) {
-  const Icon = getIcon(config.icon);
+  // Render the looked-up icon as an element (not a component made during render).
+  const icon = createElement(getIcon(config.icon), {
+    className: "text-white",
+    size: 20,
+    strokeWidth: 2,
+  });
   const [animatedValue, setAnimatedValue] = useState(0);
  
   useEffect(() => {
@@ -45,7 +50,7 @@ export default function StatsCard({ config, value, change, onClick }: StatsCardP
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
           style={{ background: config.iconBg }}
         >
-          <Icon className="text-white" size={20} strokeWidth={2} />
+          {icon}
         </div>
  
         {change !== 0 && (

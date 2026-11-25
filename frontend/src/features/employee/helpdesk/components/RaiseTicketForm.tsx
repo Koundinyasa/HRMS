@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -91,7 +91,10 @@ export default function RaiseTicketForm() {
     description,
   };
   const valuesRef = useRef(values);
-  valuesRef.current = values;
+  // Keep the ref in step with the latest values (outside render).
+  useEffect(() => {
+    valuesRef.current = values;
+  });
  
   const validateField = (field: HelpDeskField) => {
     const error = getHelpDeskFieldError(
