@@ -190,8 +190,20 @@ export default function PunchProcessTaInsightsPage() {
             <Button type="button" variant="ghost" aria-label="Download TA Insights Excel" title="Download Excel" onClick={downloadExcel} className="h-auto w-auto shrink-0 p-0 text-emerald-600 hover:text-emerald-700">
               <FileSpreadsheet size={22} />
             </Button>
-            <Button type="button" variant="ghost" aria-label="Filter" className="h-auto w-auto shrink-0 p-0 text-slate-400 hover:text-slate-600"><Filter size={19} /></Button>
-            <Button type="button" variant="ghost" aria-label="History" className="h-auto w-auto shrink-0 p-0 text-slate-400 hover:text-slate-600"><ClockFading size={21} /></Button>
+            <UnavailableHoverCard>
+              <span className="inline-flex shrink-0">
+                <Button type="button" variant="ghost" aria-label="Filter TA Insights" disabled className="h-auto w-auto cursor-not-allowed p-0 text-slate-400 disabled:opacity-60">
+                  <Filter size={19} />
+                </Button>
+              </span>
+            </UnavailableHoverCard>
+            <UnavailableHoverCard>
+              <span className="inline-flex shrink-0">
+                <Button type="button" variant="ghost" aria-label="TA Insights history" disabled className="h-auto w-auto cursor-not-allowed p-0 text-slate-400 disabled:opacity-60">
+                  <ClockFading size={21} />
+                </Button>
+              </span>
+            </UnavailableHoverCard>
           </div>
         </div>
       </div>
@@ -244,19 +256,19 @@ export default function PunchProcessTaInsightsPage() {
                     )}
                   </>
                 )}
-                <p className="mt-auto flex items-baseline gap-1.5 pt-4" style={{ color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : tile.color }}>
+                <p className="mt-auto flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 pt-4" style={{ color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : tile.color }}>
                   <span
-                    className="inline-block shrink-0 text-right text-3xl font-bold tabular-nums"
+                    className="inline-block min-w-0 max-w-full text-right text-3xl font-bold tabular-nums"
                     style={{ width: `${Math.max(2, String(Math.trunc(tile.value)).length)}ch` }}
                   >
                     {animatedCounts[tile.key] ?? 0}
                   </span>
-                  <span className="inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+                  <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
                     <span className="text-lg font-semibold">-</span>
-                    <span className="inline-block text-right text-lg font-semibold tabular-nums" style={{ width: `${Math.max(2, String(Math.trunc(tile.total)).length)}ch` }}>
+                    <span className="inline-block min-w-0 max-w-full text-right text-lg font-semibold tabular-nums" style={{ width: `${Math.max(2, String(Math.trunc(tile.total)).length)}ch` }}>
                       {animatedCounts[tile.key] ?? 0}
                     </span>
-                    <span className="text-xs text-slate-500">Employee(s)</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-slate-900">Employee(s)</span>
                   </span>
                 </p>
               </div>

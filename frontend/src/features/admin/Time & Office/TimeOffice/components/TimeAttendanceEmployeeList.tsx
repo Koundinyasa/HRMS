@@ -6,6 +6,7 @@ import {
   ChevronsRight,
   FileSpreadsheet,
   Search,
+  X,
 } from "lucide-react";
 import * as XLSX from "xlsx-js-style";
 import DateField from "./DateField";
@@ -208,21 +209,24 @@ export default function TimeAttendanceEmployeeList({
       </div>
 
       <div className="mt-2 space-y-2 font-[Urbanist]">
-        <div className="punch-horizontal-scroll flex w-full min-w-0 items-center justify-between gap-3 overflow-x-auto rounded-xl border border-[#e0e5ec] bg-white px-3 py-3 sm:px-4">
-          <div className="flex w-[150px] shrink-0 items-center gap-3">
-            <Search size={20} className="shrink-0 text-[#8ba2c5]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Start Typing..."
-              aria-label="Search employees"
-              className="min-w-0 w-full bg-transparent text-sm text-[#374151] outline-none placeholder:text-[#9aa9bd]"
-            />
-          </div>
+        <div className="flex h-10 w-full max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 shadow-sm">
+          <Search size={16} className="shrink-0 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Start Typing..."
+            aria-label="Search employees"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-slate-400 focus:ring-0"
+          />
+          {search && (
+            <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Clear search" className="shrink-0 text-slate-400 hover:text-slate-600">
+              <X size={16} />
+            </button>
+          )}
         </div>
       </div>
 

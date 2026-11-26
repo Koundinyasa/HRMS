@@ -19,7 +19,6 @@ import type {
   PunchModeSlice,
   PunchPeriod,
   PunchRecord,
-  PunchRequestsSummary,
   ShiftMasterBody,
   TaInsightsQuery,
   ShiftMasterRow,
@@ -118,43 +117,10 @@ const toRows = (value: unknown): Record<string, unknown>[] => {
 };
 
 const toProcessDrilldownRows = (value: unknown): ProcessDrilldownRow[] =>
-  toRows(value).map((row) =>
-    Object.fromEntries(
-      Object.entries(row).filter(
-        ([, fieldValue]) =>
-          typeof fieldValue === "string" || typeof fieldValue === "number",
-      ),
-    ) as ProcessDrilldownRow,
-  );
+  toRows(value).map((row) => ({ ...row }) as ProcessDrilldownRow);
 
 const toShiftUnassignedRows = (value: unknown): ProcessDrilldownRow[] =>
-  toRows(value).map((row) => {
-    const rawShiftOrRotation = getRecordValue(row, ["ShiftOrRotation"]);
-    const shiftOrRotation =
-      typeof rawShiftOrRotation === "string" || typeof rawShiftOrRotation === "number"
-        ? rawShiftOrRotation
-        : "—";
-    const mappedRow: ProcessDrilldownRow = {};
-    let shiftColumnAdded = false;
-
-    for (const [field, fieldValue] of Object.entries(row)) {
-      const normalizedField = normalizeFieldName(field);
-      if (normalizedField === "attendancedate") {
-        mappedRow.ShiftOrRotation = shiftOrRotation;
-        shiftColumnAdded = true;
-      } else if (normalizedField === "shiftorrotation") {
-        if (!shiftColumnAdded) {
-          mappedRow.ShiftOrRotation = shiftOrRotation;
-          shiftColumnAdded = true;
-        }
-      } else if (typeof fieldValue === "string" || typeof fieldValue === "number") {
-        mappedRow[field] = fieldValue;
-      }
-    }
-
-    if (!shiftColumnAdded) mappedRow.ShiftOrRotation = shiftOrRotation;
-    return mappedRow;
-  });
+  toRows(value).map((row) => ({ ...row }) as ProcessDrilldownRow);
 
 const mapDashboardCounts = (
   response: unknown,
@@ -244,14 +210,17 @@ const formatDashboardTimestamp = (value: unknown) => {
 };
 
 const mapPunchEmployee = (record: Record<string, unknown>): PunchRecord => ({
-  employeeId: getTextValue(getRecordValue(record, ["employeeId", "employeeCode", "employeeNo", "empId", "code"])),
-  employeeName: getTextValue(getRecordValue(record, ["employeeName", "employeeFullName", "employeeDisplayName", "fullName", "name"])),
-  shiftAssigned: getTextValue(getRecordValue(record, ["shiftAssigned", "shiftName", "shiftCode"])),
-  shiftStartTime: getTextValue(getRecordValue(record, ["shiftStartTime", "shiftStart", "startTime"])),
-  shiftEndTime: getTextValue(getRecordValue(record, ["shiftEndTime", "shiftEnd", "endTime"])),
-  checkInTime: getTextValue(getRecordValue(record, ["checkInTime", "checkIn", "inTime", "firstIn"])) || undefined,
+  employeeId: getTextValue(getRecordValue(record, ["employeeId", "EmployeeID", "EmployeeId", "Employee Id", "employeeCode", "employeeNo", "empId", "code"])),
+  employeeName: getTextValue(getRecordValue(record, ["employeeName", "EmployeeName", "Employee Name", "EmployeeFullName", "employeeFullName", "employeeDisplayName", "fullName", "name"])),
+  attendanceDate: getTextValue(getRecordValue(record, ["attendanceDate", "AttendanceDate", "Date"])),
+  shiftAssigned: getTextValue(getRecordValue(record, ["shiftAssigned", "ShiftAssigned", "Shift Assigned", "shiftName", "shiftCode"])),
+  shiftStartTime: getTextValue(getRecordValue(record, ["shiftStartTime", "ShiftStartTime", "shiftStart", "startTime"])),
+  shiftEndTime: getTextValue(getRecordValue(record, ["shiftEndTime", "ShiftEndTime", "shiftEnd", "endTime"])),
+  checkInTime: getTextValue(getRecordValue(record, ["checkInTime", "CheckInTime", "Check In Time", "checkIn", "InTime", "inTime", "firstIn"])) || undefined,
   checkOutTime: getTextValue(getRecordValue(record, ["checkOutTime", "checkOut", "outTime", "lastOut"])) || undefined,
   leaveStatus: getTextValue(getRecordValue(record, ["leaveStatus", "leaveType", "leaveName"])) || undefined,
+  holidayName: getTextValue(getRecordValue(record, ["holidayName", "Holiday Name"])) || undefined,
+  lateInMins: toOptionalNumber(getRecordValue(record, ["lateInMins", "LateInMins"])),
   isWeekOff: Boolean(getRecordValue(record, ["isWeekOff", "weekOff"])),
   isHoliday: Boolean(getRecordValue(record, ["isHoliday", "holiday", "generalHoliday"])),
   punchMode: getTextValue(getRecordValue(record, ["punchMode", "mode", "punchSource"])) as PunchRecord["punchMode"],
@@ -267,6 +236,12 @@ const mapPunchEmployee = (record: Record<string, unknown>): PunchRecord => ({
   pattern: getTextValue(getRecordValue(record, ["pattern", "shiftPattern"])),
   taSupervisor: getTextValue(getRecordValue(record, ["taSupervisor", "supervisor", "supervisorName"])),
 });
+
+const toOptionalNumber = (value: unknown): number | undefined => {
+  if (value == null || value === "") return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+};
 
 const mapProcessSummary = (rows: Record<string, unknown>[]): ProcessSummary => {
   const cardKeys: Record<string, keyof ProcessSummary> = {
@@ -572,6 +547,7 @@ export const timeofficeApi = baseApi.injectEndpoints({
 
     getShiftUnassigned: builder.query<ProcessDrilldownRow[], DateRange>({
       query: ({ fromDate, tillDate }) => ({ url: `${PROCESS_BASE}/shiftunassigned`, params: { fromDate, tillDate } }),
+      transformResponse: toShiftUnassignedRows,
       providesTags: [{ type: "TimeOffice", id: "SHIFT_UNASSIGNED" }],
     }),
 
@@ -622,11 +598,6 @@ export const timeofficeApi = baseApi.injectEndpoints({
         params: { insightId, fromDate, toDate },
       }),
       providesTags: [{ type: "TimeOffice", id: "TA_INSIGHTS_DETAILS" }],
-    }),
-
-    getPunchRequestsSummary: builder.query<PunchRequestsSummary, void>({
-      query: () => `${PROCESS_BASE}/punchrequests`,
-      providesTags: [{ type: "TimeOffice", id: "PUNCH_REQUESTS_SUMMARY" }],
     }),
 
     // ---- Assign ----
@@ -1099,8 +1070,6 @@ export const {
   useGetProcessHistoryQuery,
   useGetPunchProcessTaInsightsCountsQuery,
   useGetPunchProcessTaInsightsDetailsQuery,
-  useGetPunchRequestsSummaryQuery,
-
   useGetAssignGeoLocationListQuery,
   useGetAssignLocationOptionsQuery,
   useGetAssignGeoLocationDetailsQuery,

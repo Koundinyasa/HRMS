@@ -7,6 +7,8 @@ import {
   ClockFading,
   FileSpreadsheet,
   Filter,
+  Search,
+  X,
 } from "lucide-react";
 import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import DropdownSelect from "../../../components/DropdownSelect";
@@ -25,6 +27,13 @@ const EMPLOYEE_NAME_FIELDS = new Set(["employeename", "employeefullname", "fulln
 
 const normalizeField = (field: string) =>
   field.replace(/[^a-z0-9]/gi, "").toLowerCase();
+
+const getRowField = (row: ProcessDrilldownRow, key: string) => {
+  if (key in row) return row[key];
+  const normalizedKey = normalizeField(key);
+  const actualKey = Object.keys(row).find((field) => normalizeField(field) === normalizedKey);
+  return actualKey ? row[actualKey] : undefined;
+};
 
 const toCsv = (columns: string[], rows: ProcessDrilldownRow[]) => {
   const header = columns.map(toLabel).join(",");
@@ -46,39 +55,53 @@ export default function ProcessDrilldownList({
 }: ProcessDrilldownListProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
+  const [searchTerm, setSearchTerm] = useState("");
   const showPagination = enablePagination || title.trim().toLowerCase() === "missed punch";
   const isNonTimeAttendance = title.trim().toLowerCase() === "non time & attendance";
   const isShiftUnassigned = title.trim().toLowerCase() === "shift unassigned";
   const isProcessed = title.trim().toLowerCase() === "processed";
+  const showSearch = isNonTimeAttendance || isShiftUnassigned || isProcessed || title.trim().toLowerCase() === "missed punch";
   const hasStyledExcelExport = isNonTimeAttendance || isShiftUnassigned || isProcessed;
   const dataColumns = Object.keys(rows[0] ?? {});
   const centerColumns = title.trim().toLowerCase() === "shift unassigned";
   const employeeIdField = dataColumns.find((field) => EMPLOYEE_ID_FIELDS.has(normalizeField(field)));
   const employeeNameField = dataColumns.find((field) => EMPLOYEE_NAME_FIELDS.has(normalizeField(field)));
-  const columns = [
-    { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
-    { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
-    ...dataColumns
-      .filter((field) => {
-        const normalized = normalizeField(field);
-        return !EMPLOYEE_ID_FIELDS.has(normalized) && !EMPLOYEE_NAME_FIELDS.has(normalized);
-      })
-      .map((field) => ({ key: field, label: toLabel(field) })),
-  ];
+  const columns = isNonTimeAttendance
+    ? [
+        { key: "EmployeeID", label: "Employee ID" },
+        { key: "EmployeeName", label: "Employee Name" },
+        { key: "AttendanceDate", label: "Attendance Date" },
+        { key: "ShiftOrRotation", label: "Shift Or Rotation" },
+      ]
+    : [
+        { key: employeeIdField ?? "EmployeeID", label: isShiftUnassigned ? (employeeIdField ?? "EmployeeID") : "Employee ID" },
+        { key: employeeNameField ?? "EmployeeName", label: isShiftUnassigned ? (employeeNameField ?? "EmployeeName") : "Employee Name" },
+        ...dataColumns
+          .filter((field) => {
+            const normalized = normalizeField(field);
+            return !EMPLOYEE_ID_FIELDS.has(normalized) && !EMPLOYEE_NAME_FIELDS.has(normalized);
+          })
+          .map((field) => ({ key: field, label: isShiftUnassigned ? field : toLabel(field) })),
+      ];
   const gridTemplateColumns = [
     "180px",
     columns.length > 2 ? "300px" : "minmax(300px, 1fr)",
     ...columns.slice(2).map(() => "minmax(110px, 1fr)"),
   ].join(" ");
-  const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, lastPage);
-  const firstRow = rows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const visibleRows = showPagination
-    ? rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredRows = showSearch && normalizedSearch
+    ? rows.filter((row) => Object.values(row).some((value) => String(value ?? "").toLowerCase().includes(normalizedSearch)))
     : rows;
+  const lastPage = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const currentPage = Math.min(page, lastPage);
+  const firstRow = filteredRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const visibleRows = showPagination
+    ? filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : filteredRows;
 
   useEffect(() => {
     setPage(1);
+    setSearchTerm("");
   }, [title, rows.length]);
 
   const handleExport = async () => {
@@ -91,7 +114,7 @@ export default function ProcessDrilldownList({
           : []),
         columns.map((column) => column.label),
         ...rows.map((row) => columns.map((column) => {
-          const value = row[column.key];
+          const value = getRowField(row, column.key);
           return value === null || value === undefined ? "" : String(value);
         })),
       ];
@@ -219,7 +242,29 @@ export default function ProcessDrilldownList({
         </div>
       </div>
 
-      <div className={`punch-horizontal-scroll mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x] ${scrollable ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll" : ""}`}>
+      {showSearch && (
+        <div className="mb-2 flex h-10 w-full max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 shadow-sm">
+          <Search size={16} className="shrink-0 text-slate-400" />
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Start Typing..."
+            aria-label={`Search ${title}`}
+            className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm outline-none placeholder:text-slate-400 focus:ring-0"
+          />
+          {searchTerm && (
+            <button type="button" onClick={() => { setSearchTerm(""); setPage(1); }} aria-label="Clear search" className="shrink-0 text-slate-400 hover:text-slate-600">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className={`punch-horizontal-scroll mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x] ${isProcessed ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""} ${scrollable ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll" : ""}`}>
         <div className="w-full min-w-[760px] space-y-3">
           <div
             className={`grid w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
@@ -235,9 +280,9 @@ export default function ProcessDrilldownList({
             <div className="rounded-lg bg-white px-3 py-8 text-center text-sm text-[#68758a] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]">
               Loading employees...
             </div>
-          ) : rows.length === 0 ? (
+          ) : filteredRows.length === 0 ? (
             <div className="rounded-lg bg-white px-3 py-8 text-center text-sm text-[#68758a] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]">
-              No employees found.
+              {normalizedSearch ? "No matching employees found." : "No employees found."}
             </div>
           ) : (
             visibleRows.map((row, index) => (
@@ -248,7 +293,7 @@ export default function ProcessDrilldownList({
               >
                 {columns.map((column) => (
                   <div key={column.key} className="min-w-0 break-words font-medium">
-                    {row[column.key] ?? "—"}
+                    {getRowField(row, column.key) ?? "—"}
                   </div>
                 ))}
               </div>
@@ -276,7 +321,7 @@ export default function ProcessDrilldownList({
           </label>
 
           <span>
-            {firstRow} to {Math.min(currentPage * pageSize, rows.length)} of {rows.length}
+            {firstRow} to {Math.min(currentPage * pageSize, filteredRows.length)} of {filteredRows.length}
           </span>
 
           <div className="flex items-center gap-1">

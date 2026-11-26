@@ -8,7 +8,6 @@ import {
   useGetAttendanceProcessingDetailsQuery,
   useGetProcessHistoryQuery,
   useGetProcessSummaryQuery,
-  useGetPunchRequestsSummaryQuery,
   useGetReprocessEffectiveDateQuery,
   useProcessAttendanceMutation,
 } from "../api/timeofficeApi";
@@ -64,7 +63,6 @@ export const useProcessTab = () => {
 
   const summaryQuery = useGetProcessSummaryQuery(range);
   const historyQuery = useGetProcessHistoryQuery(range);
-  const punchRequestsQuery = useGetPunchRequestsSummaryQuery();
   const drilldownQuery = useDrilldownQuery(openTile, range);
   const [processAttendance, processState] = useProcessAttendanceMutation();
 
@@ -79,7 +77,7 @@ export const useProcessTab = () => {
     allReProcess: 0,
   };
   const history = historyQuery.currentData ?? [];
-  const punchRequests = punchRequestsQuery.data ?? PUNCH_REQUESTS_SUMMARY;
+  const punchRequests = PUNCH_REQUESTS_SUMMARY;
 
   const handleProcess = async () => {
     try {

@@ -8,7 +8,6 @@ export default function InPageUnavailableTooltip({
   return (
     <span
       className="group relative inline-flex shrink-0"
-      title="Currently not available"
     >
       {children}
       <span

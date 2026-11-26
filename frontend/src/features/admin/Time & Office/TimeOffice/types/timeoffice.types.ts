@@ -45,6 +45,9 @@ export type IrregularityClassification =
 export interface PunchRecord {
   employeeId: string;
   employeeName: string;
+  attendanceDate?: string;
+  holidayName?: string;
+  lateInMins?: number;
   shiftAssigned: string;
   shiftStartTime: string;
   shiftEndTime: string;
@@ -209,7 +212,7 @@ export interface PunchRequestsSummary {
 }
 
 /** Backend hasn't published field names for the drill-down lists yet, so columns render dynamically from whatever keys come back. */
-export type ProcessDrilldownRow = Record<string, string | number>;
+export type ProcessDrilldownRow = Record<string, string | number | null>;
 
 /** The subset of ProcessTile that has a real drill-down endpoint. */
 export type ProcessDrilldownTile = Extract<

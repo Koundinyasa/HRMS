@@ -80,54 +80,38 @@ export class PunchProcessService {
     );
   }
 }
-
-  // =====================================================
+// =====================================================
   // YESTERDAY PRESENT COUNT
   // =====================================================
-
-  async getYesterdayPresentCount(companyId: number, dto: GetYesterdayPresentCountDto) {
+ 
+ async getYesterdayPresentCount(
+  companyId: number,
+  dto: GetYesterdayPresentCountDto,
+) {
   try {
     const pool = await this.databaseService.connect();
-
+ 
     const result = await pool
       .request()
       .input('CompanyID', companyId)
       .input('Date', dto.date ?? null)
       .execute('USP_GetYesterdayPresentEmployees');
-
-    const record = result.recordset?.[0] ?? {};
-
-    return {
+ 
+    return (result.recordset ?? []).map((record) => ({
       ...record,
       AttendanceDate:
         this.toDateOnlyIST(record.AttendanceDate) ??
         record.AttendanceDate,
-    };
-  } catch (error) {
-    console.error('Error while fetching yesterday present count:', error);
-
-    throw new InternalServerErrorException(
-      'Unable to fetch yesterday present count.',
-    );
-  }
-}
-
-async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCountDto) {
-  try {
-    const pool = await this.databaseService.connect();
-    const result = await pool
-      .request()
-      .input('CompanyID', sql.Int, companyId)
-      .input('Date', sql.Date, dto.date ? new Date(`${dto.date}T00:00:00`) : null)
-      .execute('USP_GetYesterdayPresentEmployees');
-
-    return (result.recordset ?? []).map((record) => ({
-      ...record,
-      AttendanceDate: this.toDateOnlyIST(record.AttendanceDate) ?? record.AttendanceDate,
     }));
   } catch (error) {
-    console.error('Error while fetching yesterday present employees:', error);
-    throw new InternalServerErrorException('Unable to fetch yesterday present employees.');
+    console.error(
+      'Error while fetching yesterday present employees:',
+      error,
+    );
+ 
+    throw new InternalServerErrorException(
+      'Unable to fetch yesterday present employees.',
+    );
   }
 }
 

@@ -36,7 +36,7 @@ const isDrilldownTile = (
   tile === "reProcessEffectiveDate" ||
   tile === "allReProcess";
 
-const getRowValue = (row: Record<string, string | number>, ...candidates: string[]) => {
+const getRowValue = (row: Record<string, string | number | null>, ...candidates: string[]) => {
   const key = Object.keys(row).find((item) =>
     candidates.some((candidate) => item.toLowerCase() === candidate.toLowerCase()),
   );

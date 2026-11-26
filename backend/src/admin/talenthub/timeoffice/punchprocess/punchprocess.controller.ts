@@ -80,14 +80,14 @@ export class PunchProcessController {
     return this.punchProcessService.getYesterdayPresentCount(companyId, dto);
   }
 
-  @Get('dashboard/yesterday-present-employees')
-  async getYesterdayPresentEmployees(
-    @Req() req: Request,
-    @Query() dto: GetYesterdayPresentCountDto,
-  ) {
-    const companyId = (req as any).user.companyId;
-    return this.punchProcessService.getYesterdayPresentEmployees(companyId, dto);
-  }
+  // @Get('dashboard/yesterday-present-employees')
+  // async getYesterdayPresentEmployees(
+  //   @Req() req: Request,
+  //   @Query() dto: GetYesterdayPresentCountDto,
+  // ) {
+  //   const companyId = (req as any).user.companyId;
+  //   return this.punchProcessService.getYesterdayPresentEmployees(companyId, dto);
+  // }
 
 
   // =====================================================

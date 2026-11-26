@@ -1,10 +1,8 @@
 import { NavLink, useParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Camera,
   FileSpreadsheet,
   History,
-  MapPin,
   Search,
 } from "lucide-react";
 import * as XLSX from "xlsx-js-style";
@@ -19,20 +17,20 @@ import {
   useGetPpEmployeesByCompanyQuery,
   usePostPpEmployeeRawPunchesMutation,
 } from "../../api/timeofficeApi";
-import type { EmployeeRawPunch } from "../../types/timeoffice.types";
 
-function getPunchValue(punch: EmployeeRawPunch, ...keys: string[]): string {
-  for (const key of keys) {
-    const actualKey = Object.keys(punch).find(
-      (candidate) => candidate.toLowerCase() === key.toLowerCase(),
-    );
-    const value = actualKey ? punch[actualKey] : undefined;
-    if (value !== null && value !== undefined && String(value).trim() !== "") {
-      return String(value);
-    }
-  }
-  return "";
-}
+const formatPunchCell = (value: unknown) =>
+  value == null || value === "" ? "—" : typeof value === "string" ? value : String(value);
+
+const punchColumnLabels: Record<string, string> = {
+  approverstatus: "Approver Status",
+  employeeid: "Employee ID",
+  punchid: "Punch ID",
+  selfieurl: "Selfie URL",
+};
+
+const formatPunchColumnLabel = (column: string) =>
+  punchColumnLabels[column.replace(/[^a-z0-9]/gi, "").toLowerCase()] ??
+  column.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
 
 export default function PunchProcessPunchPage() {
   const { domain } = useParams();
@@ -86,6 +84,7 @@ export default function PunchProcessPunchPage() {
   const hasCurrentRequest =
     originalArgs?.employeeId === selected && originalArgs?.date === date;
   const punches = hasCurrentRequest ? rawPunches ?? [] : [];
+  const punchColumns = [...new Set(punches.flatMap((punch) => Object.keys(punch)))];
   const selectedEmployee = companyEmployees.find((employee) => employee.employeeId === selected);
 
   const downloadPunchesToExcel = () => {
@@ -96,27 +95,10 @@ export default function PunchProcessPunchPage() {
       ["Employee ID", selected, "Date", date],
       ["Employee Name", selectedEmployee?.employeeName ?? ""],
       [],
-      ["In/Out", "Time", "Location", "Selfie URL", "Source"],
+      punchColumns.map(formatPunchColumnLabel),
       ...(punches.length
-        ? punches.map((punch) => {
-            const rawPunchType = getPunchValue(punch, "PunchType", "Type");
-            const direction = getPunchValue(punch, "Direction", "PunchDirection") ||
-              (rawPunchType
-                ? Number(rawPunchType) === 60
-                  ? "IN"
-                  : Number.isNaN(Number(rawPunchType))
-                    ? rawPunchType
-                    : "OUT"
-                : "");
-            return [
-              direction || "—",
-              getPunchValue(punch, "PunchTimestamp", "PunchTime", "OriginalTime", "CorrectedTime", "Time") || "—",
-              getPunchValue(punch, "LocationAddress", "PunchLocation", "Location") || "—",
-              getPunchValue(punch, "SelfieURL", "SelfieUrl", "Selfie") || "—",
-              getPunchValue(punch, "CaptureSource", "EntryType", "Device", "Source") || "—",
-            ];
-        })
-        : [["—", "—", "—", "—", "—"]]),
+        ? punches.map((punch) => punchColumns.map((column) => formatPunchCell(punch[column])))
+        : [punchColumns.map(() => "—")]),
     ];
     const worksheet = XLSX.utils.aoa_to_sheet(rows);
     const range = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1:E1");
@@ -308,24 +290,22 @@ export default function PunchProcessPunchPage() {
             <table className="w-full min-w-[700px] text-sm">
               <thead className="bg-[#EAF1FE]">
                 <tr className="text-left">
-                  <th className="px-4 py-3 font-semibold text-slate-700">In/Out</th>
-                  <th className="px-4 py-3 font-semibold text-slate-700">Time</th>
-                  <th className="px-4 py-3 font-semibold text-slate-700">Location</th>
-                  <th className="px-4 py-3 font-semibold text-slate-700">Selfie</th>
-                  <th className="px-4 py-3 font-semibold text-slate-700">Source</th>
+                  {punchColumns.map((column) => (
+                    <th key={column} className="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">{formatPunchColumnLabel(column)}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {(!selected || !hasCurrentRequest || isLoading) && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-slate-400">
+                    <td colSpan={Math.max(punchColumns.length, 1)} className="px-4 py-12 text-center text-slate-400">
                       {selected ? "Loading punches..." : "Select an employee to see punches"}
                     </td>
                   </tr>
                 )}
                 {selected && hasCurrentRequest && !isLoading && isError && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-red-600">
+                    <td colSpan={Math.max(punchColumns.length, 1)} className="px-4 py-12 text-center text-red-600">
                       Unable to load punches for this employee and date.
                       <button
                         type="button"
@@ -339,74 +319,30 @@ export default function PunchProcessPunchPage() {
                 )}
                 {selected && hasCurrentRequest && !isLoading && !isError && punches.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-slate-400">
+                    <td colSpan={Math.max(punchColumns.length, 1)} className="px-4 py-12 text-center text-slate-400">
                       No punches found for this employee and date.
                     </td>
                   </tr>
                 )}
-                {selected && hasCurrentRequest && !isLoading && !isError && punches.map((punch, index) => {
-                  const rawPunchType = getPunchValue(punch, "PunchType", "Type");
-                  const direction = getPunchValue(punch, "Direction", "PunchDirection") ||
-                    (rawPunchType
-                      ? Number(rawPunchType) === 60
-                        ? "IN"
-                        : Number.isNaN(Number(rawPunchType))
-                          ? rawPunchType
-                          : "OUT"
-                      : "");
-                  const selfieValue = getPunchValue(punch, "SelfieURL", "SelfieUrl", "Selfie");
-                  const selfieUrl = /^https?:\/\//i.test(selfieValue) ? selfieValue : "";
-                  const punchId = getPunchValue(punch, "PunchID", "PunchId", "ID");
+                {selected && hasCurrentRequest && !isLoading && !isError && punches.map((punch, index) => (
+                  <tr key={String(punch.PunchID ?? index)} className="border-t border-slate-100">
+                    {punchColumns.map((column) => {
+                      const value = formatPunchCell(punch[column]);
+                      const direction = value.trim().toUpperCase();
+                      const directionClass = direction === "IN"
+                        ? "font-semibold text-emerald-600"
+                        : direction === "OUT"
+                          ? "font-semibold text-red-500"
+                          : "text-slate-700";
 
-                  return (
-                    <tr
-                      key={punchId || index}
-                      className="border-t border-slate-100"
-                    >
-                      <td className={`px-4 py-3 font-semibold ${
-                        direction.toUpperCase() === "IN"
-                          ? "text-emerald-600"
-                          : direction.toUpperCase() === "OUT"
-                            ? "text-red-500"
-                            : "text-slate-700"
-                      }`}>
-                        {direction || "—"}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {getPunchValue(
-                          punch,
-                          "PunchTimestamp",
-                          "PunchTime",
-                          "OriginalTime",
-                          "CorrectedTime",
-                          "Time",
-                        ) || "—"}
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        <span className="flex items-center gap-1.5">
-                          <MapPin size={14} />
-                          {getPunchValue(punch, "LocationAddress", "PunchLocation", "Location") || "—"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {selfieUrl ? (
-                          <a
-                            href={selfieUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-emerald-700 hover:underline"
-                          >
-                            <Camera size={14} />
-                            View
-                          </a>
-                        ) : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {getPunchValue(punch, "CaptureSource", "EntryType", "Device", "Source") || "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
+                      return (
+                        <td key={column} className={`px-4 py-3 align-top ${directionClass}`}>
+                          <span className="break-all">{value}</span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

@@ -219,12 +219,14 @@ const IDENTITY_COLUMNS: MetricColumn[] = [
 export const METRIC_COLUMNS: Record<PunchMetric, MetricColumn[]> = {
   "yet-to-login": [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
   "logged-in": [
-    ...IDENTITY_COLUMNS,
+    { label: "Employee ID", key: "employeeId" },
+    { label: "Employee Name", key: "employeeName" },
+    { label: "Shift Assigned", key: "shiftAssigned" },
     { label: "Shift Start Time", key: "shiftStartTime" },
-    { label: "Check IN Time", key: "checkInTime" },
+    { label: "In Time", key: "checkInTime" },
   ],
-  present: [...IDENTITY_COLUMNS, { label: "Check IN Time", key: "checkInTime" }],
-  absent: IDENTITY_COLUMNS,
+  present: [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
+  absent: [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
   "late-in": [
     ...IDENTITY_COLUMNS,
     { label: "Shift Start Time", key: "shiftStartTime" },
@@ -245,7 +247,10 @@ export const METRIC_COLUMNS: Record<PunchMetric, MetricColumn[]> = {
   ],
   "on-leave": [...IDENTITY_COLUMNS, { label: "Leave Status", key: "leaveStatus" }],
   "week-off": IDENTITY_COLUMNS,
-  holiday: IDENTITY_COLUMNS,
+  holiday: [
+    ...IDENTITY_COLUMNS,
+    { label: "Holiday Name", key: "holidayName" },
+  ],
 };
 
 export const IRREGULARITY_CLASSIFICATIONS: { label: string; value: IrregularityClassification }[] = [
