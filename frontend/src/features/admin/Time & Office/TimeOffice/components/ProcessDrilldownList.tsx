@@ -264,7 +264,17 @@ export default function ProcessDrilldownList({
         </div>
       )}
 
-      <div className={`punch-horizontal-scroll mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x] ${isProcessed ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""} ${scrollable ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll" : ""}`}>
+      <div
+        className={`mt-3 w-full min-w-0 max-w-full ${
+          isProcessed
+            ? "overflow-hidden"
+            : "punch-horizontal-scroll overflow-x-auto overscroll-x-contain [touch-action:pan-x]"
+        } ${
+          scrollable && !isProcessed
+            ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll"
+            : ""
+        }`}
+      >
         <div className="w-full min-w-[760px] space-y-3">
           <div
             className={`grid w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
