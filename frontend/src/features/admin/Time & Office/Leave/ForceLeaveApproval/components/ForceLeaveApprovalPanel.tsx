@@ -85,6 +85,20 @@ const getLeaveMatchKeys = (value: string) => {
   return [...keys];
 };
 
+// Everything the "No. of Days" column can show: the raw value, the displayed text,
+// and the "1 Day" / "1.5 Days" style label.
+const getDaysSearchValues = (row: LeaveApprovalRow): string[] => {
+  const raw = String(row.noofdays ?? "").trim();
+  const display = String(row.noofdaysDisplay ?? "").trim();
+  const values = [raw, display];
+  const amount = parseFloat(raw || display);
+  if (!Number.isNaN(amount)) {
+    const unit = amount === 1 ? "Day" : "Days";
+    values.push(`${amount} ${unit}`, `${raw || display} ${unit}`);
+  }
+  return values;
+};
+
 const filterLeaveApprovalRows = ({
   rows,
   viewType,
@@ -119,20 +133,35 @@ const filterLeaveApprovalRows = ({
   return rows.filter((row) => {
     if (viewType === "cancellation" && !row.isCancellation) return false;
 
-    // Search looks at every column shown in the table, not only name / id.
-    const matchesSearch = !searchTerm || [
-      row.approverName,
-      row.employeeId,
-      row.employeeName,
-      row.leaveName,
-      row.leaveCode,
-      row.date,
-      row.approvedDate,
-      row.fromDate,
-      row.toDate,
-      row.noofdaysDisplay,
-      row.noofdays,
-    ].some((value) => String(value ?? "").toLocaleLowerCase().includes(searchTerm));
+    // Search every column shown in the table for the current view
+    // (Approver Name only exists in "applied"; Approved By / Approved Date only in "cancellation").
+    const searchableValues = viewType === "cancellation"
+      ? [
+          row.employeeId,
+          row.employeeName,
+          row.leaveName,
+          row.leaveCode,
+          row.approverName,
+          row.approvedDate,
+          row.fromDate,
+          row.toDate,
+          ...getDaysSearchValues(row),
+        ]
+      : [
+          row.approverName,
+          row.employeeId,
+          row.employeeName,
+          row.leaveName,
+          row.leaveCode,
+          row.date,
+          row.fromDate,
+          row.toDate,
+          ...getDaysSearchValues(row),
+        ];
+    const matchesSearch = !searchTerm ||
+      searchableValues.some((value) =>
+        String(value ?? "").toLocaleLowerCase().includes(searchTerm),
+      );
     if (!matchesSearch) return false;
 
     const matchesFilter = (key: keyof FilterValues, ...rowValues: (string | undefined)[]) => {

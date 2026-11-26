@@ -10,7 +10,10 @@ export const useProfile = () => {
     data: profileInfo,
     isLoading,
     isError,
-  } = useGetProfileInfoQuery();
+  } = useGetProfileInfoQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
 
   // Employee Menu
   const employeeMenu =

@@ -97,14 +97,36 @@ export function matchesType(employee: Employee, type: EmployeeFilterType): boole
   }
 }
 
+/** Search matches any column shown in the list: name, ID, designation, dates, contact, branch, manager, leave policy, status. */
 export function matchesSearch(employee: Employee, query: string): boolean {
-  const haystack = [employee.EmployeeName, String(employee.EmployeeID)];
+  const reportingTo = isEmployeeFull(employee)
+    ? employee.ReportingManager ?? employee.ReportingAuthorityName
+    : employee.ReportingAuthorityName;
+
+  const haystack: unknown[] = [
+    employee.EmployeeName,
+    formatName(employee.EmployeeName),
+    employee.EmployeeID,
+    employee.JoiningDate,
+    employee.ExitDate,
+    reportingTo,
+    getStatus(employee),
+  ];
 
   if (isEmployeeFull(employee)) {
-    haystack.push(employee.Email ?? "", employee.DesignationName ?? "", employee.BranchName ?? "");
+    haystack.push(
+      employee.Email,
+      employee.MobileNo,
+      employee.DesignationName,
+      employee.BranchName,
+      employee.LeavePolicyName,
+      employee.AttendanceType,
+      employee.SalaryStructureName,
+      employee.SalaryStructure,
+    );
   }
 
-  return haystack.some((value) => value.toLowerCase().includes(query));
+  return haystack.some((value) => text(value).toLowerCase().includes(query));
 }
 
 const DAY_MONTH_YEAR = /^(\d{2})-(\d{2})-(\d{4})/;

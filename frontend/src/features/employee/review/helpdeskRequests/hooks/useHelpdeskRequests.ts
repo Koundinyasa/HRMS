@@ -11,6 +11,25 @@ const ACTION_STATUS = {
   REJECTED: 5,
 } as const;
 
+const matchesDateSearch = (date: string | undefined, searchValue: string): boolean => {
+  if (!date) return false;
+
+  const normalizedSearch = searchValue
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  if (!normalizedSearch) return false;
+
+  const parsedDate = new Date(date);
+  const displayDate = Number.isNaN(parsedDate.getTime())
+    ? date
+    : parsedDate.toLocaleDateString("en-GB");
+  const normalizedDate = `${date} ${displayDate}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+  return normalizedDate.includes(normalizedSearch);
+};
+
 const getErrorMessage = (error: unknown): string | undefined => {
   if (!error || typeof error !== "object" || !("data" in error)) {
     return undefined;
@@ -37,7 +56,10 @@ export const useHelpdeskRequests = () => {
     isFetching,
     isError,
     refetch,
-  } = useGetPendingHelpdeskRequestsQuery();
+  } = useGetPendingHelpdeskRequestsQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
   const [processRequest, { isLoading: isActionLoading }] =
     useProcessHelpdeskRequestMutation();
 
@@ -54,7 +76,8 @@ export const useHelpdeskRequests = () => {
         request.category,
         request.subject,
         request.status,
-      ].some((value) => value?.toLowerCase().includes(searchValue)),
+      ].some((value) => value?.toLowerCase().includes(searchValue)) ||
+      matchesDateSearch(request.createdDate, searchValue),
     );
   }, [requests, search]);
 

@@ -28,6 +28,21 @@ const getApiErrorMessage = (error: unknown): string | undefined => {
     : undefined;
 };
 
+const matchesDateSearch = (date: string, searchValue: string): boolean => {
+  const parsedDate = new Date(date);
+  const displayDate = Number.isNaN(parsedDate.getTime())
+    ? date
+    : parsedDate.toLocaleDateString("en-GB");
+  const normalizedSearch = searchValue.replace(/[^a-z0-9]/g, "");
+  if (!normalizedSearch) return false;
+
+  const normalizedDate = `${date} ${displayDate}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+  return normalizedDate.includes(normalizedSearch);
+};
+
 export const useResignationRequest = () => {
   const [search, setSearch] = useState("");
   const [selectedRequest, setSelectedRequest] =
@@ -64,7 +79,9 @@ export const useResignationRequest = () => {
         item.requestId?.toLowerCase().includes(searchValue) ||
         item.employeeName?.toLowerCase().includes(searchValue) ||
         item.reason?.toLowerCase().includes(searchValue) ||
-        item.status?.toLowerCase().includes(searchValue)
+        item.status?.toLowerCase().includes(searchValue) ||
+        matchesDateSearch(item.resignationDate, searchValue) ||
+        matchesDateSearch(item.lastWorkingDate, searchValue)
       );
     });
   }, [requests, search]);

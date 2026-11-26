@@ -23,6 +23,7 @@ import type { ProcessDrilldownRow } from "@/features/admin/Time & Office/TimeOff
 import {
   getMonthStartDate,
   getTodayDate,
+  formatDateForDisplay,
   isValidDate,
   validateDateRange,
 } from "../validations/missedPunch.validation";
@@ -44,6 +45,29 @@ const getRowValue = (
     candidateNames.has(normalizeFieldName(field)),
   );
   return key ? String(row[key] ?? "") : "";
+};
+
+const matchesPunchDate = (punchDate: string, search: string) => {
+  const normalizedSearch = search.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (!normalizedSearch) return false;
+
+  const normalizedDate = `${punchDate} ${formatDateForDisplay(punchDate)}`
+    .replace(/[^a-z0-9]/gi, "")
+    .toLowerCase();
+
+  return normalizedDate.includes(normalizedSearch);
+};
+
+const getPunchDateForNavigation = (punchDate: string) => {
+  if (!punchDate.includes("T")) return punchDate.slice(0, 10);
+
+  const date = new Date(punchDate);
+  if (Number.isNaN(date.getTime())) return punchDate.slice(0, 10);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 };
 
 const toMissedPunchEmployee = (
@@ -115,7 +139,8 @@ function EmployeeMissedPunchPage() {
           .includes(search) ||
         employee.employeeName
           .toLowerCase()
-          .includes(search),
+          .includes(search) ||
+        matchesPunchDate(employee.punchDate, search),
     );
   }, [
     employees,
@@ -143,8 +168,7 @@ function EmployeeMissedPunchPage() {
             employee.employeeId,
 
           selectedDate:
-            employee.punchDate
-              ?.slice(0, 10),
+            getPunchDateForNavigation(employee.punchDate),
         },
       },
     );
@@ -315,7 +339,8 @@ function AdminMissedPunchPage() {
       if (submittedPunches.has(punchKey)) return false;
       return !search ||
         employee.employeeId.toLowerCase().includes(search) ||
-        employee.employeeName.toLowerCase().includes(search);
+        employee.employeeName.toLowerCase().includes(search) ||
+        matchesPunchDate(employee.punchDate, search);
     });
   }, [employees, filters.searchText, submittedPunches]);
 

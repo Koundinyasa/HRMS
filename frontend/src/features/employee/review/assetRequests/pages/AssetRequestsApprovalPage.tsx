@@ -41,6 +41,7 @@ export default function AssetRequestsApprovalPage() {
         getFieldValue(request, "EmployeeName"),
         getFieldValue(request, "EmployeeCode"),
         getFieldValue(request, "AssetName"),
+        getFieldValue(request, "RequestDate"),
         getFieldValue(request, "Remarks"),
       ].some((field) => String(field ?? "").toLowerCase().includes(value)),
     );
