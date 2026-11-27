@@ -720,4 +720,43 @@ async getAttendanceOverviewDetails(
     );
   }
 }
+
+  async getAttendanceDayDetails(employeeId: string, attendanceDate?: string) {
+    try {
+      const pool = await this.databaseService.connect();
+
+      const result = await pool
+        .request()
+        .input('EmployeeID', sql.VarChar(25), employeeId)
+        .input(
+          'AttendanceDate',
+          sql.Date,
+          attendanceDate ? new Date(`${attendanceDate}T00:00:00`) : null,
+        )
+        .execute('dbo.USP_GetAttendanceDayDetails');
+
+      const firstRecord = result.recordset?.[0];
+
+      if (firstRecord?.StatusCode) {
+        return {
+          success: false,
+          statusCode: firstRecord.StatusCode,
+          message: firstRecord.StatusMessage,
+          data: [],
+        };
+}
+
+      return {
+        success: true,
+        message: 'Attendance day details retrieved successfully.',
+        data: result.recordset ?? [],
+      };
+    } catch (error) {
+      console.error('Error fetching attendance day details:', error);
+
+      throw new InternalServerErrorException(
+        'Failed to retrieve attendance day details.',
+      );
+    }
+  }
 }

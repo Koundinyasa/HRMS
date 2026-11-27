@@ -1,7 +1,3 @@
-
-
-
-
 import type {
   Dispatch,
   SetStateAction,
@@ -39,6 +35,16 @@ export interface LeaveCalendarEmployee {
   [dayKey: string]:
     | string
     | undefined;
+}
+
+export interface AttendanceDayDetails {
+  FH?: string;
+  SH?: string;
+  LateIn?: string;
+  EarlyOut?: string;
+  TotalHours?: string;
+  OT?: string;
+  Permissions: string[];
 }
 
 // ===============================
