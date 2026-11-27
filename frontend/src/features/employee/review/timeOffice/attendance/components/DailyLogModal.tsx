@@ -1,3 +1,4 @@
+import { useEffect, useState, Fragment } from "react";
 import {
   CalendarClock,
   Plane,
@@ -11,6 +12,7 @@ import {
   Camera,
   Pencil,
 } from "lucide-react";
+import UnavailableHint from "./UnavailableHint";
 
 // =========================================================
 // TYPES
@@ -20,8 +22,18 @@ export interface PunchLogEntry {
   type: "In" | "Out";
   time: string;
   entryType?: string;
+  remarks?: string;
   location?: string;
   hasSelfie?: boolean;
+}
+
+function getTimeInputValue(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time);
+  if (!match) {
+    return "";
+  }
+
+  return `${match[1].padStart(2, "0")}:${match[2]}:${match[3] ?? "00"}`;
 }
 
 export interface DailyLogModalProps {
@@ -50,6 +62,7 @@ export interface DailyLogModalProps {
   punchesLoading?: boolean;
   detailsLoading?: boolean;
   detailsError?: string | null;
+  savingPunch?: boolean;
 
   onCorrectStatus?: () => void;
   onApplyLeave?: () => void;
@@ -58,7 +71,9 @@ export interface DailyLogModalProps {
   onAddPunch?: () => void;
   onEditPunch?: (
     index: number,
-  ) => void;
+    correctedTime: string,
+    remarks: string,
+  ) => Promise<void>;
 }
 
 // =========================================================
@@ -91,6 +106,7 @@ export default function DailyLogModal({
   punchesLoading = false,
   detailsLoading = false,
   detailsError = null,
+  savingPunch = false,
 
   onCorrectStatus,
   onApplyLeave,
@@ -99,6 +115,38 @@ export default function DailyLogModal({
   onAddPunch,
   onEditPunch,
 }: DailyLogModalProps) {
+  const [editingPunch, setEditingPunch] = useState<{
+    index: number;
+    correctedTime: string;
+    remarks: string;
+  } | null>(null);
+  const [punchEditError, setPunchEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditingPunch(null);
+    setPunchEditError(null);
+  }, [open, employeeId, date]);
+
+  const saveEditedPunch = async () => {
+    if (!editingPunch || !onEditPunch) {
+      return;
+    }
+
+    try {
+      await onEditPunch(
+        editingPunch.index,
+        editingPunch.correctedTime,
+        editingPunch.remarks,
+      );
+      setEditingPunch(null);
+      setPunchEditError(null);
+    } catch (error) {
+      setPunchEditError(
+        error instanceof Error ? error.message : "Failed to update punch.",
+      );
+    }
+  };
+
   if (!open) {
     return null;
   }
@@ -196,70 +244,65 @@ export default function DailyLogModal({
           ================================================= */}
 
           <div className="mb-4 flex flex-wrap gap-3 font-[Urbanist]">
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onCorrectStatus}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <CalendarClock size={16} />
+                Correct Status
+              </button>
+            </UnavailableHint>
 
-            <button
-              type="button"
-              onClick={
-                onCorrectStatus
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <CalendarClock
-                size={16}
-              />
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onApplyLeave}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Plane size={16} />
+                Apply Leave
+              </button>
+            </UnavailableHint>
 
-              Correct Status
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAssignShift}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <CalendarCheck2 size={16} />
+                Assign Shift
+              </button>
+            </UnavailableHint>
 
-            <button
-              type="button"
-              onClick={
-                onApplyLeave
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Plane size={16} />
+            <UnavailableHint className="ml-auto">
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAddPermission}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Plus size={16} />
+                Permission
+              </button>
+            </UnavailableHint>
 
-              Apply Leave
-            </button>
-
-            <button
-              type="button"
-              onClick={
-                onAssignShift
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <CalendarCheck2
-                size={16}
-              />
-
-              Assign Shift
-            </button>
-
-            <button
-              type="button"
-              onClick={
-                onAddPermission
-              }
-              className="ml-auto inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Plus size={16} />
-
-              Permission
-            </button>
-
-            <button
-              type="button"
-              onClick={onAddPunch}
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Fingerprint
-                size={16}
-              />
-
-              Punch
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAddPunch}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Fingerprint size={16} />
+                Punch
+              </button>
+            </UnavailableHint>
           </div>
 
           {/* =================================================
@@ -499,10 +542,10 @@ export default function DailyLogModal({
                         punch,
                         index,
                       ) => (
-                        <tr
-                          key={`${punch.time}-${index}`}
-                          className="border-t border-black odd:bg-white even:bg-slate-50 font-[Urbanist]"
-                        >
+                        <Fragment key={`${punch.time}-${index}`}>
+                          <tr
+                            className="border-t border-black odd:bg-white even:bg-slate-50 font-[Urbanist]"
+                          >
 
                           {/* Punch Type */}
 
@@ -565,11 +608,14 @@ export default function DailyLogModal({
 
                             <button
                               type="button"
-                              onClick={() =>
-                                onEditPunch?.(
+                              onClick={() => {
+                                setEditingPunch({
                                   index,
-                                )
-                              }
+                                  correctedTime: getTimeInputValue(punch.time),
+                                  remarks: punch.remarks ?? "",
+                                });
+                                setPunchEditError(null);
+                              }}
                               className="text-blue-500 transition hover:text-blue-700 font-[Urbanist]"
                               aria-label="Edit punch"
                             >
@@ -580,7 +626,86 @@ export default function DailyLogModal({
 
                           </td>
 
-                        </tr>
+                          </tr>
+                          {editingPunch?.index === index && (
+                            <tr className="border-t border-slate-200 bg-blue-50">
+                              <td colSpan={6} className="px-4 py-3">
+                                <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
+                                  <label className="text-xs font-medium text-slate-600">
+                                    Corrected Time
+                                    <input
+                                      type="time"
+                                      step="1"
+                                      required
+                                      value={editingPunch.correctedTime}
+                                      onChange={(event) =>
+                                        setEditingPunch((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                correctedTime: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                  </label>
+                                  <label className="text-xs font-medium text-slate-600">
+                                    Remarks
+                                    <input
+                                      type="text"
+                                      maxLength={500}
+                                      value={editingPunch.remarks}
+                                      onChange={(event) =>
+                                        setEditingPunch((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                remarks: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      placeholder="Optional"
+                                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                  </label>
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingPunch(null);
+                                        setPunchEditError(null);
+                                      }}
+                                      disabled={savingPunch}
+                                      className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 disabled:opacity-50"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void saveEditedPunch()}
+                                      disabled={
+                                        savingPunch ||
+                                        !editingPunch.correctedTime ||
+                                        !onEditPunch
+                                      }
+                                      className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                    >
+                                      {savingPunch ? "Saving..." : "Save"}
+                                    </button>
+                                  </div>
+                                </div>
+                                {punchEditError && (
+                                  <p className="mt-2 text-sm text-red-600" role="alert">
+                                    {punchEditError}
+                                  </p>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ),
                     )
                   )}

@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import TimeOfficeNavbar from "../../components/TimeOfficeNavbar";
 import LeaveCalendarSearch from "../components/LeaveCalendarSearch";
 import LeaveCalendarTable from "../components/LeaveCalendarTable";
 import LeaveCalendarFooter from "../components/LeaveCalendarFooter";
+import UnavailableHint from "../components/UnavailableHint";
 
 import DailyLogModal, { type PunchLogEntry } from "../components/DailyLogModal";
 
@@ -25,7 +25,11 @@ import {
   useGetReviewAttendanceStatusesQuery,
   useLazyGetAttendanceDayDetailsQuery,
 } from "../apis/leaveCalendarApi";
-import { useLazyGetEmployeeDailyRawPunchesQuery } from "@/features/employee/review/attendanceOverview/api/regularizationApi";
+import {
+  useLazyGetEmployeeDailyRawPunchesQuery,
+  useUpdateRawPunchMutation,
+} from "@/features/employee/review/attendanceOverview/api/regularizationApi";
+import type { PunchRecord } from "@/features/employee/review/attendanceOverview/types/regularization.types";
 import {
   Bookmark,
   ChevronDown,
@@ -59,41 +63,76 @@ function formatAttendanceStatusName(name: string): string {
   }
 }
 
-
-/**
- * Not built yet: shows the not-allowed cursor and a dark "Currently not available"
- * popup (same look as the other "not available" buttons). The popup is drawn on
- * document.body so the scrolling toolbars cannot clip it.
- */
-function UnavailableHint({ children }: { children: ReactNode }) {
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const show = (element: HTMLElement) => {
-    const r = element.getBoundingClientRect();
-    setPos({ left: r.left + r.width / 2, top: r.bottom + 6 });
-  };
-  return (
-    <span
-      className="inline-flex shrink-0 cursor-not-allowed [&_*]:cursor-not-allowed"
-      onMouseEnter={(event) => show(event.currentTarget)}
-      onMouseLeave={() => setPos(null)}
-      onFocus={(event) => show(event.currentTarget)}
-      onBlur={() => setPos(null)}
-    >
-      {children}
-      {pos &&
-        createPortal(
-          <span
-            role="tooltip"
-            className="pointer-events-none fixed z-[10001] -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow"
-            style={{ left: pos.left, top: pos.top }}
-          >
-            Currently not available
-          </span>,
-          document.body,
-        )}
-    </span>
-  );
+function mapPunches(response: PunchRecord[]): PunchLogEntry[] {
+  return response.map((punch) => ({
+    type: String(punch.type ?? "").toUpperCase() === "OUT" ? "Out" : "In",
+    time: punch.time || "-",
+    entryType: punch.source || "-",
+    location: undefined,
+    hasSelfie: false,
+    remarks: punch.remarks ?? "",
+  }));
 }
+
+function getUpdateFailureMessage(response: unknown): string | null {
+  if (!response || typeof response !== "object" || Array.isArray(response)) {
+    return null;
+  }
+
+  const result = response as Record<string, unknown>;
+  if (result.success === false) {
+    return typeof result.message === "string"
+      ? result.message
+      : "The punch could not be updated.";
+  }
+
+  const statusCode = Number(result.StatusCode ?? result.statusCode);
+  if (Number.isFinite(statusCode) && statusCode >= 400) {
+    return typeof result.Message === "string"
+      ? result.Message
+      : typeof result.StatusMessage === "string"
+        ? result.StatusMessage
+        : "The punch could not be updated.";
+  }
+
+  return null;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (error && typeof error === "object") {
+    const value = error as Record<string, unknown>;
+    if (typeof value.message === "string") {
+      return value.message;
+    }
+    if (typeof value.error === "string") {
+      return value.error;
+    }
+    if (value.data && typeof value.data === "object") {
+      const data = value.data as Record<string, unknown>;
+      if (typeof data.message === "string") {
+        return data.message;
+      }
+      if (typeof data.Message === "string") {
+        return data.Message;
+      }
+    }
+  }
+
+  return "Failed to update punch.";
+}
+
+function toApiPunchTime(time: string): string {
+  const normalized = /^\d{2}:\d{2}$/.test(time) ? `${time}:00` : time;
+  if (!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(normalized)) {
+    throw new Error("Enter a valid punch time.");
+  }
+  return normalized;
+}
+
 
 const LeaveCalendar = () => {
   // =========================================================
@@ -160,7 +199,6 @@ const LeaveCalendar = () => {
 
   const [dailyLogOpen, setDailyLogOpen] = useState(false);
   const detailsRequestId = useRef(0);
-
   const [selectedEmployee, setSelectedEmployee] = useState<{
     employeeName: string;
     employeeId: string;
@@ -172,9 +210,9 @@ const LeaveCalendar = () => {
   } | null>(null);
 
   const [punchesLoading, setPunchesLoading] = useState(false);
+  const [punchUpdateLoading, setPunchUpdateLoading] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
-
   // =========================================================
   // MONTHLY LEAVE CALENDAR API
   // =========================================================
@@ -215,8 +253,8 @@ const LeaveCalendar = () => {
   // =========================================================
 
   const [getEmployeeRawPunches] = useLazyGetEmployeeDailyRawPunchesQuery();
+  const [updateRawPunch] = useUpdateRawPunchMutation();
   const [getAttendanceDayDetails] = useLazyGetAttendanceDayDetailsQuery();
-
   // =========================================================
   // DEBUG - PAGE LOAD
   // =========================================================
@@ -447,7 +485,6 @@ const LeaveCalendar = () => {
         }
       }
     })();
-
     // =====================================================
     // LOADING
     // =====================================================
@@ -490,17 +527,7 @@ const LeaveCalendar = () => {
       //
       // ===================================================
 
-      const punches: PunchLogEntry[] = response.map((punch) => ({
-        type: String(punch.type ?? "").toUpperCase() === "OUT" ? "Out" : "In",
-
-        time: punch.time || "-",
-
-        entryType: punch.source || "-",
-
-        location: undefined,
-
-        hasSelfie: false,
-      }));
+      const punches = mapPunches(response);
 
       console.log("MAPPED PUNCH DATA:");
 
@@ -548,13 +575,68 @@ const LeaveCalendar = () => {
     }
   };
 
+  const handleEditPunch = async (
+    index: number,
+    correctedTime: string,
+    remarks: string,
+  ) => {
+    const employee = selectedEmployee;
+    const punch = employee?.punches[index];
+    if (!employee || !punch) {
+      throw new Error("The selected punch is no longer available.");
+    }
+
+    setPunchUpdateLoading(true);
+    try {
+      const response = await updateRawPunch({
+        employeeId: employee.employeeId,
+        punchType: punch.type === "Out" ? 61 : 60,
+        punchDate: employee.apiDate,
+        correctedTime: toApiPunchTime(correctedTime),
+        remarks: remarks.trim() || undefined,
+      }).unwrap();
+
+      const failureMessage = getUpdateFailureMessage(response);
+      if (failureMessage) {
+        throw new Error(failureMessage);
+      }
+
+      setSelectedEmployee((current) => {
+        if (
+          !current ||
+          current.employeeId !== employee.employeeId ||
+          current.apiDate !== employee.apiDate
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          punches: current.punches.map((currentPunch, punchIndex) =>
+            punchIndex === index
+              ? {
+                  ...currentPunch,
+                  time: correctedTime.slice(0, 5),
+                  remarks: remarks.trim(),
+                }
+              : currentPunch,
+          ),
+        };
+      });
+    } catch (error) {
+      console.error("Error updating raw punch:", error);
+      throw new Error(getErrorMessage(error), { cause: error });
+    } finally {
+      setPunchUpdateLoading(false);
+    }
+  };
+
   // =========================================================
   // CLOSE DAILY LOG
   // =========================================================
 
   const handleCloseDailyLog = () => {
     console.log("CLOSING DAILY LOG");
-
     detailsRequestId.current += 1;
     setDailyLogOpen(false);
 
@@ -845,6 +927,8 @@ const LeaveCalendar = () => {
         detailsError={detailsError}
         punches={selectedEmployee?.punches ?? []}
         punchesLoading={punchesLoading}
+        savingPunch={punchUpdateLoading}
+        onEditPunch={handleEditPunch}
       />
     </div>
   );

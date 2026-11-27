@@ -10,6 +10,7 @@ import type {
   PunchRecord,
   RawPunchParams,
   ReportingEmployee,
+  UpdateRawPunchParams,
 } from "../types/regularization.types";
 import type { EmployeeAttendanceOverviewDetails } from "@/features/admin/Time & Office/TimeOffice/types/timeoffice.types";
 
@@ -272,11 +273,23 @@ export const regularizationApi = baseApi.injectEndpoints({
               item.Approverstatus !== undefined
                 ? String(item.Approverstatus)
                 : undefined,
+            remarks:
+              item.Remarks !== undefined
+                ? String(item.Remarks)
+                : undefined,
           }))
           .filter(
             (item) => item.time || item.type || item.source,
           );
       },
+    }),
+
+    updateRawPunch: builder.mutation<unknown, UpdateRawPunchParams>({
+      query: (body) => ({
+        url: "/review/update-raw-punch",
+        method: "POST",
+        body,
+      }),
     }),
 
     // =====================================================
@@ -340,6 +353,7 @@ export const {
 
   useGetEmployeeDailyRawPunchesQuery,
   useLazyGetEmployeeDailyRawPunchesQuery,
+  useUpdateRawPunchMutation,
 
   useGetAttendanceOverviewEmployeesQuery,
   useLazyGetAttendanceOverviewEmployeesQuery,
