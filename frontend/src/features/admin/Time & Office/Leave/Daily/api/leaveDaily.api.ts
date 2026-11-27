@@ -783,6 +783,7 @@ export const leaveDailyApi = baseApi.injectEndpoints({
  
     // Popup (one employee, one day) -> JSON { summary }
     // POST /admin/ta/leave/daily/bulk-leave-request
+    // Keep the calendar unchanged until the user explicitly reprocesses attendance.
     bulkLeaveRequest: build.mutation<BulkLeaveRequestResponse, BulkLeaveRequestBody>({
       query: (body) => ({
         url: `${LEAVE_DAILY_BASE_PATH}/bulk-leave-request`,
@@ -790,7 +791,6 @@ export const leaveDailyApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (raw: unknown) => toBulkLeaveResponse(raw),
-      invalidatesTags: ["Leave"],
     }),
  
     // Multi-select (employees + dates) -> Excel file

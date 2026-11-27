@@ -278,4 +278,16 @@ async getAttendanceOverviewDetails(
     dto.attendanceDate,
   );
 }
+
+  @Get('attendance-day-details')
+  async getAttendanceDayDetails(
+    @Req() req: any,
+    @Query() dto: GetAttendanceOverviewDetailsDto,
+  ) {
+    await this.scope.assertCanAccess(req.user, dto.employeeId);
+    return this.reviewService.getAttendanceDayDetails(
+      dto.employeeId,
+      dto.attendanceDate,
+    );
+}
 }

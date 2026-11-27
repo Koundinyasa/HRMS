@@ -1,4 +1,3 @@
-
 import { baseApi } from "@/app/baseApi";
 
 import type {
@@ -6,6 +5,7 @@ import type {
   GetEmployeeAttendanceCountParams,
   LeaveCalendarEmployee,
   EmployeeAttendanceCountResponse,
+  AttendanceDayDetails,
 } from "../types/leavecalendar.types";
 
 type ApiRecord = Record<string, unknown>;
@@ -78,6 +78,53 @@ function normalizeMonthlyLeaveCalendar(response: unknown): LeaveCalendarEmployee
   });
 }
 
+function normalizeAttendanceDayDetails(response: unknown): AttendanceDayDetails | null {
+  if (!isApiRecord(response)) {
+    throw new Error("Unexpected attendance day details response.");
+  }
+
+  if (response.success === false) {
+    throw new Error(
+      typeof response.message === "string"
+        ? response.message
+        : "Unable to retrieve attendance day details.",
+    );
+  }
+
+  const rows = Array.isArray(response.data) ? response.data : [];
+  const firstRow = rows[0];
+  if (firstRow == null) {
+    return null;
+  }
+  if (!isApiRecord(firstRow)) {
+    throw new Error("Invalid attendance day details record.");
+  }
+
+  const text = (value: unknown): string | undefined =>
+    value == null ? undefined : String(value);
+  const rawPermissions = firstRow.Permissions;
+  const permissions = Array.isArray(rawPermissions)
+    ? rawPermissions
+        .filter((permission): permission is string => typeof permission === "string")
+        .map((permission) => permission.trim())
+        .filter(Boolean)
+    : typeof rawPermissions === "string" &&
+        rawPermissions.trim() &&
+        !/not found/i.test(rawPermissions)
+      ? [rawPermissions.trim()]
+      : [];
+
+  return {
+    FH: text(firstRow.FH),
+    SH: text(firstRow.SH),
+    LateIn: text(firstRow.LateIn),
+    EarlyOut: text(firstRow.EarlyOut),
+    TotalHours: text(firstRow.TotalHours),
+    OT: text(firstRow.OT),
+    Permissions: permissions,
+  };
+}
+
 export const leaveCalendarApi =
   baseApi.injectEndpoints({
     overrideExisting: false,
@@ -140,6 +187,18 @@ export const leaveCalendarApi =
             },
           }),
         }),
+
+      getAttendanceDayDetails: builder.query<
+        AttendanceDayDetails | null,
+        { employeeId: string; attendanceDate: string }
+      >({
+        query: ({ employeeId, attendanceDate }) => ({
+          url: "/review/attendance-day-details",
+          method: "GET",
+          params: { employeeId, attendanceDate },
+        }),
+        transformResponse: normalizeAttendanceDayDetails,
+      }),
     }),
   });
 
@@ -147,4 +206,5 @@ export const {
   useGetReviewAttendanceStatusesQuery,
   useGetReviewMonthlyLeaveCalendarQuery,
   useGetEmployeeAttendanceCountQuery,
+  useLazyGetAttendanceDayDetailsQuery,
 } = leaveCalendarApi;

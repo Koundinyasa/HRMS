@@ -220,13 +220,18 @@ interface SelectFieldProps extends BoundProps {
   placeholder?: string;
   disabled?: boolean;
   hint?: string;
+  searchable?: boolean;
 }
  
-function SelectField({ name, value, error, onChange, onBlur, options, placeholder = SELECT_PLACEHOLDER, disabled, hint }: SelectFieldProps) {
+function SelectField({ name, value, error, onChange, onBlur, options, placeholder = SELECT_PLACEHOLDER, disabled, hint, searchable = false }: SelectFieldProps) {
   const rule = RULES[name];
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const selectedLabel = options.find(o => String(o.id) === String(value))?.name ?? "";
+  const visibleOptions = searchable
+    ? options.filter(option => option.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : options;
  
   useEffect(() => {
     if (!open) return;
@@ -240,7 +245,10 @@ function SelectField({ name, value, error, onChange, onBlur, options, placeholde
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setSearchQuery("");
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -249,6 +257,23 @@ function SelectField({ name, value, error, onChange, onBlur, options, placeholde
   return (
     <FieldShell name={name} label={rule.label} required={rule.required} hint={hint} error={error}>
       <div ref={rootRef} className="relative">
+        {open && searchable ? (
+          <input
+            type="text"
+            id={name}
+            autoFocus
+            value={searchQuery}
+            placeholder={`Search ${rule.label.toLowerCase()}...`}
+            aria-label={`Search ${rule.label.toLowerCase()}`}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-invalid={!!error}
+            aria-describedby={describedBy(name, hint, error)}
+            onChange={event => setSearchQuery(event.target.value)}
+            onBlur={() => onBlur(name)}
+            className={`w-full min-h-11 rounded-md border bg-white px-3 py-2.5 text-[#1B2230] outline-none focus:border-[var(--theme-primary,#2563EB)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-primary,#2563EB)_20%,transparent)] ${error ? "border-[#B42318]" : "border-[#D3D9E2]"}`}
+          />
+        ) : (
         <button
           type="button"
           id={name}
@@ -257,7 +282,12 @@ function SelectField({ name, value, error, onChange, onBlur, options, placeholde
           aria-expanded={open}
           aria-invalid={!!error}
           aria-describedby={describedBy(name, hint, error)}
-          onClick={() => { if (!disabled) setOpen(v => !v); }}
+            onClick={() => {
+              if (!disabled) {
+                setOpen(v => !v);
+                setSearchQuery("");
+              }
+            }}
           onBlur={() => onBlur(name)}
           className={`flex w-full min-h-11 items-center justify-between rounded-md border bg-white px-3 py-2.5 text-left text-[#1B2230] outline-none focus:border-[var(--theme-primary,#2563EB)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--theme-primary,#2563EB)_20%,transparent)] disabled:cursor-not-allowed disabled:opacity-55 ${error ? "border-[#B42318]" : "border-[#D3D9E2]"}`}
         >
@@ -268,12 +298,15 @@ function SelectField({ name, value, error, onChange, onBlur, options, placeholde
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
+        )}
         {open && !disabled && (
           <ul role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[10.5rem] overflow-y-auto rounded-md border border-[#D3D9E2] bg-white py-1 shadow-lg">
-            {options.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-[#5A6376]">No options</li>
+            {visibleOptions.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-[#5A6376]">
+                {searchable && options.length > 0 ? "No matching options" : "No options"}
+              </li>
             ) : (
-              options.map(o => {
+              visibleOptions.map(o => {
                 const selected = String(o.id) === String(value);
                 return (
                   <li key={String(o.id)} role="option" aria-selected={selected}>
@@ -281,7 +314,12 @@ function SelectField({ name, value, error, onChange, onBlur, options, placeholde
                       type="button"
                       className={`flex w-full px-3 py-2 text-left text-sm hover:bg-[#F4F8FE] ${selected ? "bg-[var(--theme-light,#DBEAFE)] font-medium text-[var(--theme-primary,#2563EB)]" : "text-[#1B2230]"}`}
                       onMouseDown={e => e.preventDefault()}
-                      onClick={() => { onChange(name, String(o.id)); onBlur(name); setOpen(false); }}
+                      onClick={() => {
+                        onChange(name, String(o.id));
+                        onBlur(name);
+                        setOpen(false);
+                        setSearchQuery("");
+                      }}
                     >
                       {o.name}
                     </button>
@@ -1120,6 +1158,7 @@ export default function AddEmployee({
               {...bind("ReportingManagerID")}
               options={managers}
               disabled={!branchChosen || managers.length === 0}
+              searchable
             />
             <SelectField {...bind("Grade")} options={masterData.grades} />
             <SelectField {...bind("EmploymentTypeID")} options={masterData.employmentTypes} />

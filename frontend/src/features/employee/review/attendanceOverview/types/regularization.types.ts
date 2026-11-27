@@ -422,6 +422,7 @@ export interface PunchRecord {
   type: PunchType;
   source: string;
   approverStatus?: string;
+  remarks?: string;
 }
 
 // ============================================================
@@ -522,6 +523,14 @@ export interface EmployeePunchDashboardResponse {
 export interface RawPunchParams {
   employeeId: string;
   date: string;
+}
+
+export interface UpdateRawPunchParams {
+  employeeId: string;
+  punchType: 60 | 61;
+  punchDate: string;
+  correctedTime: string;
+  remarks?: string;
 }
 
 // ============================================================

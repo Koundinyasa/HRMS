@@ -476,7 +476,7 @@ const LeaveFormModal = ({ target, onClose, onSaved }: LeaveFormModalProps) => {
     setSavedParts(nowSaved);
 
     // Remember this employee/date for the Reprocess button.
-    // POST /reprocess is NOT called here - it only runs when the user clicks Reprocess.
+    // POST /reprocess runs when the user clicks the Reprocess button.
     if (savedAny) addToReprocessQueue(reprocessItems);
 
     setSaving(false);

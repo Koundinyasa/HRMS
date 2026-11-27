@@ -141,7 +141,7 @@ export default function LeaveHistoryTable() {
 
       <div className="overflow-x-auto rounded-lg border">
 
-        <table className="min-w-full text-sm">
+        <table className="w-max min-w-full whitespace-nowrap text-sm">
 
           {/* ==================================================
               HEADER
@@ -406,5 +406,3 @@ export default function LeaveHistoryTable() {
     </>
   );
 }
-
-

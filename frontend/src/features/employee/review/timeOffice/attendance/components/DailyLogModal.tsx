@@ -1,676 +1,4 @@
-// import { useEffect, useState } from "react";
-// import { Eye, EyeOff, X, KeyRound } from "lucide-react";
-// import { toast } from "react-toastify";
-
-// import { useChangePasswordMutation } from "@/features/auth/api/authApi";
-
-// interface ChangePasswordModalProps {
-//   open: boolean;
-//   onClose: () => void;
-// }
-
-// export default function ChangePasswordModal({
-//   open,
-//   onClose,
-// }: ChangePasswordModalProps) {
-//   const [currentPassword, setCurrentPassword] =
-//     useState("");
-
-//   const [newPassword, setNewPassword] =
-//     useState("");
-
-//   const [confirmPassword, setConfirmPassword] =
-//     useState("");
-
-//   const [showCurrentPassword, setShowCurrentPassword] =
-//     useState(false);
-
-//   const [showNewPassword, setShowNewPassword] =
-//     useState(false);
-
-//   const [showConfirmPassword, setShowConfirmPassword] =
-//     useState(false);
-
-//   const [
-//     changePassword,
-//     { isLoading },
-//   ] = useChangePasswordMutation();
-
-//   // =========================
-//   // Reset Form
-//   // =========================
-
-//   useEffect(() => {
-//     if (!open) {
-//       setCurrentPassword("");
-//       setNewPassword("");
-//       setConfirmPassword("");
-
-//       setShowCurrentPassword(false);
-//       setShowNewPassword(false);
-//       setShowConfirmPassword(false);
-//     }
-//   }, [open]);
-
-//   // =========================
-//   // Close Modal
-//   // =========================
-
-//   const handleClose = () => {
-//     if (isLoading) {
-//       return;
-//     }
-
-//     setCurrentPassword("");
-//     setNewPassword("");
-//     setConfirmPassword("");
-
-//     setShowCurrentPassword(false);
-//     setShowNewPassword(false);
-//     setShowConfirmPassword(false);
-
-//     onClose();
-//   };
-
-//   // =========================
-//   // Submit
-//   // =========================
-
-//   const handleSubmit = async (
-//     event: React.FormEvent<HTMLFormElement>
-//   ) => {
-//     event.preventDefault();
-
-//     // -------------------------
-//     // Current Password
-//     // -------------------------
-
-//     if (!currentPassword.trim()) {
-//       toast.error(
-//         "Please enter your current password."
-//       );
-//       return;
-//     }
-
-//     // -------------------------
-//     // New Password
-//     // -------------------------
-
-//     if (!newPassword.trim()) {
-//       toast.error(
-//         "Please enter your new password."
-//       );
-//       return;
-//     }
-
-//     // -------------------------
-//     // Confirm Password
-//     // -------------------------
-
-//     if (!confirmPassword.trim()) {
-//       toast.error(
-//         "Please confirm your new password."
-//       );
-//       return;
-//     }
-
-//     // -------------------------
-//     // Password Match
-//     // -------------------------
-
-//     if (newPassword !== confirmPassword) {
-//       toast.error(
-//         "New password and confirm password do not match."
-//       );
-//       return;
-//     }
-
-//     // -------------------------
-//     // Same Password
-//     // -------------------------
-
-//     if (currentPassword === newPassword) {
-//       toast.error(
-//         "New password must be different from current password."
-//       );
-//       return;
-//     }
-
-//     try {
-//       const response = await changePassword({
-//         currentPassword,
-//         newPassword,
-//         confirmPassword,
-//       }).unwrap();
-
-//       if (response?.success) {
-//         toast.success(
-//           response.message ||
-//             "Password changed successfully."
-//         );
-
-//         handleClose();
-//       } else {
-//         toast.error(
-//           response?.message ||
-//             "Failed to change password."
-//         );
-//       }
-//     } catch (error: any) {
-//       console.error(
-//         "Change password failed:",
-//         error
-//       );
-
-//       const errorMessage =
-//         error?.data?.message ||
-//         error?.error ||
-//         "Failed to change password. Please try again.";
-
-//       toast.error(errorMessage);
-//     }
-//   };
-
-//   // =========================
-//   // Modal Closed
-//   // =========================
-
-//   if (!open) {
-//     return null;
-//   }
-
-//   return (
-//     <div
-//       className="
-//         fixed
-//         inset-0
-//         z-[99999]
-//         flex
-//         items-center
-//         justify-center
-//         bg-black/50
-//         p-4
-//        font-[Urbanist]"
-//       onMouseDown={(event) => {
-//         if (
-//           event.target === event.currentTarget &&
-//           !isLoading
-//         ) {
-//           handleClose();
-//         }
-//       }}
-//     >
-//       {/* =========================
-//           Modal
-//       ========================= */}
-
-//       <div
-//         className="
-//           relative
-//           w-full
-//           max-w-md
-//           rounded-xl
-//           bg-white
-//           shadow-2xl
-//          font-[Urbanist]"
-//         onMouseDown={(event) => {
-//           event.stopPropagation();
-//         }}
-//       >
-//         {/* =========================
-//             Header
-//         ========================= */}
-
-//         <div
-//           className="
-//             flex
-//             items-center
-//             justify-between
-//             border-b
-//             border-black
-//             px-5
-//             py-4
-//            font-[Urbanist]"
-//         >
-//           <div className="flex items-center gap-3 font-[Urbanist]">
-//             <div
-//               className="
-//                 flex
-//                 h-10
-//                 w-10
-//                 items-center
-//                 justify-center
-//                 rounded-full
-//                 bg-blue-50
-//                 text-blue-600
-//                font-[Urbanist]"
-//             >
-//               <KeyRound
-//                 size={20}
-//                 strokeWidth={2}
-//               />
-//             </div>
-
-//             <div>
-//               <h2
-//                 className="
-//                   text-lg
-//                   font-semibold
-//                   text-[#1E3A5F]
-//                  font-[Urbanist]"
-//               >
-//                 Change Password
-//               </h2>
-
-//               <p
-//                 className="
-//                   text-xs
-//                   text-slate-500
-//                  font-[Urbanist]"
-//               >
-//                 Update your account password
-//               </p>
-//             </div>
-//           </div>
-
-//           <button
-//             type="button"
-//             onClick={handleClose}
-//             disabled={isLoading}
-//             className="
-//               rounded-md
-//               p-2
-//               text-slate-400
-//               transition
-//               hover:bg-slate-100
-//               hover:text-slate-700
-//               disabled:cursor-not-allowed
-//               disabled:opacity-50
-//              font-[Urbanist]"
-//             aria-label="Close"
-//           >
-//             <X size={20} />
-//           </button>
-//         </div>
-
-//         {/* =========================
-//             Form
-//         ========================= */}
-
-//         <form
-//           onSubmit={handleSubmit}
-//           className="space-y-5 p-5 font-[Urbanist]"
-//         >
-//           {/* =========================
-//               Current Password
-//           ========================= */}
-
-//           <div>
-//             <label
-//               htmlFor="currentPassword"
-//               className="
-//                 mb-1.5
-//                 block
-//                 text-sm
-//                 font-medium
-//                 text-slate-700
-//                font-[Urbanist]"
-//             >
-//               Current Password
-//               <span className="ml-1 text-red-500 font-[Urbanist]">
-//                 *
-//               </span>
-//             </label>
-
-//             <div className="relative font-[Urbanist]">
-//               <input
-//                 id="currentPassword"
-//                 name="currentPassword"
-//                 type={
-//                   showCurrentPassword
-//                     ? "text"
-//                     : "password"
-//                 }
-//                 value={currentPassword}
-//                 onChange={(event) =>
-//                   setCurrentPassword(
-//                     event.target.value
-//                   )
-//                 }
-//                 placeholder="Enter current password"
-//                 disabled={isLoading}
-//                 autoComplete="current-password"
-//                 className="
-//                   h-11
-//                   w-full
-//                   rounded-md
-//                   border
-//                   border-black
-//                   bg-white
-//                   px-3
-//                   pr-11
-//                   text-sm
-//                   text-slate-800
-//                   outline-none
-//                   transition
-//                   placeholder:text-slate-400
-//                   focus:border-black
-//                   focus:ring-2
-//                   focus:ring-blue-100
-//                   disabled:cursor-not-allowed
-//                   disabled:bg-slate-50
-//                  font-[Urbanist]"
-//               />
-
-//               <button
-//                 type="button"
-//                 onClick={() =>
-//                   setShowCurrentPassword(
-//                     !showCurrentPassword
-//                   )
-//                 }
-//                 disabled={isLoading}
-//                 className="
-//                   absolute
-//                   right-0
-//                   top-0
-//                   flex
-//                   h-11
-//                   w-11
-//                   items-center
-//                   justify-center
-//                   text-slate-400
-//                   hover:text-slate-600
-//                  font-[Urbanist]"
-//                 aria-label={
-//                   showCurrentPassword
-//                     ? "Hide current password"
-//                     : "Show current password"
-//                 }
-//               >
-//                 {showCurrentPassword ? (
-//                   <EyeOff size={18} />
-//                 ) : (
-//                   <Eye size={18} />
-//                 )}
-//               </button>
-//             </div>
-//           </div>
-
-//           {/* =========================
-//               New Password
-//           ========================= */}
-
-//           <div>
-//             <label
-//               htmlFor="newPassword"
-//               className="
-//                 mb-1.5
-//                 block
-//                 text-sm
-//                 font-medium
-//                 text-slate-700
-//                font-[Urbanist]"
-//             >
-//               New Password
-//               <span className="ml-1 text-red-500 font-[Urbanist]">
-//                 *
-//               </span>
-//             </label>
-
-//             <div className="relative font-[Urbanist]">
-//               <input
-//                 id="newPassword"
-//                 name="newPassword"
-//                 type={
-//                   showNewPassword
-//                     ? "text"
-//                     : "password"
-//                 }
-//                 value={newPassword}
-//                 onChange={(event) =>
-//                   setNewPassword(
-//                     event.target.value
-//                   )
-//                 }
-//                 placeholder="Enter new password"
-//                 disabled={isLoading}
-//                 autoComplete="new-password"
-//                 className="
-//                   h-11
-//                   w-full
-//                   rounded-md
-//                   border
-//                   border-black
-//                   bg-white
-//                   px-3
-//                   pr-11
-//                   text-sm
-//                   text-slate-800
-//                   outline-none
-//                   transition
-//                   placeholder:text-slate-400
-//                   focus:border-black
-//                   focus:ring-2
-//                   focus:ring-blue-100
-//                   disabled:cursor-not-allowed
-//                   disabled:bg-slate-50
-//                  font-[Urbanist]"
-//               />
-
-//               <button
-//                 type="button"
-//                 onClick={() =>
-//                   setShowNewPassword(
-//                     !showNewPassword
-//                   )
-//                 }
-//                 disabled={isLoading}
-//                 className="
-//                   absolute
-//                   right-0
-//                   top-0
-//                   flex
-//                   h-11
-//                   w-11
-//                   items-center
-//                   justify-center
-//                   text-slate-400
-//                   hover:text-slate-600
-//                  font-[Urbanist]"
-//                 aria-label={
-//                   showNewPassword
-//                     ? "Hide new password"
-//                     : "Show new password"
-//                 }
-//               >
-//                 {showNewPassword ? (
-//                   <EyeOff size={18} />
-//                 ) : (
-//                   <Eye size={18} />
-//                 )}
-//               </button>
-//             </div>
-//           </div>
-
-//           {/* =========================
-//               Confirm Password
-//           ========================= */}
-
-//           <div>
-//             <label
-//               htmlFor="confirmPassword"
-//               className="
-//                 mb-1.5
-//                 block
-//                 text-sm
-//                 font-medium
-//                 text-slate-700
-//                font-[Urbanist]"
-//             >
-//               Confirm Password
-//               <span className="ml-1 text-red-500 font-[Urbanist]">
-//                 *
-//               </span>
-//             </label>
-
-//             <div className="relative font-[Urbanist]">
-//               <input
-//                 id="confirmPassword"
-//                 name="confirmPassword"
-//                 type={
-//                   showConfirmPassword
-//                     ? "text"
-//                     : "password"
-//                 }
-//                 value={confirmPassword}
-//                 onChange={(event) =>
-//                   setConfirmPassword(
-//                     event.target.value
-//                   )
-//                 }
-//                 placeholder="Confirm new password"
-//                 disabled={isLoading}
-//                 autoComplete="new-password"
-//                 className="
-//                   h-11
-//                   w-full
-//                   rounded-md
-//                   border
-//                   border-black
-//                   bg-white
-//                   px-3
-//                   pr-11
-//                   text-sm
-//                   text-slate-800
-//                   outline-none
-//                   transition
-//                   placeholder:text-slate-400
-//                   focus:border-black
-//                   focus:ring-2
-//                   focus:ring-blue-100
-//                   disabled:cursor-not-allowed
-//                   disabled:bg-slate-50
-//                  font-[Urbanist]"
-//               />
-
-//               <button
-//                 type="button"
-//                 onClick={() =>
-//                   setShowConfirmPassword(
-//                     !showConfirmPassword
-//                   )
-//                 }
-//                 disabled={isLoading}
-//                 className="
-//                   absolute
-//                   right-0
-//                   top-0
-//                   flex
-//                   h-11
-//                   w-11
-//                   items-center
-//                   justify-center
-//                   text-slate-400
-//                   hover:text-slate-600
-//                  font-[Urbanist]"
-//                 aria-label={
-//                   showConfirmPassword
-//                     ? "Hide confirm password"
-//                     : "Show confirm password"
-//                 }
-//               >
-//                 {showConfirmPassword ? (
-//                   <EyeOff size={18} />
-//                 ) : (
-//                   <Eye size={18} />
-//                 )}
-//               </button>
-//             </div>
-//           </div>
-
-//           {/* =========================
-//               Password Match Message
-//           ========================= */}
-
-//           {confirmPassword.length > 0 &&
-//             newPassword !== confirmPassword && (
-//               <p className="text-xs text-red-500 font-[Urbanist]">
-//                 Passwords do not match.
-//               </p>
-//             )}
-
-//           {confirmPassword.length > 0 &&
-//             newPassword === confirmPassword && (
-//               <p className="text-xs text-green-600 font-[Urbanist]">
-//                 Passwords match.
-//               </p>
-//             )}
-
-//           {/* =========================
-//               Buttons
-//           ========================= */}
-
-//           <div
-//             className="
-//               flex
-//               flex-col-reverse
-//               gap-3
-//               pt-2
-//               sm:flex-row
-//               sm:justify-end
-//              font-[Urbanist]"
-//           >
-//             <button
-//               type="button"
-//               onClick={handleClose}
-//               disabled={isLoading}
-//               className="
-//                 rounded-md
-//                 border
-//                 border-black
-//                 px-5
-//                 py-2.5
-//                 text-sm
-//                 font-medium
-//                 text-slate-600
-//                 transition
-//                 hover:bg-slate-50
-//                 disabled:cursor-not-allowed
-//                 disabled:opacity-50
-//                font-[Urbanist]"
-//             >
-//               Cancel
-//             </button>
-
-//             <button
-//               type="submit"
-//               disabled={isLoading}
-//               className="
-//                 rounded-md
-//                 bg-blue-600
-//                 px-5
-//                 py-2.5
-//                 text-sm
-//                 font-medium
-//                 text-white
-//                 transition
-//                 hover:bg-blue-700
-//                 disabled:cursor-not-allowed
-//                 disabled:opacity-50
-//                font-[Urbanist]"
-//             >
-//               {isLoading
-//                 ? "Changing Password..."
-//                 : "Change Password"}
-//             </button>
-//           </div>
-//         </form>
-//       </div>
-//     </div>
-//   );
-// }
-
+import { useEffect, useState, Fragment } from "react";
 import {
   CalendarClock,
   Plane,
@@ -684,6 +12,7 @@ import {
   Camera,
   Pencil,
 } from "lucide-react";
+import UnavailableHint from "./UnavailableHint";
 
 // =========================================================
 // TYPES
@@ -693,8 +22,18 @@ export interface PunchLogEntry {
   type: "In" | "Out";
   time: string;
   entryType?: string;
+  remarks?: string;
   location?: string;
   hasSelfie?: boolean;
+}
+
+function getTimeInputValue(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time);
+  if (!match) {
+    return "";
+  }
+
+  return `${match[1].padStart(2, "0")}:${match[2]}:${match[3] ?? "00"}`;
 }
 
 export interface DailyLogModalProps {
@@ -721,6 +60,9 @@ export interface DailyLogModalProps {
 
   // API loading
   punchesLoading?: boolean;
+  detailsLoading?: boolean;
+  detailsError?: string | null;
+  savingPunch?: boolean;
 
   onCorrectStatus?: () => void;
   onApplyLeave?: () => void;
@@ -729,7 +71,9 @@ export interface DailyLogModalProps {
   onAddPunch?: () => void;
   onEditPunch?: (
     index: number,
-  ) => void;
+    correctedTime: string,
+    remarks: string,
+  ) => Promise<void>;
 }
 
 // =========================================================
@@ -760,6 +104,9 @@ export default function DailyLogModal({
   punches = [],
 
   punchesLoading = false,
+  detailsLoading = false,
+  detailsError = null,
+  savingPunch = false,
 
   onCorrectStatus,
   onApplyLeave,
@@ -768,6 +115,38 @@ export default function DailyLogModal({
   onAddPunch,
   onEditPunch,
 }: DailyLogModalProps) {
+  const [editingPunch, setEditingPunch] = useState<{
+    index: number;
+    correctedTime: string;
+    remarks: string;
+  } | null>(null);
+  const [punchEditError, setPunchEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditingPunch(null);
+    setPunchEditError(null);
+  }, [open, employeeId, date]);
+
+  const saveEditedPunch = async () => {
+    if (!editingPunch || !onEditPunch) {
+      return;
+    }
+
+    try {
+      await onEditPunch(
+        editingPunch.index,
+        editingPunch.correctedTime,
+        editingPunch.remarks,
+      );
+      setEditingPunch(null);
+      setPunchEditError(null);
+    } catch (error) {
+      setPunchEditError(
+        error instanceof Error ? error.message : "Failed to update punch.",
+      );
+    }
+  };
+
   if (!open) {
     return null;
   }
@@ -849,76 +228,81 @@ export default function DailyLogModal({
         ===================================================== */}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 font-[Urbanist]">
+          {detailsLoading && (
+            <p className="mb-3 text-sm text-slate-500" role="status">
+              Loading attendance details...
+            </p>
+          )}
+          {detailsError && (
+            <p className="mb-3 text-sm text-red-600" role="alert">
+              {detailsError}
+            </p>
+          )}
 
           {/* =================================================
               ACTION BUTTONS
           ================================================= */}
 
           <div className="mb-4 flex flex-wrap gap-3 font-[Urbanist]">
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onCorrectStatus}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <CalendarClock size={16} />
+                Correct Status
+              </button>
+            </UnavailableHint>
 
-            <button
-              type="button"
-              onClick={
-                onCorrectStatus
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <CalendarClock
-                size={16}
-              />
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onApplyLeave}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Plane size={16} />
+                Apply Leave
+              </button>
+            </UnavailableHint>
 
-              Correct Status
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAssignShift}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <CalendarCheck2 size={16} />
+                Assign Shift
+              </button>
+            </UnavailableHint>
 
-            <button
-              type="button"
-              onClick={
-                onApplyLeave
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Plane size={16} />
+            <UnavailableHint className="ml-auto">
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAddPermission}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Plus size={16} />
+                Permission
+              </button>
+            </UnavailableHint>
 
-              Apply Leave
-            </button>
-
-            <button
-              type="button"
-              onClick={
-                onAssignShift
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <CalendarCheck2
-                size={16}
-              />
-
-              Assign Shift
-            </button>
-
-            <button
-              type="button"
-              onClick={
-                onAddPermission
-              }
-              className="ml-auto inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Plus size={16} />
-
-              Permission
-            </button>
-
-            <button
-              type="button"
-              onClick={onAddPunch}
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
-            >
-              <Fingerprint
-                size={16}
-              />
-
-              Punch
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                onClick={onAddPunch}
+                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 font-[Urbanist]"
+              >
+                <Fingerprint size={16} />
+                Punch
+              </button>
+            </UnavailableHint>
           </div>
 
           {/* =================================================
@@ -1158,10 +542,10 @@ export default function DailyLogModal({
                         punch,
                         index,
                       ) => (
-                        <tr
-                          key={`${punch.time}-${index}`}
-                          className="border-t border-black odd:bg-white even:bg-slate-50 font-[Urbanist]"
-                        >
+                        <Fragment key={`${punch.time}-${index}`}>
+                          <tr
+                            className="border-t border-black odd:bg-white even:bg-slate-50 font-[Urbanist]"
+                          >
 
                           {/* Punch Type */}
 
@@ -1224,11 +608,14 @@ export default function DailyLogModal({
 
                             <button
                               type="button"
-                              onClick={() =>
-                                onEditPunch?.(
+                              onClick={() => {
+                                setEditingPunch({
                                   index,
-                                )
-                              }
+                                  correctedTime: getTimeInputValue(punch.time),
+                                  remarks: punch.remarks ?? "",
+                                });
+                                setPunchEditError(null);
+                              }}
                               className="text-blue-500 transition hover:text-blue-700 font-[Urbanist]"
                               aria-label="Edit punch"
                             >
@@ -1239,7 +626,86 @@ export default function DailyLogModal({
 
                           </td>
 
-                        </tr>
+                          </tr>
+                          {editingPunch?.index === index && (
+                            <tr className="border-t border-slate-200 bg-blue-50">
+                              <td colSpan={6} className="px-4 py-3">
+                                <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
+                                  <label className="text-xs font-medium text-slate-600">
+                                    Corrected Time
+                                    <input
+                                      type="time"
+                                      step="1"
+                                      required
+                                      value={editingPunch.correctedTime}
+                                      onChange={(event) =>
+                                        setEditingPunch((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                correctedTime: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                  </label>
+                                  <label className="text-xs font-medium text-slate-600">
+                                    Remarks
+                                    <input
+                                      type="text"
+                                      maxLength={500}
+                                      value={editingPunch.remarks}
+                                      onChange={(event) =>
+                                        setEditingPunch((current) =>
+                                          current
+                                            ? {
+                                                ...current,
+                                                remarks: event.target.value,
+                                              }
+                                            : current,
+                                        )
+                                      }
+                                      placeholder="Optional"
+                                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                                    />
+                                  </label>
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingPunch(null);
+                                        setPunchEditError(null);
+                                      }}
+                                      disabled={savingPunch}
+                                      className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 disabled:opacity-50"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void saveEditedPunch()}
+                                      disabled={
+                                        savingPunch ||
+                                        !editingPunch.correctedTime ||
+                                        !onEditPunch
+                                      }
+                                      className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                    >
+                                      {savingPunch ? "Saving..." : "Save"}
+                                    </button>
+                                  </div>
+                                </div>
+                                {punchEditError && (
+                                  <p className="mt-2 text-sm text-red-600" role="alert">
+                                    {punchEditError}
+                                  </p>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ),
                     )
                   )}
