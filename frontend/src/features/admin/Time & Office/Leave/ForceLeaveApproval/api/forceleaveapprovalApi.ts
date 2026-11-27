@@ -1,13 +1,14 @@
 import { baseApi } from "@/app/baseApi"; 
 import type {
   BulkLeaveActionResult,
+  CancelApprovedLeaveRequest,
   CompanyDropdownData,
   HierarchicalLeaveActionRequest,
   LeaveApprovalQuery,
   LeaveApprovalRow,
 } from "../types/forceapproval.types";
 
-function normalizeRow(record: unknown): LeaveApprovalRow {
+function normalizeRow(record: unknown, approvedLeave = false): LeaveApprovalRow {
   const fields =
     record && typeof record === "object"
       ? Object.entries(record as Record<string, unknown>)
@@ -24,9 +25,17 @@ function normalizeRow(record: unknown): LeaveApprovalRow {
     return undefined;
   };
 
-  const id = Number(getValue("approvalId", "id"));
+  const id = Number(
+    approvedLeave
+      ? getValue("leaveApplicationId")
+      : getValue("approvalId", "leaveApplicationId", "id"),
+  );
   if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error("Leave approval data is missing a valid ApprovalId.");
+    throw new Error(
+      approvedLeave
+        ? "Approved leave data is missing a valid LeaveApplicationId."
+        : "Leave approval data is missing a valid ApprovalId.",
+    );
   }
 
   const formatDate = (value: unknown) => {
@@ -49,6 +58,54 @@ function normalizeRow(record: unknown): LeaveApprovalRow {
   const asText = (value: unknown) => String(value ?? "");
   const asOptionalText = (value: unknown) =>
     value === undefined || value === null ? undefined : String(value).trim();
+  const asBoolean = (value: unknown) =>
+    value === true || value === 1 || value === "1" ||
+    (typeof value === "string" && ["true", "yes"].includes(value.trim().toLowerCase()));
+  const getMatchingValue = (predicate: (normalizedField: string) => boolean) =>
+    fields.find(([field]) =>
+      predicate(field.replace(/[^a-z0-9]/gi, "").toLowerCase()),
+    )?.[1];
+  const cancellationFields = fields.filter(([field]) =>
+    field.replace(/[^a-z0-9]/gi, "").toLowerCase().includes("cancel"),
+  );
+  const status = asOptionalText(getValue(
+    "approvalStatus", "approvalStatusName", "approvalStatusId", "status",
+    "statusName", "leaveStatus", "actionStatus", "actionStatusName", "actionStatusId",
+  ));
+  const cancellationStatus = asOptionalText(
+    getValue("cancellationStatus", "cancellationApprovalStatus", "cancelStatus", "cancelApprovalStatus") ??
+      getMatchingValue((field) => field.includes("cancel") && field.includes("status")),
+  );
+  const requestType = asOptionalText(getValue(
+    "requestType", "leaveRequestType", "transactionType", "requestFor", "approvalType",
+  ));
+  const cancellationState = cancellationStatus?.toLowerCase() ?? "";
+  const approvalState = status?.toLowerCase() ?? "";
+  const isExplicitlyCancelled = fields.some(([field, value]) => {
+    const key = field.replace(/[^a-z0-9]/gi, "").toLowerCase();
+    if (!key.includes("cancel")) return false;
+    if (/^(?:is)?cancelled?$/.test(key) || /^is.*cancel/.test(key)) {
+      return asBoolean(value);
+    }
+    if (key.includes("cancelledby") || key.includes("canceledby")) {
+      return String(value ?? "").trim().length > 0;
+    }
+    return false;
+  });
+  const isCancellation =
+    isExplicitlyCancelled ||
+    /cancelled|canceled/i.test(status ?? "") ||
+    /approved|completed|cancelled|canceled|success/i.test(cancellationState) ||
+    (/cancel/i.test(requestType ?? "") &&
+      /^(?:approved|4|completed|cancelled|canceled|success)$/i.test(approvalState)) ||
+    cancellationFields.some(([field, value]) => {
+      const key = field.replace(/[^a-z0-9]/gi, "").toLowerCase();
+      const text = String(value ?? "").toLowerCase();
+      return (
+        (key.includes("cancellationtype") || key.includes("canceltype")) &&
+        /cancel/i.test(text)
+      );
+    });
   const leaveFilterValues = fields.flatMap(([field, value]) => {
     const normalizedField = field.replace(/[^a-z0-9]/gi, "").toLowerCase();
     if (!normalizedField.includes("leave") || value === undefined || value === null) return [];
@@ -62,7 +119,7 @@ function normalizeRow(record: unknown): LeaveApprovalRow {
 
   return {
     id,
-    approverName: asText(getValue("approverName", "approver", "managerName")),
+    approverName: asText(getValue("approverName", "approvedBy", "approver", "managerName")),
     employeeId: asText(getValue("employeeId", "employeeCode", "empId")),
     employeeName: asText(getValue("employeeName", "name")),
     leaveName: asText(getValue("leaveType", "leaveTypeName", "leaveName")),
@@ -72,6 +129,16 @@ function normalizeRow(record: unknown): LeaveApprovalRow {
     noofdays,
     noofdaysDisplay,
     reason: asText(getValue("remarks", "reason", "leaveReason", "comments")),
+    status,
+    cancellationStatus,
+    approvedDate: formatDate(
+      getValue(
+        "approvedDate", "leaveApprovedDate", "approvalDate", "cancellationApprovedDate",
+        "cancellationApprovedOn", "actionDate",
+      ) ??
+        getMatchingValue((field) => field.includes("approv") && /date|on$/.test(field)),
+    ),
+    isCancellation,
     branchId: asOptionalText(getValue("branchId", "branchID")),
     branchName: asOptionalText(getValue("branchName", "branch")),
     salaryStructureId: asOptionalText(getValue("salaryStructureId", "salaryStructureID")),
@@ -88,7 +155,7 @@ function normalizeRow(record: unknown): LeaveApprovalRow {
   };
 }
 
-function extractRows(response: unknown): LeaveApprovalRow[] {
+function extractRows(response: unknown, approvedLeave = false): LeaveApprovalRow[] {
   if (
     response &&
     typeof response === "object" &&
@@ -108,7 +175,7 @@ function extractRows(response: unknown): LeaveApprovalRow[] {
         Array.isArray((response as { data?: unknown }).data)
       ? (response as { data: unknown[] }).data
       : [];
-  return rows.map(normalizeRow);
+  return rows.map((row) => normalizeRow(row, approvedLeave));
 }
 
 
@@ -148,7 +215,29 @@ export const leaveApprovalApi = baseApi.injectEndpoints({
           attendanceStatusId: params.attendanceStatusId,
         },
       }),
-      transformResponse: extractRows,
+      // RTK passes (response, meta, arg); do not let meta become approvedLeave.
+      transformResponse: (response: unknown) => extractRows(response),
+      providesTags: ["ForceLeaveApproval"],
+    }),
+    getApprovedLeaveApplications: builder.query<LeaveApprovalRow[], LeaveApprovalQuery>({
+      query: (params) => ({
+        url: "/admin/ta/leave/forceleaveapproval/approved-applications",
+        method: "GET",
+        params: {
+          approverId: params.approverId,
+          fromDate: params.fromDate,
+          toDate: params.toDate,
+          isCurrentMonth: params.monthType === "current",
+          branchId: params.branchId,
+          employmentStatusId: params.employmentStatusId,
+          designationId: params.designationId,
+          leaveTypeId: params.leaveTypeId,
+          structureId: params.structureId,
+          attendanceStatusId: params.attendanceStatusId,
+        },
+      }),
+      transformResponse: (response: unknown) =>
+        extractRows(response, true).map((row) => ({ ...row, isCancellation: true })),
       providesTags: ["ForceLeaveApproval"],
     }),
 
@@ -169,12 +258,23 @@ export const leaveApprovalApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["ForceLeaveApproval"],
     }),
+
+    cancelApprovedLeaves: builder.mutation<unknown, CancelApprovedLeaveRequest>({
+      query: (body) => ({
+        url: "/admin/ta/leave/forceleaveapproval/cancel-approved",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["ForceLeaveApproval"],
+    }),
   }),
 });
 
 export const {
   useGetForceLeaveApprovalDropdownsQuery,
   useGetForceLeaveApprovalsQuery,
+  useGetApprovedLeaveApplicationsQuery,
   useApproveLeavesMutation,
   useRejectLeavesMutation,
+  useCancelApprovedLeavesMutation,
 } = leaveApprovalApi;

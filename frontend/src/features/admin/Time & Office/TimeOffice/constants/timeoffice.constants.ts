@@ -219,12 +219,14 @@ const IDENTITY_COLUMNS: MetricColumn[] = [
 export const METRIC_COLUMNS: Record<PunchMetric, MetricColumn[]> = {
   "yet-to-login": [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
   "logged-in": [
-    ...IDENTITY_COLUMNS,
+    { label: "Employee ID", key: "employeeId" },
+    { label: "Employee Name", key: "employeeName" },
+    { label: "Shift Assigned", key: "shiftAssigned" },
     { label: "Shift Start Time", key: "shiftStartTime" },
-    { label: "Check IN Time", key: "checkInTime" },
+    { label: "In Time", key: "checkInTime" },
   ],
-  present: [...IDENTITY_COLUMNS, { label: "Check IN Time", key: "checkInTime" }],
-  absent: IDENTITY_COLUMNS,
+  present: [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
+  absent: [...IDENTITY_COLUMNS, { label: "Shift Start Time", key: "shiftStartTime" }],
   "late-in": [
     ...IDENTITY_COLUMNS,
     { label: "Shift Start Time", key: "shiftStartTime" },
@@ -245,7 +247,10 @@ export const METRIC_COLUMNS: Record<PunchMetric, MetricColumn[]> = {
   ],
   "on-leave": [...IDENTITY_COLUMNS, { label: "Leave Status", key: "leaveStatus" }],
   "week-off": IDENTITY_COLUMNS,
-  holiday: IDENTITY_COLUMNS,
+  holiday: [
+    ...IDENTITY_COLUMNS,
+    { label: "Holiday Name", key: "holidayName" },
+  ],
 };
 
 export const IRREGULARITY_CLASSIFICATIONS: { label: string; value: IrregularityClassification }[] = [
@@ -279,7 +284,6 @@ export const CLASSIFICATION_FIELD: Record<Exclude<IrregularityClassification, "a
  * Reconcile Leave — the bar takes its fields as a prop.
  */
 export const PUNCH_FILTER_FIELDS: { label: string; value: keyof PunchRecord; filterKey: string }[] = [
-  { label: "Query", value: "designation", filterKey: "query" },
   { label: "T&A Policy", value: "taPolicy", filterKey: "taPolicy" },
   { label: "Pattern", value: "pattern", filterKey: "pattern" },
   { label: "TA Supervisor", value: "taSupervisor", filterKey: "taSupervisor" },
@@ -305,7 +309,7 @@ export const PUNCH_MODE_COLORS: Record<string, string> = {
   ESS: "#34D399",
 };
 
-export const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
+export const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
 /** Order, label, unit and whether the tile drills into a list — per the reference layout. */
 export const PROCESS_TILES: {
@@ -317,13 +321,12 @@ export const PROCESS_TILES: {
   showArrow?: boolean;
   actionable?: boolean;
 }[] = [
-  { key: "timeAttendance", label: "Time & Attendance", unit: "Employee(s)", color: "#2563EB", hasDrilldown: false },
-  // ponytail: no /nontimeattendance endpoint yet, flip to true once the backend adds one.
-  { key: "nonTimeAttendance", label: "Non Time & Attendance", unit: "Employee(s)", color: "#7C3AED", hasDrilldown: false, showArrow: true, actionable: true },
+  { key: "timeAttendance", label: "Time & Attendance", unit: "Employee(s)", color: "#2563EB", hasDrilldown: true },
+  { key: "nonTimeAttendance", label: "Non Time & Attendance", unit: "Employee(s)", color: "#7C3AED", hasDrilldown: true, showArrow: true },
   { key: "missedPunch", label: "Missed Punch", unit: "Record(s)", color: "#EF4444", hasDrilldown: true },
   { key: "shiftUnassigned", label: "Shift Unassigned", unit: "Employee(s)", color: "#9333EA", hasDrilldown: true },
-  { key: "processed", label: "Processed", unit: "Employee(s)", color: "#10B981", hasDrilldown: true, showArrow: false },
-  { key: "yetToProcess", label: "Yet To Process", unit: "Employee(s)", color: "#F59E0B", hasDrilldown: true, showArrow: false },
+  { key: "processed", label: "Processed", unit: "Employee(s)", color: "#10B981", hasDrilldown: true },
+  { key: "yetToProcess", label: "Yet To Process", unit: "Employee(s)", color: "#EC4899", hasDrilldown: true },
   // { key: "reProcessEffectiveDate", label: "Re-Process Effective Date", unit: "Record(s)", color: "#F97316", hasDrilldown: true },
   { key: "allReProcess", label: "All Re-Process", unit: "Record(s)", color: "#EC4899", hasDrilldown: true },
 ];

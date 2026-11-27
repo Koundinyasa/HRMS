@@ -346,7 +346,7 @@ export function TenureDistributionChart({
       <div className="flex flex-1 items-stretch">
         <div className="flex w-8 shrink-0 items-center justify-center">
           <span
-            className="whitespace-nowrap text-[16px] text-slate-900"
+            className="whitespace-nowrap text-[17px] font-semibold text-slate-900"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
           >
             Number of Employees
@@ -389,4 +389,3 @@ export function TenureDistributionChart({
     </div>
   );
 }
- 

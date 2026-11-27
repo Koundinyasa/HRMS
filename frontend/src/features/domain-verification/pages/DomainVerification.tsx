@@ -1,5 +1,9 @@
 import { Check, IndianRupee, UserRound } from "lucide-react";
+import { Navigate } from "react-router-dom";
 import DomainForm from "../components/DomainForm";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { useGetSessionQuery } from "@/features/auth/api/authApi";
+import { getHomePath } from "@/shared/constants/roles";
 
 function DashboardIllustration() {
     return (
@@ -168,6 +172,22 @@ function DashboardIllustration() {
 }
 
 function DomainVerification() {
+    // Someone still signed in (e.g. after pressing Back) goes straight to
+    // their home page instead of seeing the domain form again.
+    const domain = useAppSelector((state) => state.domain.domain);
+    const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+    const sessionChecked = useAppSelector((state) => state.auth.sessionChecked);
+    const mustChangePassword = useAppSelector((state) => state.auth.mustChangePassword);
+    const roleId = useAppSelector((state) => state.auth.roleId);
+    useGetSessionQuery(undefined, { skip: sessionChecked || !domain });
+
+    if (domain && sessionChecked && isAuthenticated) {
+        const target = mustChangePassword
+            ? `/${domain}/first-login-reset-password`
+            : getHomePath(domain, roleId);
+        if (target) return <Navigate to={target} replace />;
+    }
+
     return (
         <div className="grid min-h-screen w-full max-w-none overflow-x-hidden bg-white font-sans text-[#172554] lg:grid-cols-2">
             <section className="flex min-h-[100svh] flex-col px-7 py-8 text-left sm:px-12 lg:pb-2 lg:pt-10 lg:pl-[clamp(12rem,16.7vw,17rem)] lg:pr-8">

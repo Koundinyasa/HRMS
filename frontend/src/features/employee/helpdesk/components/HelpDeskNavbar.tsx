@@ -142,6 +142,8 @@ export default function HelpDeskNavbar({
           h-full
           w-full
           items-center
+          snap-x
+          touch-pan-x
           overflow-x-auto
           overflow-y-hidden
           px-[8px]
@@ -151,6 +153,7 @@ export default function HelpDeskNavbar({
         <div
           className="
             flex
+            w-max
             min-w-full
             items-center
             justify-between

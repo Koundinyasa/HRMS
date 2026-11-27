@@ -502,6 +502,47 @@ export function normalizeAttendanceRows(
           dayNumber,
         );
 
+      const processedOvertime =
+        getMetricValue(
+          [
+            "Processed OT",
+            "ProcessedOT",
+            "Processed Over Time",
+            "ProcessedOverTime",
+          ],
+          dayNumber,
+        );
+
+      const earlyIn =
+        getMetricValue(
+          ["Early In", "EarlyIn"],
+          dayNumber,
+        );
+
+      const lateIn =
+        getMetricValue(
+          ["Late In", "LateIn"],
+          dayNumber,
+        );
+
+      const earlyOut =
+        getMetricValue(
+          ["Early Out", "EarlyOut"],
+          dayNumber,
+        );
+
+      const overStay =
+        getMetricValue(
+          ["Over Stay", "OverStay", "Overstay"],
+          dayNumber,
+        );
+
+      const shortFall =
+        getMetricValue(
+          ["Short Fall", "ShortFall", "Shortfall"],
+          dayNumber,
+        );
+
       const grossWorkHours =
         getMetricValue(
           [
@@ -584,6 +625,30 @@ export function normalizeAttendanceRows(
 
         overTime:
           overtime ||
+          undefined,
+
+        processedOvertime:
+          processedOvertime ||
+          undefined,
+
+        earlyIn:
+          earlyIn ||
+          undefined,
+
+        lateIn:
+          lateIn ||
+          undefined,
+
+        earlyOut:
+          earlyOut ||
+          undefined,
+
+        overStay:
+          overStay ||
+          undefined,
+
+        shortFall:
+          shortFall ||
           undefined,
 
         grossWorkHours:
@@ -867,6 +932,33 @@ export function normalizeAttendanceRows(
           ],
         );
 
+      const processedOvertime =
+        readString(
+          item,
+          [
+            "processedOvertime",
+            "ProcessedOvertime",
+            "processedOT",
+            "ProcessedOT",
+            "Processed OT",
+          ],
+        );
+
+      const earlyIn =
+        readString(item, ["earlyIn", "EarlyIn", "Early In"]);
+
+      const lateIn =
+        readString(item, ["lateIn", "LateIn", "Late In"]);
+
+      const earlyOut =
+        readString(item, ["earlyOut", "EarlyOut", "Early Out"]);
+
+      const overStay =
+        readString(item, ["overStay", "OverStay", "Over Stay"]);
+
+      const shortFall =
+        readString(item, ["shortFall", "ShortFall", "Short Fall"]);
+
       // ------------------------------------------------------
       // GROSS WORK HOURS
       // ------------------------------------------------------
@@ -1006,6 +1098,30 @@ export function normalizeAttendanceRows(
         overTime:
           overtime ||
           existing.overTime,
+
+        processedOvertime:
+          processedOvertime ||
+          existing.processedOvertime,
+
+        earlyIn:
+          earlyIn ||
+          existing.earlyIn,
+
+        lateIn:
+          lateIn ||
+          existing.lateIn,
+
+        earlyOut:
+          earlyOut ||
+          existing.earlyOut,
+
+        overStay:
+          overStay ||
+          existing.overStay,
+
+        shortFall:
+          shortFall ||
+          existing.shortFall,
 
         grossWorkHours:
           grossWorkHours ||

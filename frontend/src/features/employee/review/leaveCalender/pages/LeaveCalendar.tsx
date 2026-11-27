@@ -15,14 +15,14 @@ const LeaveCalendar = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState<number>(
     LEAVE_CALENDAR_CONSTANTS.DEFAULT_ROWS_PER_PAGE,
   );
 
-  const companyId = 1; 
-  const selectedYear = new Date().getFullYear();
+  const companyId = 1;
 
   // API expects month from 1 to 12
   const apiMonth = selectedMonth + 1;
@@ -88,6 +88,8 @@ const LeaveCalendar = () => {
           <LeaveCalendarHeader
             selectedMonth={selectedMonth}
             setSelectedMonth={setSelectedMonth}
+            selectedYear={selectedYear}
+            setSelectedYear={setSelectedYear}
           />
         </div>
         {/* Search */}

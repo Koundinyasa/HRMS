@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { ResignationRequest } from "../types/resignationRequest.types";
 
 interface ResignationRequestModalProps {
-  request: ResignationRequest;
+  request?: ResignationRequest;
+  requestCount: number;
   action: "approve" | "reject";
   onClose: () => void;
   onConfirm: (remarks?: string) => void;
@@ -12,6 +13,7 @@ interface ResignationRequestModalProps {
 
 const ResignationRequestModal = ({
   request,
+  requestCount,
   action,
   onClose,
   onConfirm,
@@ -26,17 +28,27 @@ const ResignationRequestModal = ({
       <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-[#0b315d]">
-            {isApprove ? "Approve Resignation" : "Reject Resignation"}
+            {isApprove ? "Approve Resignation" : "Reject Resignation"}{" "}
+            {requestCount === 1 ? "Request" : "Requests"}
           </h2>
         </div>
 
         <div className="space-y-4 p-6">
-          <div>
-            <p className="text-sm text-slate-500">Employee</p>
-            <p className="font-medium text-slate-700">
-              {request.employeeName}
-            </p>
-          </div>
+          {request ? (
+            <div>
+              <p className="text-sm text-slate-500">Employee</p>
+              <p className="font-medium text-slate-700">
+                {request.employeeName}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="font-medium text-slate-700">
+                {requestCount} resignation{" "}
+                {requestCount === 1 ? "request" : "requests"} selected
+              </p>
+            </div>
+          )}
 
           {!isApprove && (
             <div>
@@ -64,7 +76,9 @@ const ResignationRequestModal = ({
             <span className="font-medium">
               {isApprove ? "approve" : "reject"}
             </span>{" "}
-            this resignation request?
+            {requestCount === 1
+              ? "this resignation request?"
+              : `these ${requestCount} resignation requests?`}
           </p>
         </div>
 
@@ -92,7 +106,9 @@ const ResignationRequestModal = ({
               ? "Processing..."
               : isApprove
                 ? "Approve"
-                : "Reject"}
+                : requestCount === 1
+                  ? "Reject"
+                  : `Reject ${requestCount} Requests`}
           </button>
         </div>
       </div>

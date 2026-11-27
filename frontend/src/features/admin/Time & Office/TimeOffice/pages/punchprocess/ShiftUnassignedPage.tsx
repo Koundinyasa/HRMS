@@ -4,7 +4,8 @@ import { Bookmark, ClockFading, FileSpreadsheet, Filter, MoreVertical, Plus, Sea
 import DateField from "../../components/DateField";
 import DropdownSelect from "../../../../components/DropdownSelect";
 import ImportPanel from "../../components/ImportPanel";
-import * as XLSX from "xlsx";
+import { loadXlsxStyle, type XlsxStyleModule } from "@/shared/utils/loadXlsx";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 
 const SHIFT_UNASSIGNED_TABS = [
   { label: "Shift Pattern", path: "shift-pattern" },
@@ -14,7 +15,49 @@ const SHIFT_UNASSIGNED_TABS = [
   { label: "Import", path: "import" },
 ] as const;
 
+function makeShiftTemplateSheet(
+  XLSX: XlsxStyleModule,
+  headers: (string | number)[],
+) {
+  const blankRows = 100;
+  const sheet = XLSX.utils.aoa_to_sheet([
+    headers,
+    ...Array.from({ length: blankRows }, () => Array(headers.length).fill("")),
+  ]);
+  const range = {
+    s: { r: 0, c: 0 },
+    e: { r: blankRows, c: Math.max(0, headers.length - 1) },
+  };
+  const border = {
+    top: { style: "medium", color: { rgb: "7F98AC" } },
+    bottom: { style: "medium", color: { rgb: "7F98AC" } },
+    left: { style: "medium", color: { rgb: "7F98AC" } },
+    right: { style: "medium", color: { rgb: "7F98AC" } },
+  };
+
+  for (let row = range.s.r; row <= range.e.r; row += 1) {
+    for (let column = range.s.c; column <= range.e.c; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: row, c: column });
+      const cell = sheet[address] ?? (sheet[address] = { t: "s", v: "" });
+      cell.s = {
+        border,
+        font: { bold: true, ...(row === 0 ? { color: { rgb: "FFFFFF" } } : {}) },
+        ...(row === 0 ? { fill: { patternType: "solid", fgColor: { rgb: "4472C4" } } } : {}),
+        ...(row === 0 ? { alignment: { horizontal: "center", vertical: "center" } } : {}),
+      };
+    }
+  }
+
+  sheet["!ref"] = XLSX.utils.encode_range(range);
+  sheet["!cols"] = headers.map((header) => ({
+    wch: Math.min(Math.max(String(header).length + 3, 14), 26),
+  }));
+  sheet["!autofilter"] = { ref: XLSX.utils.encode_range(range) };
+  return sheet;
+}
+
 export default function ShiftUnassignedPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain, tab = "shift-pattern" } = useParams();
   const basePath = `/${domain}/admin/time-office/timeoffice/shift-unassigned`;
   const activeTab: { label: string; path: string } = SHIFT_UNASSIGNED_TABS.find((item) => item.path === tab) ?? SHIFT_UNASSIGNED_TABS[0];
@@ -27,7 +70,7 @@ export default function ShiftUnassignedPage() {
   const [applyWeeklyOff, setApplyWeeklyOff] = useState(false);
   const [weeklyOffAction, setWeeklyOffAction] = useState<"assign" | "delete">("assign");
   const [search, setSearch] = useState("");
-  const filterLabels = ["Query", "T&A Policy", "Pattern", "TA Supervisor", "Attendance", "Leave"];
+  const filterLabels = ["T&A Policy", "Pattern", "TA Supervisor", "Attendance", "Leave"];
   const monthYearOptions = Array.from({ length: 12 }, (_, index) => {
     const date = new Date(2026, index, 1);
     const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -36,9 +79,10 @@ export default function ShiftUnassignedPage() {
       label: `${date.toLocaleString("en", { month: "short" })}/${date.getFullYear()}`,
     };
   });
-  const downloadExcelTemplate = () => {
-    const sheet = XLSX.utils.aoa_to_sheet([
-      ["Employee Id", "Employee Name", "Current Shift Pattern", "New Shift Pattern", "Effective From DOJ", "Effective Date"],
+  const downloadExcelTemplate = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
+      "Employee Id", "Employee Name", "Current Shift Pattern", "New Shift Pattern", "Effective From DOJ", "Effective Date",
     ]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Shift Pattern");
@@ -54,17 +98,19 @@ export default function ShiftUnassignedPage() {
       weekday: date.toLocaleString("en", { weekday: "short" }),
     };
   });
-  const downloadRoster = () => {
-    const sheet = XLSX.utils.aoa_to_sheet([
-      ["Employee Id", "Employee Name", ...rosterDays.map(({ day }) => day)],
+  const downloadRoster = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
+      "Employee Id", "Employee Name", ...rosterDays.map(({ day }) => day),
     ]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Shift Roster");
     XLSX.writeFile(workbook, `Shift_Roster_${monthYear}.xlsx`);
   };
-  const downloadWeeklyOffTemplate = () => {
-    const sheet = XLSX.utils.aoa_to_sheet([
-      ["Employee Id", "Employee Name", "Weekly Off Day", "Month/Year"],
+  const downloadWeeklyOffTemplate = async () => {
+    const XLSX = await loadXlsxStyle();
+    const sheet = makeShiftTemplateSheet(XLSX, [
+      "Employee Id", "Employee Name", "Weekly Off Day", "Month/Year",
     ]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Weekly Off");
@@ -74,6 +120,7 @@ export default function ShiftUnassignedPage() {
   return (
     <div className="flex flex-col gap-4">
       <nav
+        ref={tabScrollRef}
         aria-label="Shift unassigned navigation"
         className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin] sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden [touch-action:pan-x]"
       >

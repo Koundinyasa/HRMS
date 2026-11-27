@@ -48,16 +48,16 @@ export const COLUMNS: Column[] = [
   { key: "Status", label: "Status", plain: true },
 ];
 
-export const ACTION_COLUMN_WIDTH = "96px";
+export const ACTION_COLUMN_WIDTH = "80px";
 
 export const GRID_COLUMNS = [
-  "minmax(240px,2.3fr)",
-  "minmax(140px,1.1fr)",
-  "minmax(210px,1.8fr)",
-  "minmax(190px,1.6fr)",
-  "minmax(170px,1.4fr)",
-  "110px",
+  "minmax(0,2.2fr)",
+  "minmax(0,1.7fr)",
+  "minmax(0,1.8fr)",
+  "minmax(0,1.5fr)",
+  "minmax(0,1.5fr)",
+  "minmax(0,1.1fr)",
   ACTION_COLUMN_WIDTH,
 ].join(" ");
 
-export const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
+export const ROWS_PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];

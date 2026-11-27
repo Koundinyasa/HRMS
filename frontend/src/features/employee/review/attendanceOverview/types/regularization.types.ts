@@ -341,10 +341,16 @@ export interface AttendanceDay {
 
   overtime?: string;
   overTime?: string;
+  processedOvertime?: string;
 
   grossWorkHours?: string;
   workHours?: string;
   breakHours?: string;
+  earlyIn?: string;
+  lateIn?: string;
+  earlyOut?: string;
+  overStay?: string;
+  shortFall?: string;
 
   isWeekOff?: boolean;
   isHoliday?: boolean;
@@ -428,6 +434,7 @@ export interface UseAttendanceProps {
   employeeId: string;
   month: number;
   year: number;
+  attendanceDate?: string;
 
   // Optional – only sent to the backend when > 0.
   // Sending 0 was causing 400 "Invalid Attendance".

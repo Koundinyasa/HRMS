@@ -18,6 +18,9 @@ import type {
   ProcessStatTilesProps,
   ProcessTile,
 } from "../types/timeoffice.types";
+import UnavailableHoverCard from "./UnavailableHoverCard";
+
+const UNAVAILABLE_TILES = new Set<ProcessTile>(["yetToProcess", "allReProcess"]);
 
 const TILE_ICONS: Record<ProcessTile, LucideIcon> = {
   timeAttendance: Users,
@@ -72,22 +75,23 @@ export default function ProcessStatTiles({
       {PROCESS_TILES.map((tile) => {
         const Icon = TILE_ICONS[tile.key];
         const canOpen = tile.hasDrilldown || tile.actionable;
+        const isUnavailable = UNAVAILABLE_TILES.has(tile.key);
 
         return (
-          <div
-            key={tile.key}
-            className={[
-              "group flex min-h-[88px] min-w-0 items-center gap-3",
-              "rounded-md border border-slate-200 bg-white px-3 py-2",
-              "text-left shadow-sm",
-            ].join(" ")}
-          >
+          <UnavailableHoverCard key={tile.key} active={isUnavailable}>
+            <div
+              className={[
+                "group flex min-h-[88px] min-w-0 items-center gap-3",
+                `rounded-md border px-3 py-2 text-left shadow-sm ${isUnavailable ? "border-slate-200 bg-slate-50" : "border-slate-200 bg-white"}`,
+              ].join(" ")}
+            >
             {/* Icon */}
             <span
-              className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl shadow-sm"
+              className={`flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl shadow-sm ${isUnavailable ? "bg-slate-100 text-slate-400" : ""}`}
               style={{
-                backgroundColor: `${tile.color}12`,
-                color: tile.color,
+                ...(isUnavailable && tile.key !== "yetToProcess"
+                  ? {}
+                  : { backgroundColor: `${tile.color}12`, color: tile.color }),
               }}
             >
               {tile.key === "nonTimeAttendance" ? (
@@ -143,41 +147,43 @@ export default function ProcessStatTiles({
 
             {/* Tile label and count */}
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="whitespace-nowrap text-[13px] font-semibold leading-5 tracking-tight text-slate-800">
+              <span className={`whitespace-nowrap text-[13px] font-semibold leading-5 tracking-tight ${isUnavailable ? "text-slate-400" : "text-slate-800"}`}>
                 {tile.label}
               </span>
 
               <span className="flex min-w-0 flex-nowrap items-baseline gap-x-2">
                 <span
-                  className="inline-block shrink-0 text-right text-[30px] font-bold leading-8 tabular-nums text-slate-900"
+                  className={`inline-block shrink-0 text-right text-[30px] font-bold leading-8 tabular-nums ${isUnavailable ? "text-slate-400" : "text-slate-900"}`}
                   style={{ width: `${Math.max(2, String(Math.trunc(summary[tile.key] ?? 0)).length)}ch` }}
                 >
                   {displayedCounts[tile.key] ?? 0}
                 </span>
 
-                <span className="whitespace-nowrap text-sm font-medium text-slate-400">
+                <span className="whitespace-nowrap text-sm font-medium text-slate-900">
                   {tile.unit}
                 </span>
               </span>
             </span>
 
             {/* Existing drill-down indicator */}
-            {canOpen && tile.key !== "processed" && tile.key !== "yetToProcess" && (
+            {canOpen && tile.showArrow !== false && (
               <button
                 type="button"
                 aria-label={`Open ${tile.label}`}
                 onClick={() => onOpenTile?.(tile.key)}
-                className="shrink-0 rounded p-1 text-sky-500 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                disabled={isUnavailable}
+                className={`shrink-0 rounded p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 ${isUnavailable ? "cursor-not-allowed text-slate-300 focus-visible:ring-slate-300" : "text-sky-500 hover:bg-sky-50 focus-visible:ring-sky-400"}`}
               >
                 <Send
                   size={23}
                   strokeWidth={1.5}
                   fill="currentColor"
-                  className="transition-transform hover:translate-x-0.5 hover:-translate-y-0.5"
+                  className={isUnavailable ? "" : "transition-transform hover:translate-x-0.5 hover:-translate-y-0.5"}
                 />
               </button>
             )}
-          </div>
+            </div>
+          </UnavailableHoverCard>
         );
       })}
     </div>

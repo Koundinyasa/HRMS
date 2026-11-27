@@ -236,7 +236,7 @@ export default function TicketCard({
                 ACTION BUTTONS
             ======================================= */}
 
-            <div className="mt-4 flex justify-end gap-3">
+            <div className="mt-4 flex flex-wrap justify-end gap-2 sm:gap-3">
 
               {/* View Details */}
 
@@ -312,7 +312,7 @@ export default function TicketCard({
                     Activity
 
                     <ChevronDown
-                      className="ml-1.5x h-4 w-4"
+                      className="ml-1.5 h-4 w-4"
                     />
                   </>
                 )}

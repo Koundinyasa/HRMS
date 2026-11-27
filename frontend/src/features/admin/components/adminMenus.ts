@@ -49,6 +49,15 @@ function below(route: string, parentRoute: string): string | null {
   return isBelow ? child.slice(parent.length + 1) : null;
 }
 
+function canonicalSectionPath(path: string): string {
+  switch (trimRoute(path).toLowerCase()) {
+    case "timeoffice/punch-process/leave":
+      return "leave/daily/apply-leave";
+    default:
+      return path;
+  }
+}
+
 export function buildAdminSections(menus: readonly MenuInfo[]): AdminSection[] {
   const childrenOf = (id: number) =>
     menus.filter((menu) => menu.parentId === id).sort(byOrder);
@@ -62,20 +71,29 @@ export function buildAdminSections(menus: readonly MenuInfo[]): AdminSection[] {
     const items: SubNavItem[] = [];
 
     for (const child of childrenOf(menu.menuId)) {
-      const itemPath = below(child.routeUrl ?? "", menu.routeUrl);
-      if (!itemPath) continue;
+      const sectionItemPath = below(child.routeUrl ?? "", menu.routeUrl);
+      if (!sectionItemPath) continue;
+      const itemPath = canonicalSectionPath(sectionItemPath);
 
       const children: SubNavItem[] = [];
       for (const grandChild of childrenOf(child.menuId)) {
         const childPath = below(grandChild.routeUrl ?? "", child.routeUrl);
         if (childPath) {
-          children.push({ label: grandChild.menuName, path: childPath });
+          children.push({
+            label: grandChild.menuName,
+            path: canonicalSectionPath(childPath),
+          });
           continue;
         }
         // The database may place a child menu elsewhere in the section.
         const sectionPath = below(grandChild.routeUrl ?? "", menu.routeUrl);
         if (sectionPath) {
-          children.push({ label: grandChild.menuName, path: sectionPath, href: sectionPath });
+          const canonicalPath = canonicalSectionPath(sectionPath);
+          children.push({
+            label: grandChild.menuName,
+            path: canonicalPath,
+            href: canonicalPath,
+          });
         }
       }
 

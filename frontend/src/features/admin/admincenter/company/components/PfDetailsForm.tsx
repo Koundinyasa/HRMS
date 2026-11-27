@@ -9,7 +9,7 @@ import type { PfConfiguration } from "../types/company.types";
 import { useToast, Toast } from "./common/Toast";
 import { EffectiveFromBar } from "./common/EffectiveFromBar";
 import { FormSelect } from "./common/FormSelect";
-
+ 
 const EMPTY_PF: PfConfiguration = {
   effectiveFrom: "",
   epfPercentage: 0,
@@ -24,7 +24,7 @@ const EMPTY_PF: PfConfiguration = {
   restrictEmployerShare: false,
   restrictEmployerEmployeeWise: false,
 };
-
+ 
 const NUMBER_FIELDS = [
   { field: "epfPercentage", label: "EPF (A) (%)" },
   { field: "cutoff", label: "Cutoff (Amount)" },
@@ -37,7 +37,7 @@ const NUMBER_FIELDS = [
   field: keyof PfConfiguration;
   label: string;
 }>;
-
+ 
 const BOOLEAN_FIELDS = [
   { field: "pfOnPayDays", label: "PF on Pay Days" },
   { field: "restrictEmployerShare", label: "Restrict Employer Share" },
@@ -49,10 +49,10 @@ const BOOLEAN_FIELDS = [
   field: keyof PfConfiguration;
   label: string;
 }>;
-
+ 
 type NumberField = (typeof NUMBER_FIELDS)[number]["field"];
 type BooleanField = (typeof BOOLEAN_FIELDS)[number]["field"];
-
+ 
 export default function PfDetailsForm() {
   const {
     pf,
@@ -72,21 +72,21 @@ export default function PfDetailsForm() {
     (option) => option.name === pfData.roundOff,
   );
   const { toast, showToast } = useToast();
-
+ 
   function updatePfData(
     update: (configuration: PfConfiguration) => PfConfiguration,
   ) {
     setPfDraft((previous) => update(previous ?? pf ?? EMPTY_PF));
   }
-
+ 
   function handleNumberChange(field: NumberField, value: string) {
     updatePfData((prev) => ({ ...prev, [field]: Number(value) }));
   }
-
+ 
   function handleBooleanChange(field: BooleanField, checked: boolean) {
     updatePfData((prev) => ({ ...prev, [field]: checked }));
   }
-
+ 
   async function handleSave() {
     if (!pfData.effectiveFrom.trim()) {
       showToast("Effective From is required.", "error");
@@ -100,7 +100,7 @@ export default function PfDetailsForm() {
       showToast("Select a valid salary round-off option before saving.", "error");
       return;
     }
-
+ 
     try {
       await updatePf({
         configuration: pfData,
@@ -113,7 +113,7 @@ export default function PfDetailsForm() {
       showToast("Failed to save PF details. Please try again.", "error");
     }
   }
-
+ 
   if (isLoading) {
     return (
       <div className="p-4 text-sm text-[#626262] sm:p-6">
@@ -121,7 +121,7 @@ export default function PfDetailsForm() {
       </div>
     );
   }
-
+ 
   if (isError) {
     return (
       <div className="p-4 text-sm text-[#B42318] sm:p-6" role="alert">
@@ -129,7 +129,7 @@ export default function PfDetailsForm() {
       </div>
     );
   }
-
+ 
   return (
     <div className="w-full min-w-0 font-['Urbanist'] text-[#131313]">
       <Toast toast={toast} />
@@ -143,13 +143,13 @@ export default function PfDetailsForm() {
             updatePfData((prev) => ({ ...prev, effectiveFrom: value }))
           }
         />
-
+ 
         {!pfGroupId && (
           <p className="mb-6 text-sm text-[#B42318]" role="alert">
             PF details cannot be saved because the API did not return a PF group.
           </p>
         )}
-
+ 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
           {NUMBER_FIELDS.map(({ field, label }) => (
             <div key={field}>
@@ -164,7 +164,7 @@ export default function PfDetailsForm() {
                 type="number"
                 min="0"
                 step="any"
-                className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E]"
+                className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E]"
                 value={pfData[field]}
                 onChange={(event) =>
                   handleNumberChange(field, event.target.value)
@@ -173,28 +173,28 @@ export default function PfDetailsForm() {
             </div>
           ))}
         </div>
-
+ 
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {BOOLEAN_FIELDS.map(({ field, label }) => (
-            <label
+            <div
               key={field}
-              htmlFor={field}
               className="flex items-center gap-3 text-sm text-[#2E2E2E]"
             >
               <input
                 id={field}
                 type="checkbox"
+                aria-label={label}
                 checked={pfData[field]}
                 onChange={(event) =>
                   handleBooleanChange(field, event.target.checked)
                 }
                 className="h-4 w-4 accent-[#7A5BED]"
               />
-              {label}
-            </label>
+              <span>{label}</span>
+            </div>
           ))}
         </div>
-
+ 
         <div className="w-full max-w-[12rem]">
           <Label
             htmlFor="roundOff"
@@ -226,7 +226,7 @@ export default function PfDetailsForm() {
           )}
         </div>
       </Card>
-
+ 
       <div className="mt-4 flex flex-col-reverse justify-end gap-3 sm:mt-6 sm:flex-row sm:gap-4">
         <Button
           type="button"

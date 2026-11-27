@@ -67,7 +67,7 @@ export default function AnnouncementCard() {
       }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
         <h3
           className="dashboard-subheading text-base sm:text-lg"
           style={{
@@ -76,14 +76,6 @@ export default function AnnouncementCard() {
         >
           Announcements
         </h3>
-        <button
-          className="text-xs sm:text-sm font-medium shrink-0"
-          style={{
-            color: "var(--primary-color)",
-          }}
-        >
-          View All
-        </button>
       </div>
       {/* Divider */}
       <div

@@ -6,7 +6,7 @@ const ForceLeaveApprovalTabs = ({
   onTabChange,
 }: ForceLeaveApprovalTabsProps) => {
   return (
-    <div className="inline-flex items-center rounded-lg bg-[#F1F2F6] p-1.5 font-[Urbanist]">
+    <div className="grid w-full min-w-0 grid-cols-2 items-center gap-1 rounded-lg bg-[#F1F2F6] p-1.5 font-[Urbanist]">
 
       {/* Applied Leave */}
 
@@ -15,7 +15,7 @@ const ForceLeaveApprovalTabs = ({
         onClick={() =>
           onTabChange("applied")
         }
-        className={`rounded-md px-9 py-2.5 text-[16px] font-medium transition ${
+        className={`w-full min-w-0 whitespace-normal break-words rounded-md px-1 py-2 text-center text-xs font-medium leading-tight transition sm:px-5 sm:py-2.5 sm:text-base ${
           activeTab === "applied"
             ? "bg-[#f8e4df] text-[#9a5547]"
             : "bg-transparent text-[#27364F]"
@@ -25,11 +25,10 @@ const ForceLeaveApprovalTabs = ({
       </Button>
 
 
-      {/* Leave Cancellation tab temporarily hidden.
       <Button variant="ghost"
         type="button"
         onClick={() => onTabChange("cancellation")}
-        className={`rounded-md px-5 py-2.5 text-[16px] font-medium transition ${
+        className={`w-full min-w-0 whitespace-normal break-words rounded-md px-1 py-2 text-center text-xs font-medium leading-tight transition sm:px-5 sm:py-2.5 sm:text-base ${
           activeTab === "cancellation"
             ? "bg-[#f8e4df] text-[#9a5547]"
             : "bg-transparent text-[#27364F]"
@@ -37,7 +36,6 @@ const ForceLeaveApprovalTabs = ({
       >
         Leave Cancellation
       </Button>
-      */}
 
     </div>
   );

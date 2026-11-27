@@ -34,7 +34,10 @@ export const useSeparationManagement = () => {
     isError,
     error,
     refetch,
-  } = useGetSeparationStatusQuery();
+  } = useGetSeparationStatusQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
 
   /**
    * Submit Resignation

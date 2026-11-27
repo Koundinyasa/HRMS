@@ -1,11 +1,12 @@
-
-
 import { Bell } from "lucide-react";
 
 export default function NotificationCard() {
   return (
     <button
       type="button"
+      disabled
+      aria-label="Notifications are currently unavailable"
+      title="Notifications are currently unavailable"
       className="
         flex
         h-9
@@ -14,8 +15,7 @@ export default function NotificationCard() {
         items-center
         justify-center
         rounded-full
-        transition
-        hover:bg-[#B8E0F5]/70
+        cursor-not-allowed
         sm:h-10
         sm:w-10
       "

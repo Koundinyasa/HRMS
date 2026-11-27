@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
  
 import { useDashboard } from "../hooks/useDashboard";
 // ⬇️ CHANGED
@@ -109,6 +110,8 @@ const getStatusStyle = (status?: string) => {
 // =========================================================
  
 export default function CalendarCard() {
+  const navigate = useNavigate();
+  const { domain } = useParams();
   const { holidayData } = useDashboard();
  
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -247,6 +250,13 @@ export default function CalendarCard() {
   }, [holidayData?.data]);
  
   const upcomingHoliday = upcomingHolidays[currentHolidayIndex];
+ 
+  const handleUpcomingHolidayClick = () => {
+    if (!upcomingHoliday) return;
+    navigate(
+      `/${domain}/employee/leave/holidaylist?holidayId=${upcomingHoliday.HolidayId}`
+    );
+  };
  
   useEffect(() => {
     if (upcomingHolidays.length <= 1) return;
@@ -428,12 +438,29 @@ export default function CalendarCard() {
           ========================================================= */}
  
       {/* Upcoming Holiday */}
-      <div
+      <button
+        type="button"
+        onClick={handleUpcomingHolidayClick}
+        disabled={!upcomingHoliday}
+        aria-label={
+          upcomingHoliday
+            ? `View ${upcomingHoliday.HolidayName} in the Holiday Calendar`
+            : "No upcoming holiday"
+        }
         className="
+          w-full
           mt-4 sm:mt-5
           rounded-xl
           border
           p-3 sm:p-4
+          text-left
+          transition
+          hover:shadow-md
+          focus-visible:outline
+          focus-visible:outline-2
+          focus-visible:outline-offset-2
+          focus-visible:outline-[var(--primary-color)]
+          disabled:cursor-default
         "
         style={{
           background:
@@ -441,19 +468,19 @@ export default function CalendarCard() {
           borderColor: "var(--primary-border)",
         }}
       >
-        <p
-          className="text-xs font-medium"
+        <span
+          className="block text-xs font-medium"
           style={{ color: "var(--primary-color)" }}
         >
           Upcoming Holiday
-        </p>
-        <div className="flex items-center justify-between mt-3">
-          <div>
-            <p className="font-semibold text-sm sm:text-base text-slate-800">
+        </span>
+        <span className="mt-3 flex items-center justify-between">
+          <span>
+            <span className="block font-semibold text-sm sm:text-base text-slate-800">
               {upcomingHoliday?.HolidayName ?? "No Upcoming Holiday"}
-            </p>
+            </span>
             {upcomingHoliday && (
-              <p className="text-xs text-slate-500 mt-1">
+              <span className="mt-1 block text-xs text-slate-500">
                 {(() => {
                   const { year, month, day } = getHolidayDate(
                     upcomingHoliday.HolidayDate
@@ -467,10 +494,10 @@ export default function CalendarCard() {
                     }
                   );
                 })()}
-              </p>
+              </span>
             )}
-          </div>
-          <div
+          </span>
+          <span
             className="
               w-10
               h-10
@@ -483,10 +510,9 @@ export default function CalendarCard() {
             style={{ backgroundColor: "var(--primary-light)" }}
           >
             📅
-          </div>
-        </div>
-      </div>
+          </span>
+        </span>
+      </button>
     </div>
   );
 }
- 

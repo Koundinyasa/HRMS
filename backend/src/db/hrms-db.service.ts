@@ -776,5 +776,161 @@ export class HrmsDbService implements OnModuleDestroy {
     const result = await pool.request().execute('usp_GetCompanyLogo');
     return result.recordset[0]?.logo_url ?? null;
   }
-}
 
+  // ---- Attendance / people questions typed into the chatbot ----------------
+  // All of these are read-only and always run for the id passed in by the
+  // chatbot (taken from the signed-in user), never from the typed message.
+
+  /** Today's punches for one employee, oldest first. Times are "HH:mm". */
+  async getTodaysPunches(employeeId: string) {
+    const pool = await this.getPool();
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar(25), employeeId).query(`
+        SELECT PunchType,
+               CONVERT(VARCHAR(5), PunchTimestamp, 108) AS PunchTime,
+               PunchLocation,
+               CaptureSource
+        FROM RawPunches
+        WHERE EmployeeID = @EmployeeID
+          AND PunchTimestamp >= CAST(GETDATE() AS DATE)
+          AND PunchTimestamp <  DATEADD(DAY, 1, CAST(GETDATE() AS DATE))
+        ORDER BY PunchTimestamp ASC
+      `);
+    return (result.recordset ?? []).map((r: any) => ({
+      action: r.PunchType === 60 ? ('IN' as const) : ('OUT' as const),
+      time: String(r.PunchTime ?? '').trim(),
+      location: r.PunchLocation ? String(r.PunchLocation).trim() : null,
+      captureSource: r.CaptureSource == null ? null : Number(r.CaptureSource),
+    }));
+  }
+
+  /** Active direct reports of a manager (same rule as the Review screen). */
+  async getDirectReports(managerEmployeeId: string) {
+    const pool = await this.getPool();
+    const result = await pool
+      .request()
+      .input('ManagerID', sql.VarChar(25), managerEmployeeId.trim()).query(`
+        SELECT EmployeeID, FullName
+        FROM Employee
+        WHERE ReportingManagerID = @ManagerID
+          AND Deleted = 0
+          AND EmploymentStatusID = 1
+        ORDER BY FullName
+      `);
+    return (result.recordset ?? []).map((r: any) => ({
+      id: String(r.EmployeeID ?? '').trim(),
+      name: String(r.FullName ?? '').trim(),
+    }));
+  }
+
+  /**
+   * Leave requests waiting for this approver. Dates come back from the
+   * procedure as dd-mm-yyyy text. When the procedure reports a problem it
+   * returns one row with a StatusCode instead; that is thrown as an error.
+   */
+  async getPendingLeaveApprovals(approverId: string) {
+    const pool = await this.getPool();
+    const result = await pool
+      .request()
+      .input('ApproverId', sql.VarChar(50), approverId)
+      .execute('USP_GetPendingLeaveRequests');
+    const rows = (result.recordset ?? []) as any[];
+    if (rows.length && rows[0].StatusCode !== undefined) {
+      throw new Error(`USP_GetPendingLeaveRequests: ${rows[0].Message}`);
+    }
+    return rows.map((r) => ({
+      employeeName: String(r.EmployeeName ?? '').trim(),
+      leaveName: String(r.LeaveName ?? '').trim(),
+      fromDate: String(r.FromDate ?? '').trim(),
+      toDate: String(r.ToDate ?? '').trim(),
+      days: Number(r.NoOfDays ?? 0),
+    }));
+  }
+
+  /**
+   * Employees with approved leave covering today. Pass managerEmployeeId to
+   * limit it to that manager's direct reports; leave it out for the whole
+   * company (HR / admin).
+   */
+  async getEmployeesOnLeaveToday(
+    companyId: number,
+    managerEmployeeId?: string,
+  ) {
+    const pool = await this.getPool();
+    const request = pool
+      .request()
+      .input('CompanyID', sql.Int, companyId);
+    if (managerEmployeeId) {
+      request.input('ManagerID', sql.VarChar(25), managerEmployeeId.trim());
+    }
+    const result = await request.query(`
+      SELECT E.EmployeeID, E.FullName, LT.Name AS LeaveName,
+             LA.IsHalfDay, LA.SessionFrom,
+             CONVERT(VARCHAR(10), LA.ToDate, 105) AS ToDate
+      FROM LeaveApplication LA WITH (NOLOCK)
+      JOIN Employee E WITH (NOLOCK)       ON E.EmployeeID = LA.EmployeeId
+      JOIN Mst_LeaveType LT WITH (NOLOCK) ON LT.Id = LA.LeaveTypeId
+      WHERE LA.StatusId = 4
+        AND CAST(GETDATE() AS DATE) BETWEEN LA.FromDate AND LA.ToDate
+        AND ISNULL(E.Deleted, 0) = 0
+        AND E.CompanyID = @CompanyID
+        ${managerEmployeeId ? 'AND E.ReportingManagerID = @ManagerID' : ''}
+      ORDER BY E.FullName
+    `);
+    return (result.recordset ?? []).map((r: any) => ({
+      id: String(r.EmployeeID ?? '').trim(),
+      name: String(r.FullName ?? '').trim(),
+      leaveName: String(r.LeaveName ?? '').trim(),
+      halfDay: r.IsHalfDay ? String(r.SessionFrom ?? '').trim() || 'Half day' : null,
+      toDate: String(r.ToDate ?? '').trim(),
+    }));
+  }
+
+  /**
+   * Everything waiting for this person's approval, by type, as the dashboard
+   * "My Approvals" card shows it (Leave Requests, Asset Requests, Helpdesk
+   * Tickets, plus Face Re-registration). Zero counts are left out.
+   */
+  async getApprovalBreakdown(employeeId: string) {
+    const pool = await this.getPool();
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar, employeeId)
+      .execute('USP_GetUserInfo');
+    const recordsets = result.recordsets as unknown as Array<
+      Array<Record<string, any>>
+    >;
+    const items = (
+      recordsets
+        .find((rs) => rs.some((row) => typeof row.MyApprovals === 'string'))
+        ?.map((row) => ({
+          type: String(row.MyApprovals).trim(),
+          count: Number(row.RequestCount ?? 0),
+        })) ?? []
+    ).filter((i) => i.count > 0);
+
+    // Face re-registration requests are not part of USP_GetUserInfo. Never
+    // fails the answer: if the table is missing or the query errors, skip it.
+    try {
+      const face = await pool
+        .request()
+        .input('EmployeeID', sql.VarChar(25), employeeId).query(`
+          IF OBJECT_ID(N'dbo.FaceReRegistrationRequest', N'U') IS NULL
+            SELECT 0 AS ToApprove;
+          ELSE
+            SELECT COUNT(*) AS ToApprove FROM dbo.FaceReRegistrationRequest
+            WHERE ApproverID = @EmployeeID AND Status = 3 AND Deleted = 0;
+        `);
+      const n = Number(face.recordset?.[0]?.ToApprove ?? 0);
+      if (n > 0) {
+        const existing = items.find((i) => i.type === 'Face Re-registration');
+        if (existing) existing.count += n;
+        else items.push({ type: 'Face Re-registration', count: n });
+      }
+    } catch {
+      /* ignore */
+    }
+    return items;
+  }
+}

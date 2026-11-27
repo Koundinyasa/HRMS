@@ -342,23 +342,33 @@ export default function LoginForm() {
         </div>
 
         {/* ── Sign in with Mobile OTP ── */}
-        <button
-          type="button"
-          className="w-full flex items-center justify-center gap-2 transition-colors hover:bg-slate-50"
-          style={{
-            height: 36,
-            borderRadius: 9999,
-            border: "1px solid #D1D5DB",
-            background: "#FFFFFF",
-            ...urbanist,
-            fontSize: 16,
-            fontWeight: 500,
-            color: "#374151",
-          }}
-        >
-          <Smartphone size={15} className="shrink-0" />
-          Sign in with Mobile OTP
-        </button>
+        <div className="group relative w-full">
+          <button
+            type="button"
+            aria-disabled="true"
+            aria-label="Sign in with Mobile OTP is currently not available"
+            className="flex w-full cursor-not-allowed items-center justify-center gap-2 transition-colors hover:bg-transparent"
+            style={{
+              height: 36,
+              borderRadius: 9999,
+              border: "1px solid #D1D5DB",
+              background: "#FFFFFF",
+              ...urbanist,
+              fontSize: 16,
+              fontWeight: 500,
+              color: "#9CA3AF",
+            }}
+          >
+            <Smartphone size={15} className="shrink-0" />
+            Sign in with Mobile OTP
+          </button>
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute right-4 top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            Currently not available
+          </span>
+        </div>
       </form>
 
       {/* ── Powered by footer ── */}

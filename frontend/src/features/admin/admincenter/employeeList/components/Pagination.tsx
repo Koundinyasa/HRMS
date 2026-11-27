@@ -41,7 +41,7 @@ export default function Pagination({
       <label className="flex items-center gap-2">
         Rows per page
         <select
-          value={rowsPerPage}
+          value={String(rowsPerPage)}
           onChange={(event) => onRowsPerPage(Number(event.target.value))}
           className="h-8 rounded-md border border-[#E2E2E2] bg-white px-2 text-[13px] text-[#131313] outline-none focus:border-[#FF6200]"
         >

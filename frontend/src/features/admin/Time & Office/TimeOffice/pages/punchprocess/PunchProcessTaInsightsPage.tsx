@@ -3,17 +3,20 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { format } from "date-fns";
 import { NavLink, useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, ClockFading, FileSpreadsheet, Filter } from "lucide-react";
-import * as XLSX from "xlsx";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import { Button } from "@/components/ui/button";
 import DateField from "../../components/DateField";
 import PunchFilterBar from "../../components/PunchFilterBar";
 import ProcessDrilldownList from "../../components/ProcessDrilldownList";
+import UnavailableHoverCard from "../../components/UnavailableHoverCard";
 import {
+  useGetAttendancePolicyShiftsQuery,
   useGetPunchProcessTaInsightsCountsQuery,
   useGetPunchProcessTaInsightsDetailsQuery,
 } from "../../api/timeofficeApi";
 import { PUNCH_PROCESS_TABS, TIME_OFFICE_SECTION_PATH } from "../../constants/timeoffice.constants";
 import { INSIGHT_TILES } from "../../constants/regularization.mock";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 import type { PunchFilters } from "../../types/timeoffice.types";
 
 const INSIGHT_IDS: Record<string, number> = {
@@ -28,6 +31,13 @@ const INSIGHT_IDS: Record<string, number> = {
   punchProcessPending: 9,
   integrationPending: 10,
 };
+
+const UNAVAILABLE_INSIGHT_KEYS = new Set([
+  "cwPendingAuth",
+  "cwStatus",
+  "pendingPermissionPunches",
+  "punchProcessPending",
+]);
 
 const INSIGHT_COUNT_FIELDS: Record<string, string[]> = {
   totalAbsent: ["totalAbsent", "totalAbsentCount", "totalAbsentEmployees", "absentCount"],
@@ -56,15 +66,35 @@ const getInsightGridColumns = () => {
   return window.matchMedia("(min-width: 640px)").matches ? 2 : 1;
 };
 
+const getMonthRangeLabel = (fromDate: string, toDate: string) => {
+  const [fromYear, fromMonth] = fromDate.split("-").map(Number);
+  const [toYear, toMonth] = toDate.split("-").map(Number);
+  if (!fromYear || !fromMonth || !toYear || !toMonth) return "";
+
+  const months: string[] = [];
+  const cursor = new Date(fromYear, fromMonth - 1, 1);
+  const end = new Date(toYear, toMonth - 1, 1);
+  while (cursor <= end && months.length < 120) {
+    months.push(format(cursor, "MMM"));
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return months.join("-");
+};
+
 export default function PunchProcessTaInsightsPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
   const basePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
   const [from, setFrom] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [to, setTo] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [filters, setFilters] = useState<PunchFilters>({});
+  const [showIntegrationMessage, setShowIntegrationMessage] = useState(false);
+  const { currentData: attendancePolicyData } = useGetAttendancePolicyShiftsQuery();
+  const taPolicyOptions = attendancePolicyData?.attendancePolicies
+    .map((policy) => policy.name)
+    .filter((name, index, names) => name && names.indexOf(name) === index);
   const [openTile, setOpenTile] = useState<{ key: string; label: string; color: string; insightId: number } | null>(null);
   const [gridColumns, setGridColumns] = useState(getInsightGridColumns);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const detailsRef = useRef<HTMLDivElement>(null);
   const {
     currentData: insightCounts,
@@ -126,20 +156,72 @@ export default function PunchProcessTaInsightsPage() {
     return () => window.removeEventListener("resize", updateGridColumns);
   }, []);
 
-  const downloadExcel = () => {
+  const downloadExcel = async () => {
+    const XLSX = await loadXlsxStyle();
     const sheet = XLSX.utils.aoa_to_sheet([
+      ["TA Insights"],
+      ["Months", getMonthRangeLabel(from, to)],
+      ["From Date", from, "To Date", to],
       ["Insight", "Employees", "Total Employees"],
       ...tiles.map((tile) => [tile.label, tile.value, tile.total]),
     ]);
+    const lastRow = tiles.length + 3;
+    const lastColumn = 2;
+    const gridBorder = {
+      top: { style: "thin", color: { rgb: "000000" } },
+      bottom: { style: "thin", color: { rgb: "000000" } },
+      left: { style: "thin", color: { rgb: "000000" } },
+      right: { style: "thin", color: { rgb: "000000" } },
+    };
+
+    const titleCell = sheet.A1;
+    if (titleCell) {
+      titleCell.s = {
+        fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+        font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 },
+        alignment: { horizontal: "center", vertical: "center" },
+      };
+    }
+    for (let column = 0; column <= lastColumn; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: 3, c: column });
+      const cell = sheet[address];
+      if (cell) {
+        cell.s = {
+          fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+          font: { bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center" },
+        };
+      }
+    }
+    for (let row = 0; row <= lastRow; row += 1) {
+      for (let column = 0; column <= lastColumn; column += 1) {
+        const address = XLSX.utils.encode_cell({ r: row, c: column });
+        const cell = sheet[address];
+        if (!cell) continue;
+        cell.s = {
+          ...cell.s,
+          border: gridBorder,
+          ...(row === 0 || row === 3
+            ? {
+                fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+                font: { bold: true, color: { rgb: "FFFFFF" } },
+                alignment: { horizontal: "center", vertical: "center" },
+              }
+            : {}),
+        };
+      }
+    }
+    sheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
+    sheet["!cols"] = [{ wch: 32 }, { wch: 18 }, { wch: 22 }];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "TA Insights");
-    XLSX.writeFile(workbook, `TA_Insights_${from}_${to}.xlsx`);
+    XLSX.writeFile(workbook, `TA_Insights_${getMonthRangeLabel(from, to)}_${from}_${to}.xlsx`);
   };
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="w-full min-w-0 max-w-full rounded-xl border border-emerald-500 bg-emerald-50">
-      <div className={`punch-horizontal-scroll w-full min-w-0 overscroll-x-contain [touch-action:pan-x] xl:overflow-visible ${isDatePickerOpen ? "overflow-visible" : "overflow-x-auto overflow-y-hidden"}`}>
+      <div ref={tabScrollRef} className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x] xl:overflow-visible">
         <div className="flex w-max min-w-full flex-nowrap items-center justify-between gap-3 px-3 py-2 xl:w-full xl:gap-2">
           <nav aria-label="Time Office navigation" className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {PUNCH_PROCESS_TABS.map((tab) => (
@@ -162,7 +244,6 @@ export default function PunchProcessTaInsightsPage() {
               label="From"
               value={from}
               onChange={setFrom}
-              onOpenChange={setIsDatePickerOpen}
               fixedCalendarPosition
               className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-700 [&>div]:w-[140px] sm:[&>div]:w-[150px] [&>div>input]:h-9 [&>div>input]:rounded-lg [&>div>input]:px-3 [&>div>input]:pr-9 [&>div>button]:h-8 [&>div>button]:w-8"
             />
@@ -170,7 +251,6 @@ export default function PunchProcessTaInsightsPage() {
               label="To"
               value={to}
               onChange={setTo}
-              onOpenChange={setIsDatePickerOpen}
               align="right"
               fixedCalendarPosition
               className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-700 [&>div]:w-[140px] sm:[&>div]:w-[150px] [&>div>input]:h-9 [&>div>input]:rounded-lg [&>div>input]:px-3 [&>div>input]:pr-9 [&>div>button]:h-8 [&>div>button]:w-8"
@@ -178,8 +258,20 @@ export default function PunchProcessTaInsightsPage() {
             <Button type="button" variant="ghost" aria-label="Download TA Insights Excel" title="Download Excel" onClick={downloadExcel} className="h-auto w-auto shrink-0 p-0 text-emerald-600 hover:text-emerald-700">
               <FileSpreadsheet size={22} />
             </Button>
-            <Button type="button" variant="ghost" aria-label="Filter" className="h-auto w-auto shrink-0 p-0 text-slate-400 hover:text-slate-600"><Filter size={19} /></Button>
-            <Button type="button" variant="ghost" aria-label="History" className="h-auto w-auto shrink-0 p-0 text-slate-400 hover:text-slate-600"><ClockFading size={21} /></Button>
+            <UnavailableHoverCard>
+              <span className="inline-flex shrink-0">
+                <Button type="button" variant="ghost" aria-label="Filter TA Insights" disabled className="h-auto w-auto cursor-not-allowed p-0 text-slate-400 disabled:opacity-60">
+                  <Filter size={19} />
+                </Button>
+              </span>
+            </UnavailableHoverCard>
+            <UnavailableHoverCard>
+              <span className="inline-flex shrink-0">
+                <Button type="button" variant="ghost" aria-label="TA Insights history" disabled className="h-auto w-auto cursor-not-allowed p-0 text-slate-400 disabled:opacity-60">
+                  <ClockFading size={21} />
+                </Button>
+              </span>
+            </UnavailableHoverCard>
           </div>
         </div>
       </div>
@@ -191,9 +283,14 @@ export default function PunchProcessTaInsightsPage() {
         onChange={(next) => setFilters((previous) => ({ ...previous, ...next }))}
         onClear={() => setFilters({})}
         showChipsInitially
-        showOverflowControls
+        showOverflowControls={false}
+        showAddFilter={false}
         scrollable
         showSearch={false}
+        visibleFilterKeys={["taPolicy"]}
+        taPolicyOptions={taPolicyOptions ?? []}
+        taPolicyOptionsMaxHeight={108}
+        unavailableFilterKeys={["taPolicy"]}
       />
 
       {isSummaryLoading && <p className="text-sm text-slate-500">Loading TA Insights...</p>}
@@ -206,45 +303,60 @@ export default function PunchProcessTaInsightsPage() {
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
         {tiles.map((tile, index) => (
           <Fragment key={tile.key}>
-            <article className="flex min-h-[205px] flex-col overflow-hidden rounded-[22px] border-2 bg-white shadow-sm" style={{ borderColor: tile.color }}>
+            <UnavailableHoverCard active={UNAVAILABLE_INSIGHT_KEYS.has(tile.key)}>
+            <article className="flex min-h-[205px] flex-col overflow-hidden rounded-[22px] border-2 bg-white shadow-sm" style={{ borderColor: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#CBD5E1" : tile.color }}>
               <div className="flex flex-1 flex-col px-5 py-4">
-                <h2 className="text-sm font-semibold text-slate-900">{tile.label}</h2>
+                <h2 className={`text-sm font-semibold ${UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "text-slate-400" : "text-slate-900"}`}>{tile.label}</h2>
                 {tile.key === "integrationPending" && (
-                  <Button type="button" variant="outline" className="mt-3 h-auto self-center rounded-md border-2 border-emerald-500 bg-white px-3 py-1 text-xs font-semibold text-slate-800">
-                    Integrate
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowIntegrationMessage(true)}
+                      className="mt-3 h-auto self-center rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-500"
+                    >
+                      Integrate
+                    </Button>
+                    {showIntegrationMessage && (
+                      <span role="status" className="mt-1 self-center text-xs text-slate-400">
+                        Currently not available
+                      </span>
+                    )}
+                  </>
                 )}
-                <p className="mt-auto flex items-baseline gap-1.5 pt-4" style={{ color: tile.color }}>
+                <p className="mt-auto flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 pt-4" style={{ color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : tile.color }}>
                   <span
-                    className="inline-block shrink-0 text-right text-3xl font-bold tabular-nums"
+                    className="inline-block min-w-0 max-w-full text-right text-3xl font-bold tabular-nums"
                     style={{ width: `${Math.max(2, String(Math.trunc(tile.value)).length)}ch` }}
                   >
                     {animatedCounts[tile.key] ?? 0}
                   </span>
-                  <span className="inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+                  <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
                     <span className="text-lg font-semibold">-</span>
-                    <span className="inline-block text-right text-lg font-semibold tabular-nums" style={{ width: `${Math.max(2, String(Math.trunc(tile.total)).length)}ch` }}>
+                    <span className="inline-block min-w-0 max-w-full text-right text-lg font-semibold tabular-nums" style={{ width: `${Math.max(2, String(Math.trunc(tile.total)).length)}ch` }}>
                       {animatedCounts[tile.key] ?? 0}
                     </span>
-                    <span className="text-xs text-slate-500">Employee(s)</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-slate-900">Employee(s)</span>
                   </span>
                 </p>
               </div>
               <Button
                 variant="ghost"
                 type="button"
+                disabled={UNAVAILABLE_INSIGHT_KEYS.has(tile.key)}
                 onClick={() => setOpenTile((current) => current?.key === tile.key ? null : {
                   key: tile.key,
                   label: tile.label,
                   color: tile.color,
                   insightId: INSIGHT_IDS[tile.key],
                 })}
-                className="h-12 rounded-none border-t text-sm font-semibold transition-opacity hover:opacity-75"
-                style={{ borderColor: tile.color, color: index < 5 ? "#238BE8" : tile.color }}
+                className={`h-12 rounded-none border-t text-sm font-semibold transition-opacity ${UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "cursor-not-allowed text-slate-400" : "hover:opacity-75"}`}
+                style={{ borderColor: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#CBD5E1" : tile.color, color: UNAVAILABLE_INSIGHT_KEYS.has(tile.key) ? "#94A3B8" : index < 5 ? "#238BE8" : tile.color }}
               >
                 View Details {openTile?.key === tile.key ? <ChevronDown size={18} className="ml-2" /> : <ChevronRight size={18} className="ml-2" />}
               </Button>
             </article>
+            </UnavailableHoverCard>
             {index === detailsAfterIndex && openTile && (
               <div ref={detailsRef} className="col-span-full min-w-0">
                 {isDetailsError && (
@@ -257,7 +369,8 @@ export default function PunchProcessTaInsightsPage() {
                   color={openTile.color}
                   rows={details}
                   isLoading={isDetailsLoading}
-                  scrollable={openTile.key === "integrationPending"}
+                  scrollable
+                  exportPeriod={{ fromDate: from, toDate: to, monthLabel: getMonthRangeLabel(from, to) }}
                   onBack={() => setOpenTile(null)}
                 />
               </div>

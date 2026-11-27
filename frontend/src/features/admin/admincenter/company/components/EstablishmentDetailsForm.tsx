@@ -6,7 +6,7 @@ import { useEstablishmentDetails } from "../hooks/useEstablishmentDetails";
 import { useToast, Toast } from "./common/Toast";
 import type { EstablishmentDetails } from "../types/company.types";
 import { Bookmark, Loader2 } from "lucide-react";
-
+ 
 const EMPTY_ESTABLISHMENT: EstablishmentDetails = {
   nameAndAddressOfEstablishment: "",
   nameAndAddressOfEmployer: "",
@@ -15,9 +15,9 @@ const EMPTY_ESTABLISHMENT: EstablishmentDetails = {
   nameAndAddressOfManager: "",
   natureOfBusiness: "",
 };
-
+ 
 type TextField = Exclude<keyof EstablishmentDetails, "natureOfBusiness">;
-
+ 
 const TEXT_FIELDS: { id: TextField; label: string; required: boolean }[] = [
   {
     id: "nameAndAddressOfEstablishment",
@@ -45,24 +45,24 @@ const TEXT_FIELDS: { id: TextField; label: string; required: boolean }[] = [
     required: false,
   },
 ];
-
+ 
 const FIELD_CLASS =
-  "mt-2 w-full rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-sm text-[#2E2E2E] placeholder:text-[#626262] focus:outline-none focus:ring-1 focus:ring-[#7A5BED]";
-
+  "mt-2 w-full rounded-xl border border-input bg-white px-3 py-2.5 text-sm text-[#2E2E2E] placeholder:text-[#626262] focus:outline-none focus:ring-1 focus:ring-[#7A5BED]";
+ 
 export default function EstablishmentDetailsForm() {
   const { establishment, isLoading, updateEstablishment, isSaving, refetch } =
     useEstablishmentDetails();
   const [data, setData] = useState<EstablishmentDetails>(EMPTY_ESTABLISHMENT);
   const { toast, showToast } = useToast();
-
+ 
   useEffect(() => {
     if (establishment) setData(establishment);
   }, [establishment]);
-
+ 
   function handleTextChange(id: TextField, value: string) {
     setData((prev) => ({ ...prev, [id]: value }));
   }
-
+ 
   async function handleSave() {
     const missing = TEXT_FIELDS.find(
       (field) => field.required && !data[field.id].trim(),
@@ -71,7 +71,7 @@ export default function EstablishmentDetailsForm() {
       showToast(`${missing.label} is required.`, "error");
       return;
     }
-
+ 
     try {
       await updateEstablishment(data).unwrap();
       await refetch();
@@ -84,7 +84,7 @@ export default function EstablishmentDetailsForm() {
       );
     }
   }
-
+ 
   if (isLoading) {
     return (
       <div className="p-4 text-sm text-[#626262] sm:p-6">
@@ -92,7 +92,7 @@ export default function EstablishmentDetailsForm() {
       </div>
     );
   }
-
+ 
   return (
     <div className="w-full min-w-0 font-['Urbanist'] text-[#131313]">
       <Toast toast={toast} />
@@ -100,11 +100,11 @@ export default function EstablishmentDetailsForm() {
         data-company-module-card
         className="w-full min-w-0 rounded-2xl border border-[#EDEDED] bg-white p-4 shadow-[0_1px_0_rgba(15,23,42,0.02)] sm:p-6"
       >
-        <p className="mb-4 text-xs text-[#626262]">
+        <p className="mb-4 text-[14px] font-semibold text-[#2E2E2E]">
           Enter the name on the first line and the address on the following
           lines.
         </p>
-
+ 
         <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
           {TEXT_FIELDS.map((field) => (
             <div key={field.id}>
@@ -124,7 +124,7 @@ export default function EstablishmentDetailsForm() {
               />
             </div>
           ))}
-
+ 
           <div>
             <Label
               htmlFor="natureOfBusiness"
@@ -134,7 +134,7 @@ export default function EstablishmentDetailsForm() {
             </Label>
             <Input
               id="natureOfBusiness"
-              className="mt-2 h-11 rounded-xl border border-[#EDEDED] bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
+              className="mt-2 h-11 rounded-xl border border-input bg-white px-3 text-sm text-[#2E2E2E] placeholder:text-[#626262]"
               value={data.natureOfBusiness ?? ""}
               onChange={(e) =>
                 setData((prev) => ({
@@ -146,7 +146,7 @@ export default function EstablishmentDetailsForm() {
           </div>
         </div>
       </Card>
-
+ 
       <div className="mt-4 flex flex-col-reverse justify-end gap-3 sm:mt-6 sm:flex-row sm:gap-4">
         <button
           type="button"

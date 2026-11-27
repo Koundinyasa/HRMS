@@ -28,6 +28,7 @@ export const MENUS: Record<string, Menu> = {
     title: 'Company Info — choose an option:',
     buttons: [
       { label: 'Holidays', send: 'holiday list' },
+      { label: 'Next Holiday', send: 'next holiday' },
       { label: 'Departments', send: 'department', hrOnly: true },
       { label: 'Designation', send: 'designation' },
       { label: 'Office Location', send: 'office location' },

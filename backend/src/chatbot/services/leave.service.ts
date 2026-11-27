@@ -1438,10 +1438,12 @@ export class LeaveService {
       {
         name: 'approveLeave',
         test: (ctx) =>
-          ctx.msg.includes('approve leave') ||
-          ctx.msg.includes('pending approval') ||
-          ctx.msg.includes('leave approval') ||
-          ctx.msg.includes('accept leave'),
+          // "pending ...", "waiting ..." and "my ..." approval questions are
+          // answered by the pending-approvals intents in company.service.
+          !/\b(?:pending|waiting|my)\b/.test(ctx.msg) &&
+          (ctx.msg.includes('approve leave') ||
+            ctx.msg.includes('leave approval') ||
+            ctx.msg.includes('accept leave')),
         handle: async (ctx) => {
           this.notify(ctx.employeeId, 'info');
           return `Only HR/Admin can approve leave requests. If you want to cancel a pending request before approval, use the Leave Requests page.`;

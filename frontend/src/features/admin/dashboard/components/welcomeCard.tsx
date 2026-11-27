@@ -56,7 +56,7 @@ export default function WelcomeCard({ welcomeMessage, profilePhoto, fullName }: 
           />
         ) : (
           <div
-            className="flex h-[100px] w-[100px] items-center justify-center rounded-full border-4 border-white text-4xl font-semibold text-white"
+            className="admin-dashboard-avatar-initial flex h-[100px] w-[100px] items-center justify-center rounded-full border-4 border-white text-4xl font-semibold text-white"
             style={{ background: BRAND_PURPLE }}
           >
             {initial}
@@ -64,15 +64,14 @@ export default function WelcomeCard({ welcomeMessage, profilePhoto, fullName }: 
         )}
       </div>
 
-      {/* Welcome banner — solid purple */}
+      {/* Welcome banner */}
       <div
-        className="-mt-10 flex min-h-[122px] w-full flex-col justify-center rounded-lg px-4 pb-5 pt-12 text-white"
-        style={{ background: BRAND_PURPLE }}
+        className="-mt-10 flex min-h-[122px] w-full flex-col justify-center rounded-lg bg-[#EEF2F7] px-4 pb-5 pt-12"
       >
-        <p className="overflow-hidden text-ellipsis whitespace-nowrap text-[22px] font-bold leading-tight">
+        <p className="admin-dashboard-welcome-heading overflow-hidden text-ellipsis whitespace-nowrap leading-tight">
           Welcome back, {displayName}
         </p>
-        <p className="mt-2.5 text-[13px] text-white/90">{dateStr}</p>
+        <p className="admin-dashboard-welcome-date mt-2.5">{dateStr}</p>
       </div>
 
       {/* Time-of-day icon tile */}
@@ -81,7 +80,9 @@ export default function WelcomeCard({ welcomeMessage, profilePhoto, fullName }: 
       </div>
 
       {/* Backend already includes the greeting — don't prepend our own */}
-      <p className="mt-5 text-[15px] leading-snug text-slate-800">{welcomeMessage}</p>
+      <p className="admin-dashboard-welcome-message mt-5 leading-snug">
+        {welcomeMessage}
+      </p>
     </div>
   );
 }

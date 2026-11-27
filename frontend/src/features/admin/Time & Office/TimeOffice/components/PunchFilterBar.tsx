@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { MoreVertical, Plus, Search, X } from "lucide-react";
 import DropdownSelect from "../../../components/DropdownSelect";
+import FilterDropdown from "@/features/admin/components/FilterDropdown";
+import InPageUnavailableTooltip from "./InPageUnavailableTooltip";
 import { PUNCH_FILTER_FIELDS } from "../constants/timeoffice.constants";
 import { optionsFor } from "../hooks/punchMetrics";
 import type { PunchFilterBarProps, PunchFilters } from "../types/timeoffice.types";
 
-export default function PunchFilterBar({ rows, filters, onChange, onClear, onDismiss, showChipsInitially = false, showOverflowControls = false, showAddFilter = true, scrollable = false, searchPlaceholder = "Start Typing...", showSearch = true }: PunchFilterBarProps) {
+export default function PunchFilterBar({ rows, filters, onChange, onClear, onDismiss, showChipsInitially = false, showOverflowControls = false, showAddFilter = true, scrollable = false, searchPlaceholder = "Start Typing...", showSearch = true, taPolicyOptions, visibleFilterKeys, taPolicyOptionsMaxHeight, unavailableFilterKeys }: PunchFilterBarProps) {
   // "+ Add Filter" reveals the chips; active ones stay visible once chosen.
   const [showChips, setShowChips] = useState(showChipsInitially);
   const filterBarRef = useRef<HTMLDivElement>(null);
@@ -44,9 +46,35 @@ export default function PunchFilterBar({ rows, filters, onChange, onClear, onDis
       )}
 
       {(showChips || activeCount > 0) &&
-        PUNCH_FILTER_FIELDS.map((field) => {
-          const value = (filters[field.filterKey as keyof PunchFilters] as string) ?? "";
-          if (!showChips && !value) return null;
+        PUNCH_FILTER_FIELDS.filter((field) => !visibleFilterKeys || visibleFilterKeys.includes(field.filterKey)).map((field) => {
+          const selectedFilter = filters[field.filterKey as keyof PunchFilters];
+          const value = typeof selectedFilter === "string" ? selectedFilter : "";
+          const hasSelection = Array.isArray(selectedFilter) ? selectedFilter.length > 0 : Boolean(value);
+          if (!showChips && !hasSelection) return null;
+
+          if (field.filterKey === "taPolicy" && taPolicyOptions) {
+            const selectedPolicies = Array.isArray(selectedFilter)
+              ? selectedFilter
+              : selectedFilter ? [selectedFilter] : [];
+            const isUnavailable = unavailableFilterKeys?.includes(field.filterKey) ?? false;
+            const dropdown = (
+              <FilterDropdown
+                label={field.label}
+                options={taPolicyOptions.map((option) => ({ label: option, value: option }))}
+                selected={selectedPolicies}
+                onChange={(next) => onChange({ taPolicy: next.length ? next : undefined })}
+                variant="chip"
+                theme="green"
+                muted={isUnavailable}
+                disabled={isUnavailable}
+                portal
+                maxOptionsHeight={taPolicyOptionsMaxHeight}
+              />
+            );
+            return isUnavailable
+              ? <InPageUnavailableTooltip key={field.filterKey}>{dropdown}</InPageUnavailableTooltip>
+              : <Fragment key={field.filterKey}>{dropdown}</Fragment>;
+          }
 
           return (
             <DropdownSelect
@@ -93,7 +121,7 @@ export default function PunchFilterBar({ rows, filters, onChange, onClear, onDis
             }
           }}
           title={onDismiss ? "Close filter bar" : "Close filters and clear selections"}
-          className="shrink-0 text-red-500 hover:text-red-600"
+          className={`shrink-0 text-red-500 hover:text-red-600 ${showSearch ? "" : "ml-auto"}`}
         >
           <X size={16} />
         </button>

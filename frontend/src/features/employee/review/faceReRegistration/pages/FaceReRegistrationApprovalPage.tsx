@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { RefreshCw, Search } from "lucide-react";
 
+import ReviewPagination from "../../components/ReviewPagination";
 import {
   useApproveFaceReRegistrationMutation,
   useGetFaceReRegistrationRequestsQuery,
@@ -73,6 +74,19 @@ const FaceReRegistrationApprovalPage = () => {
     );
   }, [data, search]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const pageCount = Math.max(1, Math.ceil(requests.length / rowsPerPage));
+  const safeCurrentPage = Math.min(currentPage, pageCount);
+  const visibleRequests = requests.slice(
+    (safeCurrentPage - 1) * rowsPerPage,
+    safeCurrentPage * rowsPerPage,
+  );
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
+
   const closeAction = () => {
     if (isActionLoading) return;
     setAction(null);
@@ -129,7 +143,10 @@ const FaceReRegistrationApprovalPage = () => {
               <button
                 key={t}
                 type="button"
-                onClick={() => setTab(t)}
+                onClick={() => {
+                  setTab(t);
+                  setCurrentPage(1);
+                }}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                   tab === t
                     ? "bg-[#0086d1] text-white"
@@ -148,7 +165,10 @@ const FaceReRegistrationApprovalPage = () => {
               />
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search employee or reason"
                 className="h-9 w-full rounded-md border border-slate-300 pl-8 pr-3 text-sm outline-none focus:border-blue-500 md:w-64"
               />
@@ -170,8 +190,88 @@ const FaceReRegistrationApprovalPage = () => {
           </div>
         )}
 
+        {/* Cards (phones / tablets) */}
+        <div className="space-y-3 lg:hidden">
+          {isLoading ? (
+            <div className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-400">
+              Loading requests...
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-400">
+              No {tab === "All" ? "" : tab.toLowerCase() + " "}requests found
+            </div>
+          ) : (
+            visibleRequests.map((r) => (
+              <div
+                key={`card-${r.id}`}
+                className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold text-slate-800">{r.employeeName}</p>
+                    <p className="text-xs text-slate-400">{r.employeeCode || r.employeeId}</p>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
+                      STATUS_CLASS[r.status] ?? "bg-gray-100 text-gray-600"
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Requested On</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{formatDate(r.requestedAt)}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wide text-slate-500">Current Registration</p>
+              <p className="mt-0.5 break-words text-sm text-slate-800">{formatDate(r.currentRegistrationDate)}</p>
+            </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="text-[11px] uppercase tracking-wide text-slate-500">Reason</p>
+                    <p className="mt-0.5 break-words text-sm text-slate-800">{r.reason || "-"}</p>
+                  </div>
+                </div>
+
+                {r.status === "Pending" ? (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={isActionLoading}
+                      onClick={() => setAction({ type: "approve", request: r })}
+                      className="flex-1 rounded-md bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isActionLoading}
+                      onClick={() => setAction({ type: "reject", request: r })}
+                      className="flex-1 rounded-md bg-red-500 px-3 py-2 text-xs font-medium text-white hover:bg-red-600 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-0.5 text-xs text-slate-500">
+                    <div>{formatDate(r.decidedAt)}</div>
+                    {r.status === "Rejected" && r.rejectionReason && (
+                      <div className="break-words">{r.rejectionReason}</div>
+                    )}
+                    {r.status === "Approved" && r.expiresAt && (
+                      <div>Valid till {formatDate(r.expiresAt)}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
         {/* Table */}
-        <div className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="hidden w-full overflow-hidden rounded-lg border border-slate-200 bg-white lg:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] border-collapse">
               <thead>
@@ -204,7 +304,7 @@ const FaceReRegistrationApprovalPage = () => {
                     </td>
                   </tr>
                 ) : (
-                  requests.map((r) => (
+                  visibleRequests.map((r) => (
                     <tr key={r.id} className="border-t border-slate-100 transition hover:bg-slate-50">
                       <td className="px-4 py-4 text-sm text-slate-700">
                         <div className="font-medium">{r.employeeName}</div>
@@ -270,6 +370,19 @@ const FaceReRegistrationApprovalPage = () => {
             </table>
           </div>
         </div>
+
+        {!isLoading && (
+          <ReviewPagination
+            totalItems={requests.length}
+            currentPage={safeCurrentPage}
+            rowsPerPage={rowsPerPage}
+            onPageChange={setCurrentPage}
+            onRowsPerPageChange={(size) => {
+              setRowsPerPage(size);
+              setCurrentPage(1);
+            }}
+          />
+        )}
       </div>
 
       {/* Approve / Reject confirmation */}

@@ -142,24 +142,24 @@ import { NavLink, useParams } from "react-router-dom";
 import { useDashboard } from "../../dashboard/hooks/useDashboard";
 import type { MenuItem } from "../../dashboard/types/dashboard.types";
 import {
-  User,
-  Users,
+  CircleUserRound,
+  UsersRound,
   GraduationCap,
-  Briefcase,
+  BriefcaseBusiness,
   Landmark,
-  Upload,
+  FileText,
 } from "lucide-react";
  
 const TAB_ICONS: Record<
   string,
   React.ReactNode
 > = {
-  "Personal Information": <User size={17} strokeWidth={2} />,
-  "Family Details": <Users size={17} strokeWidth={2} />,
+  "Personal Information": <CircleUserRound size={17} strokeWidth={2} />,
+  "Family Details": <UsersRound size={17} strokeWidth={2} />,
   "Education Details": <GraduationCap size={17} strokeWidth={2} />,
-  "Experience Details": <Briefcase size={17} strokeWidth={2} />,
+  "Experience Details": <BriefcaseBusiness size={17} strokeWidth={2} />,
   "Bank Information": <Landmark size={17} strokeWidth={2} />,
-  "Uploaded Documents": <Upload size={17} strokeWidth={2} />,
+  "Uploaded Documents": <FileText size={17} strokeWidth={2} />,
 };
  
 export default function ProfileTabs() {
@@ -269,4 +269,3 @@ export default function ProfileTabs() {
     </div>
   );
 }
- 

@@ -29,6 +29,8 @@ const findMonthIndexByAbbreviation = (
 const LeaveCalendarHeader = ({
   selectedMonth,
   setSelectedMonth,
+  selectedYear,
+  setSelectedYear,
 }: LeaveCalendarHeaderProps) => {
   const navigate = useNavigate();
   const { domain } = useParams();
@@ -37,15 +39,16 @@ const LeaveCalendarHeader = ({
 
   const value = `${getMonthAbbreviation(
     selectedMonth,
-    currentYear,
-  )}/${currentYear}`;
+    selectedYear,
+  )}/${selectedYear}`;
 
   const handleChange = (next: string) => {
     if (!next) return;
 
     const [monthAbbr, yearString] = next.split("/");
 
-    const year = Number(yearString) || currentYear;
+    const parsedYear = Number(yearString);
+    const year = Number.isInteger(parsedYear) ? parsedYear : currentYear;
 
     const monthIndex = findMonthIndexByAbbreviation(
       monthAbbr,
@@ -54,6 +57,7 @@ const LeaveCalendarHeader = ({
 
     if (monthIndex !== undefined) {
       setSelectedMonth(monthIndex);
+      setSelectedYear(year);
     }
   };
 

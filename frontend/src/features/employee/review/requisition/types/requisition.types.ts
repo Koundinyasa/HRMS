@@ -70,6 +70,9 @@ export interface Requisition {
   /** Display date for the leave request. */
   date: string;
 
+  /** Leave end date (same as `date` for a one-day leave). */
+  toDate?: string;
+
   /** Number of leave days. */
   days: number;
 
@@ -92,6 +95,8 @@ export interface LeaveActionRequest {
 export interface RequisitionTableProps {
   requisitions: Requisition[];
   selectedIds: string[];
+  currentPage: number;
+  rowsPerPage: number;
   onSelectAll: () => void;
   onSelect: (id: string) => void;
 }
@@ -102,7 +107,6 @@ export interface RequisitionToolbarProps {
   onSearchChange: (value: string) => void;
   onApprove: () => void;
   onReject: () => void;
-  onHistory: () => void;
   hasSelection: boolean;
   approved?: boolean;
 }

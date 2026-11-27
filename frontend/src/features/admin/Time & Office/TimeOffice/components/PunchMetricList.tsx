@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import DropdownSelect from "../../../components/DropdownSelect";
 import PunchFilterBar from "./PunchFilterBar";
@@ -26,7 +25,6 @@ export default function PunchMetricList({
   isLoading = false,
   errorMessage = "",
 }: PunchMetricListProps) {
-  const [filterBarVisible, setFilterBarVisible] = useState(true);
   const columns = METRIC_COLUMNS[metric];
   const total = filteredRows.length;
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
@@ -34,27 +32,26 @@ export default function PunchMetricList({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
-      <div className="flex min-h-[62px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 shadow-sm">
-        <h2 className="text-sm font-semibold text-center" style={{ color: PUNCH_METRIC_ACCENTS[metric] }}>
-          {PUNCH_METRIC_LABELS[metric]} Employees
+      <div className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+        <h2
+          className="mb-2 text-sm font-semibold"
+          style={{ color: PUNCH_METRIC_ACCENTS[metric] }}
+        >
+          {PUNCH_METRIC_LABELS[metric]}
         </h2>
-      </div>
-
-      {showFilters && filterBarVisible && (
-        <div className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+        {showFilters && (
           <PunchFilterBar
             rows={allRows}
             filters={filters}
             onChange={onFiltersChange}
             onClear={onClearFilters}
-            onDismiss={() => setFilterBarVisible(false)}
-            showChipsInitially
-            showOverflowControls
+            showChipsInitially={false}
+            showOverflowControls={false}
             showAddFilter={false}
             scrollable
           />
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
         <div className="overflow-x-auto">
@@ -104,6 +101,9 @@ export default function PunchMetricList({
             onChange={(value) => onPageSizeChange(Number(value))}
             align="right"
             menuClassName="w-20"
+            portalMenu
+            showAllOptions
+            portalPlacement="bottom"
             className="h-7 rounded-lg border border-slate-200 px-1.5"
           />
         </label>

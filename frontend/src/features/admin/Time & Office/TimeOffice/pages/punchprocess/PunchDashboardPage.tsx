@@ -1,4 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isAfter,
+  isSameDay,
+  isSameMonth,
+  isValid,
+  parse,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from "date-fns";
 import { NavLink, useParams } from "react-router-dom";
 import {
   Bookmark,
@@ -12,11 +28,13 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import { loadXlsxStyle, type XlsxStyleModule } from "@/shared/utils/loadXlsx";
 
 import DropdownSelect from "../../../../components/DropdownSelect";
+import DatePicker2, { type DatePicker2Cell } from "@/components/ui/datepicker2";
 import PunchStatTiles from "../../components/PunchStatTiles";
 import PunchMetricList from "../../components/PunchMetricList";
+import InPageUnavailableTooltip from "../../components/InPageUnavailableTooltip";
 
 import {
   AttendanceOverviewChart,
@@ -33,20 +51,132 @@ import {
 import {
   IRREGULARITY_CLASSIFICATIONS,
   METRIC_COLUMNS,
-  PUNCH_PERIOD_OPTIONS,
   PUNCH_PROCESS_TABS,
   TIME_OFFICE_SECTION_PATH,
 } from "../../constants/timeoffice.constants";
 
 import { useTimeOffice } from "../../hooks/useTimeOffice";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 
-import type {
-  IrregularityClassification,
-  PunchMetric,
-  PunchPeriod,
-} from "../../types/timeoffice.types";
+import type { IrregularityClassification, PunchMetric } from "../../types/timeoffice.types";
+
+const DATE_FORMAT = "yyyy-MM-dd";
+const DATE_TEXT_FORMAT = "dd-MM-yyyy";
+const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+function makeDashboardWorksheet(
+  XLSX: XlsxStyleModule,
+  headers: string[],
+  rows: (string | number)[][],
+) {
+  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const range = XLSX.utils.decode_range(worksheet["!ref"] ?? "A1:A1");
+  const gridBorder = {
+    top: { style: "medium", color: { rgb: "7F98AC" } },
+    bottom: { style: "medium", color: { rgb: "7F98AC" } },
+    left: { style: "medium", color: { rgb: "7F98AC" } },
+    right: { style: "medium", color: { rgb: "7F98AC" } },
+  };
+
+  for (let row = range.s.r; row <= range.e.r; row += 1) {
+    for (let column = range.s.c; column <= range.e.c; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: row, c: column });
+      const cell = worksheet[address] ?? (worksheet[address] = { t: "s", v: "" });
+      cell.s = {
+        border: gridBorder,
+        ...(row === 0
+          ? {
+              fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+              font: { bold: true, color: { rgb: "FFFFFF" } },
+            }
+          : {}),
+      };
+    }
+  }
+
+  worksheet["!cols"] = headers.map((header, column) => {
+    const maxLength = rows.reduce(
+      (max, row) => Math.max(max, String(row[column] ?? "").length),
+      header.length,
+    );
+    return { wch: Math.min(Math.max(maxLength + 2, 14), 32) };
+  });
+  worksheet["!autofilter"] = { ref: XLSX.utils.encode_range(range) };
+  return worksheet;
+}
+
+function DashboardDatePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (iso: string) => void;
+}) {
+  const parsedValue = value ? parse(value, DATE_FORMAT, new Date()) : undefined;
+  const selectedDate = parsedValue && isValid(parsedValue) ? parsedValue : undefined;
+  const [open, setOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(selectedDate ?? new Date());
+  const [previousValue, setPreviousValue] = useState(value);
+
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    if (selectedDate) setViewMonth(selectedDate);
+  }
+
+  const cells = useMemo<DatePicker2Cell[]>(() => {
+    const start = startOfWeek(startOfMonth(viewMonth));
+    const end = endOfWeek(endOfMonth(viewMonth));
+    return eachDayOfInterval({ start, end }).map((day) => {
+      const iso = format(day, DATE_FORMAT);
+      return {
+        iso,
+        day: day.getDate(),
+        inMonth: isSameMonth(day, viewMonth),
+        disabled: isAfter(startOfDay(day), startOfDay(new Date())),
+        selected: selectedDate ? isSameDay(day, selectedDate) : false,
+      };
+    });
+  }, [selectedDate, viewMonth]);
+
+  const selectDate = (iso: string) => {
+    const date = parse(iso, DATE_FORMAT, new Date());
+    if (!isValid(date) || isAfter(startOfDay(date), startOfDay(new Date()))) return;
+    onChange(iso);
+    setViewMonth(date);
+    setOpen(false);
+  };
+
+  return (
+    <label className="flex items-center gap-2 text-sm text-slate-600">
+      Date
+      <DatePicker2
+        text={selectedDate ? format(selectedDate, DATE_TEXT_FORMAT) : ""}
+        onTextChange={() => undefined}
+        onBlur={() => undefined}
+        open={open}
+        onOpenChange={setOpen}
+        align="right"
+        compact
+        inputClassName="h-9 w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+        monthLabel={format(viewMonth, "MMMM yyyy")}
+        weekdayLabels={WEEKDAY_LABELS}
+        cells={cells}
+        disabledCellOpacity={0.35}
+        onSelectDay={selectDate}
+        onPrevMonth={() => setViewMonth((month) => subMonths(month, 1))}
+        onNextMonth={() => setViewMonth((month) => addMonths(month, 1))}
+        onClear={() => onChange("")}
+        onToday={() => selectDate(format(new Date(), DATE_FORMAT))}
+        viewYear={viewMonth.getFullYear()}
+        viewMonth={viewMonth.getMonth() + 1}
+        onViewChange={(year, month) => setViewMonth(new Date(year, month - 1, 1))}
+      />
+    </label>
+  );
+}
 
 export default function PunchDashboardPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
 
   const timeOffice = useTimeOffice();
@@ -60,42 +190,41 @@ export default function PunchDashboardPage() {
   const basePath =
     `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
 
-  const dashboardDateLabel = `${timeOffice.period === "today" ? "Today" : "Yesterday"} ${timeOffice.todayLabel}`;
+  const dashboardDateLabel = `Time & Office · ${timeOffice.todayLabel}`;
 
-  const pendingMonthLabel =
-    new Intl.DateTimeFormat("en", {
-      month: "short",
-      year: "numeric",
-    })
-      .format(new Date())
-      .toUpperCase();
+  const pendingMonthLabel = format(
+    parse(timeOffice.selectedDate, DATE_FORMAT, new Date()),
+    "MMM yyyy",
+  ).toUpperCase();
 
-  const exportDashboard = () => {
+  const exportDashboard = async () => {
+    const XLSX = await loadXlsxStyle();
     const workbook = XLSX.utils.book_new();
 
-    const summary = [
-      {
-        Metric: "Total Employees",
-        Count: timeOffice.totalEmployees,
-      },
-      ...Object.entries(timeOffice.counts).map(
-        ([metric, count]) => ({
-          Metric: metric,
-          Count: count ?? 0,
-        }),
-      ),
+    const summaryRows: (string | number)[][] = [
+      ["Total Employees", timeOffice.totalEmployees],
+      ...Object.entries(timeOffice.counts).map(([metric, count]) => [metric, count ?? 0]),
     ];
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(summary),
+      makeDashboardWorksheet(XLSX, ["Metric", "Count"], summaryRows),
       "Summary",
     );
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(
-        timeOffice.attendanceOverview,
+      makeDashboardWorksheet(
+        XLSX,
+        ["Date", "Present", "Absent", "Leave", "Week Off", "General Holiday"],
+        timeOffice.attendanceOverview.map((row) => [
+          row.date,
+          row.present,
+          row.absent,
+          row.leave,
+          row.weekOff,
+          row.generalHoliday,
+        ]),
       ),
       "Attendance Overview",
     );
@@ -106,32 +235,24 @@ export default function PunchDashboardPage() {
     );
   };
 
-  const exportMetric = () => {
+  const exportMetric = async () => {
+    const XLSX = await loadXlsxStyle();
     if (!timeOffice.metric) return;
 
     const columns = METRIC_COLUMNS[timeOffice.metric];
 
     const rows = timeOffice.filteredRows.map((row) =>
-      columns.reduce<Record<string, string | number>>(
-        (result, column) => {
-          const value = row[column.key];
-
-          result[column.label] =
-            typeof value === "boolean"
-              ? String(value)
-              : value ?? "";
-
-          return result;
-        },
-        {},
-      ),
+      columns.map((column) => {
+        const value = row[column.key];
+        return typeof value === "boolean" ? String(value) : value ?? "";
+      }),
     );
 
     const workbook = XLSX.utils.book_new();
 
     XLSX.utils.book_append_sheet(
       workbook,
-      XLSX.utils.json_to_sheet(rows),
+      makeDashboardWorksheet(XLSX, columns.map((column) => column.label), rows),
       "Employees",
     );
 
@@ -157,7 +278,7 @@ export default function PunchDashboardPage() {
   return (
     <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
       {/* Responsive Punch Process navigation */}
-      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]">
+      <div ref={tabScrollRef} className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]">
         <div className="flex w-max min-w-full flex-row flex-nowrap items-center gap-3 whitespace-nowrap px-3 py-2">
           <nav
             aria-label="Punch process"
@@ -228,26 +349,29 @@ export default function PunchDashboardPage() {
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="shrink-0 rounded-lg bg-gradient-to-r from-sky-500 via-emerald-500 to-amber-400 p-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-              >
-                <span className="flex h-9 items-center gap-2 rounded-[7px] bg-white px-4 text-sm font-semibold text-slate-800">
-                  <Bookmark size={15} />
-                  Process
-                </span>
-              </button>
+              <InPageUnavailableTooltip>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-lg bg-slate-200 p-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+                >
+                  <span className="flex h-9 items-center gap-2 rounded-[7px] bg-slate-50 px-4 text-sm font-semibold text-slate-400">
+                    <Bookmark size={15} />
+                    Process
+                  </span>
+                </button>
+              </InPageUnavailableTooltip>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsHistoryOpen(true)}
-              aria-label="Process history"
-              title="Process history"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dotted border-slate-300 bg-white text-slate-500 transition-colors hover:border-emerald-400 hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-            >
-              <History size={16} />
-            </button>
+            <InPageUnavailableTooltip>
+              <button
+                type="button"
+                disabled
+                aria-label="Process history"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dotted border-slate-200 bg-slate-50 text-slate-300 transition-colors hover:border-slate-300 hover:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+              >
+                <History size={16} />
+              </button>
+            </InPageUnavailableTooltip>
           </div>
         </div>
       </div>
@@ -306,7 +430,7 @@ export default function PunchDashboardPage() {
       ) : (
         <>
           {/* Summary and policy panels */}
-          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
             <PunchStatTiles
               period={timeOffice.period}
               totalEmployees={timeOffice.totalEmployees}
@@ -341,17 +465,9 @@ export default function PunchDashboardPage() {
                       <FileSpreadsheet size={20} />
                     </button>
 
-                    <DropdownSelect
-                      options={PUNCH_PERIOD_OPTIONS}
-                      value={timeOffice.period}
-                      onChange={(value) =>
-                        timeOffice.changePeriod(
-                          value as PunchPeriod,
-                        )
-                      }
-                      align="right"
-                      menuClassName="w-36"
-                      className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+                    <DashboardDatePicker
+                      value={timeOffice.selectedDate}
+                      onChange={timeOffice.changeSelectedDate}
                     />
                   </div>
                 </div>
@@ -384,18 +500,21 @@ export default function PunchDashboardPage() {
           <IrregularityCharts
             data={timeOffice.irregularities}
             action={
-              <DropdownSelect
-                options={IRREGULARITY_CLASSIFICATIONS}
-                value={timeOffice.classification}
-                onChange={(value) =>
-                  timeOffice.setClassification(
-                    value as IrregularityClassification,
-                  )
-                }
-                align="right"
-                menuClassName="w-44"
-                className="h-8 rounded-lg border border-slate-200 px-2 text-xs font-semibold text-emerald-600"
-              />
+              <InPageUnavailableTooltip>
+                <DropdownSelect
+                  options={IRREGULARITY_CLASSIFICATIONS}
+                  value={timeOffice.classification}
+                  disabled
+                  onChange={(value) =>
+                    timeOffice.setClassification(
+                      value as IrregularityClassification,
+                    )
+                  }
+                  align="right"
+                  menuClassName="w-44 max-h-48 overflow-y-auto"
+                  className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-400"
+                />
+              </InPageUnavailableTooltip>
             }
           />
 

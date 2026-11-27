@@ -4,10 +4,15 @@ import type { ForceLeaveApprovalTableProps } from "../types/forceapproval.types"
 
 const ForceLeaveApprovalTable = ({
   rows,
+  viewType,
   selectedIds = [],
   onSelectionChange,
   loading = false,
 }: ForceLeaveApprovalTableProps) => {
+  const isCancellation = viewType === "cancellation";
+  const columns = isCancellation
+    ? "grid-cols-[0.75fr_1.3fr_1.25fr_1.5fr_0.9fr_0.9fr_0.9fr_0.7fr_50px]"
+    : "grid-cols-[1.2fr_0.75fr_1.3fr_1.5fr_0.9fr_0.9fr_0.9fr_0.7fr_50px]";
   const [employeeNameSort, setEmployeeNameSort] = useState<"asc" | "desc" | null>(null);
   const displayedRows = employeeNameSort
     ? [...rows].sort((a, b) => {
@@ -19,11 +24,14 @@ const ForceLeaveApprovalTable = ({
     rows.length > 0 &&
     rows.every((row) => selectedIds.includes(row.id));
   const handleSelectAll = () => {
+    const rowIds = rows.map((row) => row.id);
     if (allSelected) {
-      onSelectionChange?.([]);
+      onSelectionChange?.(
+        selectedIds.filter((selectedId) => !rowIds.includes(selectedId)),
+      );
       return;
     }
-    onSelectionChange?.(rows.map((row) => row.id));
+    onSelectionChange?.([...new Set([...selectedIds, ...rowIds])]);
   };
   const handleSelectRow = (id: number) => {
     if (selectedIds.includes(id)) {
@@ -47,19 +55,21 @@ const ForceLeaveApprovalTable = ({
         <>
           {/* Table Header */}
           <div
-            className="min-w-[980px]
+            className={`min-w-[980px]
               grid
-              grid-cols-[1.2fr_0.75fr_1.3fr_1.5fr_0.9fr_0.9fr_0.9fr_0.7fr_50px]
+              ${columns}
               items-center
               rounded-md
               bg-[#fff1ed]
               px-4
               py-3
-            "
+            `}
           >
-            <span className="text-[13px] font-semibold text-[#9a5547]">
-              Approver Name
-            </span>
+            {!isCancellation && (
+              <span className="text-[13px] font-semibold text-[#9a5547]">
+                Approver Name
+              </span>
+            )}
             <span className="text-[13px] font-semibold text-[#9a5547]">
               Employee Id
             </span>
@@ -80,8 +90,13 @@ const ForceLeaveApprovalTable = ({
             <span className="text-[13px] font-semibold text-[#9a5547]">
               Leave Type
             </span>
+            {isCancellation && (
+              <span className="text-[13px] font-semibold text-[#9a5547]">
+                Approved By
+              </span>
+            )}
             <span className="text-[13px] font-semibold text-[#9a5547]">
-              Applied Date
+              {isCancellation ? "Approved Date" : "Applied Date"}
             </span>
             <span className="text-[13px] font-semibold text-[#9a5547]">
               From Date
@@ -92,7 +107,6 @@ const ForceLeaveApprovalTable = ({
             <span className="text-[13px] font-semibold text-[#9a5547]">
               No. of Days
             </span>
-            {/* Select All */}
             <div className="flex justify-center">
               <input
                 type="checkbox"
@@ -100,7 +114,7 @@ const ForceLeaveApprovalTable = ({
                 onChange={handleSelectAll}
                 disabled={rows.length === 0}
                 className="h-[19px] w-[19px] cursor-pointer appearance-auto rounded border-2 border-[#9a5547] bg-white opacity-100 accent-[#9a5547] disabled:cursor-not-allowed disabled:opacity-100"
-                aria-label="Select all leave approvals"
+                aria-label={`Select all leave ${isCancellation ? "cancellations" : "approvals"}`}
               />
             </div>
           </div>
@@ -115,7 +129,7 @@ const ForceLeaveApprovalTable = ({
                     key={row.id}
                     className={`
                       grid min-w-[980px]
-                      grid-cols-[1.2fr_0.75fr_1.3fr_1.5fr_0.9fr_0.9fr_0.9fr_0.7fr_50px]
+                      ${columns}
                       items-center
                       border-b
                       border-slate-100
@@ -129,19 +143,20 @@ const ForceLeaveApprovalTable = ({
                       }
                     `}
                   >
-                    {/* Approver Name */}
-                    <span
-                      className="
-                        truncate
-                        pr-3
-                        text-[13px]
-                        font-medium
-                        text-black
-                      "
-                      title={row.approverName}
-                    >
-                      {row.approverName}
-                    </span>
+                    {!isCancellation && (
+                      <span
+                        className="
+                          truncate
+                          pr-3
+                          text-[13px]
+                          font-medium
+                          text-black
+                        "
+                        title={row.approverName}
+                      >
+                        {row.approverName}
+                      </span>
+                    )}
                     {/* Employee ID */}
                     <span
                       className="
@@ -178,7 +193,15 @@ const ForceLeaveApprovalTable = ({
                     >
                       {row.leaveName}
                     </span>
-                    {/* Date */}
+                    {isCancellation && (
+                      <span
+                        className="truncate pr-3 text-[13px] text-black"
+                        title={row.approverName}
+                      >
+                        {row.approverName || "-"}
+                      </span>
+                    )}
+                    {/* Applied or approval date */}
                     <span
                       className="
                         truncate
@@ -186,9 +209,9 @@ const ForceLeaveApprovalTable = ({
                         text-[13px]
                         text-black
                       "
-                      title={row.date}
+                      title={isCancellation ? row.approvedDate ?? "" : row.date}
                     >
-                      {row.date}
+                      {isCancellation ? row.approvedDate || "-" : row.date}
                     </span>
                     {/* Leave date range */}
                     <span className="truncate pr-3 text-[13px] text-black" title={row.fromDate}>
@@ -209,14 +232,13 @@ const ForceLeaveApprovalTable = ({
                     >
                       {row.noofdaysDisplay}
                     </span>
-                    {/* Row Checkbox */}
                     <div className="flex justify-center">
                       <input
                         type="checkbox"
                         checked={selected}
                         onChange={() => handleSelectRow(row.id)}
                         className="h-[17px] w-[17px] accent-[#269BD7]"
-                        aria-label={`Select ${row.employeeName}`}
+                        aria-label={`Select ${row.employeeName} leave ${isCancellation ? "cancellation" : "approval"}`}
                       />
                     </div>
                   </div>

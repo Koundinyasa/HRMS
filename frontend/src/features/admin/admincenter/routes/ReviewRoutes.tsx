@@ -13,7 +13,7 @@ const ApplyLeaveForEmployeePage = lazy(
 
 export const ReviewRoutes = (
   <Route path="review">
-    <Route index element={<Navigate to="appliedleave" replace />} />
+    <Route index element={<Navigate to="applyleaveforemployee" replace />} />
     <Route path="appliedleave" element={<RequisitionPage />} />
     <Route path="applyleaveforemployee" element={<ApplyLeaveForEmployeePage />} />
   </Route>

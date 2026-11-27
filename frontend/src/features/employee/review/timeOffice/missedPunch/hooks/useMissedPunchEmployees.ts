@@ -174,18 +174,25 @@ export function useMissedPunch():
       [dispatch],
     );
 
+  const { fromDate, toDate } = filters;
+
   /* =======================================================
      FETCH WHEN THE DATE RANGE CHANGES
   ======================================================= */
 
   useEffect(() => {
     const schedule = window.setTimeout(() => {
-      void fetchEmployees(filters);
+      void fetchEmployees({
+        fromDate,
+        toDate,
+        searchText: "",
+      });
     }, 0);
     return () => window.clearTimeout(schedule);
   }, [
     fetchEmployees,
-    filters,
+    fromDate,
+    toDate,
   ]);
 
   /* =======================================================

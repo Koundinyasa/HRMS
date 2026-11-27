@@ -6,6 +6,7 @@ import type {
   Employee,
   PunchType,
 } from "./regularization.types";
+import type { EmployeeAttendanceOverviewDetails } from "@/features/admin/Time & Office/TimeOffice/types/timeoffice.types";
 
 // ============================================================
 // ATTENDANCE NAVIGATION
@@ -142,6 +143,8 @@ export interface AttendanceFiltersProps {
 
   managerEmployee?: Employee | null;
 
+  attendanceOverviewDetails?: EmployeeAttendanceOverviewDetails;
+
   onEmployeeChange: (
     employee: Employee,
   ) => void;
@@ -155,8 +158,6 @@ export interface AttendanceFiltersProps {
   workedShift: string;
 
   assignedPolicy: string;
-
-  assignedPattern: string;
 
   days: AttendanceDay[];
 
@@ -173,10 +174,6 @@ export interface AttendanceFiltersProps {
   ) => void;
 
   onPolicyChange: (
-    value: string,
-  ) => void;
-
-  onPatternChange: (
     value: string,
   ) => void;
 
@@ -224,6 +221,8 @@ export interface MonthlyOverviewProps {
 // ============================================================
 
 export interface PunchDetailsProps {
+  employee?: Employee | null;
+
   selectedDate: number;
 
   selectedMonthNumber: number;
@@ -248,10 +247,6 @@ export interface PunchDetailsProps {
 // Kept for the current UI.
 // The actual request API has not been supplied yet.
 // ============================================================
-
-export interface RequestStatusProps {
-  onRaiseRequest: () => void;
-}
 
 // ============================================================
 // TOAST STACK

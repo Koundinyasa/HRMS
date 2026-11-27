@@ -1,8 +1,10 @@
 import { Calendar, FileSpreadsheet } from "lucide-react";
 import noPunchesImage from "../../../../../assets/images/no punch image.png";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import type { PunchDetailsProps } from "../types/attendanceOverview.types";
 
 export default function PunchDetails({
+  employee,
   selectedDate,
   selectedMonthNumber,
   selectedYear,
@@ -11,12 +13,65 @@ export default function PunchDetails({
   punches,
   onPunchTabChange,
 }: PunchDetailsProps) {
+  const downloadPunchDetails = async () => {
+    const XLSX = await loadXlsxStyle();
+    const dateLabel = `${String(selectedDate).padStart(2, "0")}/${String(selectedMonthNumber).padStart(2, "0")}/${selectedYear}`;
+    const rows: (string | number)[][] = punchTab === "raw"
+      ? [
+          ["Punch Details"],
+          ["Employee ID", employee?.id ?? "", "Employee Name", employee?.name ?? ""],
+          ["Date", dateLabel],
+          ["Punch Type", "Time", "Source"],
+          ...(punches.length
+            ? punches.map((punch) => [punch.type, punch.time, punch.source])
+            : [["No punches recorded", "", ""]]),
+        ]
+      : [
+          ["Processed Punch Details"],
+          ["Employee ID", employee?.id ?? "", "Employee Name", employee?.name ?? ""],
+          ["Date", dateLabel],
+          ["Field", "Value"],
+          ["Shift", activeDay?.shift ?? ""],
+          ["Work Status", activeDay?.status ?? ""],
+          ["Check In", activeDay?.checkIn ?? ""],
+          ["Check Out", activeDay?.checkOut ?? ""],
+          ["Work Hours", activeDay?.workHours ?? ""],
+          ["Break Hours", activeDay?.breakHours ?? ""],
+          ["Overtime", activeDay?.overtime ?? activeDay?.overTime ?? ""],
+        ];
+    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+    worksheet["!cols"] = [{ wch: 22 }, { wch: 24 }, { wch: 32 }, { wch: 24 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Punch Details");
+
+    const bytes = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const file = new Blob([bytes], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Punch_Details_${selectedYear}-${String(selectedMonthNumber).padStart(2, "0")}-${String(selectedDate).padStart(2, "0")}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className="rounded-xl border border-black bg-white p-5 shadow-sm font-[Urbanist]">
       <div className="mb-3 flex items-center justify-between font-[Urbanist]">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700 font-[Urbanist]">
           Punch Details
-          <FileSpreadsheet className="h-4 w-4 text-emerald-700 font-[Urbanist]" />
+          <button
+            type="button"
+            onClick={() => void downloadPunchDetails()}
+            aria-label="Download Punch Details Excel"
+            title="Download Punch Details Excel"
+            className="rounded p-1 text-emerald-700 transition-colors hover:bg-emerald-50"
+          >
+            <FileSpreadsheet className="h-4 w-4 font-[Urbanist]" />
+          </button>
         </h3>
 
         <span className="flex items-center gap-1 text-xs font-medium text-sky-700 font-[Urbanist]">

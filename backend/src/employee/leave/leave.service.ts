@@ -296,10 +296,15 @@ export class LeaveService {
       const jsonValue = row[jsonColumn];
  
       if (typeof jsonValue === 'string') {
+        // An employee with no leave records gets an empty string back, which
+        // JSON.parse cannot read.
+        if (!jsonValue.trim()) {
+          return { LeaveApplications: [] };
+        }
         return JSON.parse(jsonValue);
       }
  
-      return jsonValue;
+      return jsonValue ?? { LeaveApplications: [] };
     } catch (error) {
       console.error('Error in getLeaveStatus:', error);
       throw error;

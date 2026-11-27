@@ -11,6 +11,7 @@ export const profileApi = baseApi.injectEndpoints({
       query: () => ({
         url: "/employee/profile/info",
         method: "GET",
+        cache: "no-store" as RequestCache,
       }),
     }),
   }),

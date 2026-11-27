@@ -24,6 +24,10 @@ export interface LeaveApprovalRow {
   noofdays: string;
   noofdaysDisplay: string;
   reason: string;
+  status?: string;
+  cancellationStatus?: string;
+  approvedDate?: string;
+  isCancellation?: boolean;
   branchId?: string;
   branchName?: string;
   salaryStructureId?: string;
@@ -59,6 +63,11 @@ export interface HierarchicalLeaveActionRequest {
   remarks?: string;
 }
 
+export interface CancelApprovedLeaveRequest {
+  leaveApplicationIds: number[];
+  reason?: string;
+}
+
 export interface BulkLeaveActionResult {
   success: boolean;
   message: string;
@@ -79,6 +88,7 @@ export interface CompanyDropdownData {
 
 export interface ForceLeaveApprovalTableProps {
   rows: LeaveApprovalRow[];
+  viewType: LeaveApprovalViewType;
   selectedIds?: number[];
   onSelectionChange?: (ids: number[]) => void;
   loading?: boolean;
@@ -88,6 +98,13 @@ export interface ForceLeaveApprovalRejectDialogProps {
   rows: LeaveApprovalRow[];
   onClose: () => void;
   onRejected: () => void;
+  onSubmittingChange: (isSubmitting: boolean) => void;
+}
+
+export interface ForceLeaveApprovalCancelDialogProps {
+  rows: LeaveApprovalRow[];
+  onClose: () => void;
+  onCancelled: () => void;
   onSubmittingChange: (isSubmitting: boolean) => void;
 }
 
@@ -117,23 +134,29 @@ export interface EmptyStateProps {
 }
 
 export interface ForceLeaveApprovalHeaderProps {
+  viewType: LeaveApprovalViewType;
+  showRejectAction?: boolean;
   hasSelection: boolean;
   isApproving: boolean;
   isRejecting: boolean;
+  isCancelling: boolean;
   onApprove: () => void;
   onReject: () => void;
+  onCancel: () => void;
   onExport: () => void;
 }
 
 export interface ForceLeaveApprovalFilterBarProps {
   show: boolean;
   searchValue: string;
+  fromDate: string;
+  toDate: string;
   filters: FilterValues;
   options: Record<string, FilterOption[]>;
   onSearchChange: (value: string) => void;
+  onFromDateChange: (value: string) => void;
+  onToDateChange: (value: string) => void;
   onFilterChange: (key: keyof FilterValues, value: string[]) => void;
-  onClear: () => void;
-  onClose: () => void;
 }
 
 export interface ForceLeaveApprovalRecord {

@@ -91,7 +91,6 @@ export default function ForceLeaveApprovalRejectDialog({
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {[
               ["Leave Type", rows[0].leaveName],
-              ["Leave ID", String(rows[0].id)],
               ["Employee Name", rows[0].employeeName],
               ["Applied Date", rows[0].date],
               ["From Date", rows[0].fromDate],
@@ -108,7 +107,7 @@ export default function ForceLeaveApprovalRejectDialog({
             {rows.map((row) => (
               <div key={row.id} className="grid grid-cols-[auto_1fr] gap-x-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0">
                 <span className="font-medium text-slate-800">{row.employeeName}</span>
-                <span className="text-right text-slate-600">{row.leaveName} · {row.fromDate} – {row.toDate} · ID {row.id}</span>
+                <span className="text-right text-slate-600">{row.leaveName} · {row.fromDate} – {row.toDate}</span>
               </div>
             ))}
           </div>

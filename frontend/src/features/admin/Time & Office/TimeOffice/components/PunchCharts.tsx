@@ -21,9 +21,10 @@ import type {
   IrregularityPoint,
   WorkingHoursPoint,
 } from "../types/timeoffice.types";
-
-const AXIS = { fontSize: 11, fill: "#64748B" } as const;
-
+ 
+const AXIS = { fontSize: 11, fill: "#000000" } as const;
+const AXIS_LABEL = { ...AXIS, fontWeight: 700 } as const;
+ 
 function ChartCard({
   title,
   action,
@@ -43,7 +44,7 @@ function ChartCard({
     </div>
   );
 }
-
+ 
 export function AttendanceOverviewChart({ data }: { data: AttendanceOverviewPoint[] }) {
   return (
     <ChartCard title="Attendance Overview">
@@ -52,9 +53,9 @@ export function AttendanceOverviewChart({ data }: { data: AttendanceOverviewPoin
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
           <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false}
-            label={{ value: "Number of Employees", angle: -90, position: "insideLeft", style: AXIS }} />
+            label={{ value: "Number of Employees", angle: -90, position: "insideLeft", dy: -8, style: { ...AXIS_LABEL, fontSize: 9 } }} />
           <Tooltip cursor={{ fill: "#F8FAFC" }} />
-          <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "#000000" }} />
           {ATTENDANCE_OVERVIEW_SERIES.map((series) => (
             <Bar key={series.key} dataKey={series.key} name={series.label} fill={series.color} radius={[2, 2, 0, 0]} />
           ))}
@@ -63,7 +64,7 @@ export function AttendanceOverviewChart({ data }: { data: AttendanceOverviewPoin
     </ChartCard>
   );
 }
-
+ 
 export function PunchModeChart({ data }: { data: { mode: string; count: number }[] }) {
   return (
     <ChartCard title="Punch Mode Distribution">
@@ -109,7 +110,7 @@ export function PunchModeChart({ data }: { data: { mode: string; count: number }
     </ChartCard>
   );
 }
-
+ 
 /** Late In and Early Out sit side by side under one classification selector. */
 export function IrregularityCharts({
   data,
@@ -124,14 +125,14 @@ export function IrregularityCharts({
         <h3 className="text-sm font-semibold text-slate-800">Attendance Irregularities (Last 7 Days)</h3>
         {action}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SingleBarChart data={data} dataKey="lateIn" title="Late In" color="#A78BFA" yLabel="Employee Count" />
         <SingleBarChart data={data} dataKey="earlyOut" title="Early Out" color="#38BDF8" yLabel="Employee Count" />
       </div>
     </div>
   );
 }
-
+ 
 export function WorkingHoursCharts({ data }: { data: WorkingHoursPoint[] }) {
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_3px_rgba(15,23,42,0.12)] p-4 flex h-full flex-col gap-3">
@@ -145,7 +146,7 @@ export function WorkingHoursCharts({ data }: { data: WorkingHoursPoint[] }) {
     </div>
   );
 }
-
+ 
 function SingleBarChart({
   data,
   dataKey,
@@ -168,9 +169,9 @@ function SingleBarChart({
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
           <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false}
-            label={{ value: "Date", position: "insideBottom", offset: -4, style: AXIS }} />
+            label={{ value: "Date", position: "insideBottom", offset: -4, style: AXIS_LABEL }} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false} tickFormatter={tickFormatter}
-            label={{ value: yLabel, angle: -90, position: "insideLeft", style: AXIS }} />
+            label={{ value: yLabel, angle: -90, position: "insideLeft", style: AXIS_LABEL }} />
           <Tooltip
             cursor={{ fill: "#F8FAFC" }}
             formatter={(value) => (tickFormatter ? tickFormatter(Number(value)) : String(value))}

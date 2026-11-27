@@ -66,6 +66,8 @@ export interface LeaveCalendarDay {
 export interface LeaveCalendarHeaderProps {
   selectedMonth: number;
   setSelectedMonth: Dispatch<SetStateAction<number>>;
+  selectedYear: number;
+  setSelectedYear: Dispatch<SetStateAction<number>>;
 }
 
 export interface LeaveCalendarSearchProps {

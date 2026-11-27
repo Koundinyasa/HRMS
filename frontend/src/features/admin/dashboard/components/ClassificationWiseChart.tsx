@@ -3,17 +3,24 @@ import {
   useGetClassificationDataQuery,
   useGetClassificationDropdownQuery,
 } from "../api/dashboardApi";
+import { ADMIN_DASHBOARD_POLLING_INTERVAL_MS } from "../constants/dashboard.constants";
  
 export default function ClassificationWiseChart() {
   const [classificationId, setClassificationId] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [selectedCountIndex, setSelectedCountIndex] = useState<number | null>(
+    null
+  );
   const dropdownRef = useRef<HTMLDivElement>(null);
  
   const {
     data: classificationOptions = [],
     isLoading: isDropdownLoading,
-  } = useGetClassificationDropdownQuery();
+  } = useGetClassificationDropdownQuery(undefined, {
+    pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+    refetchOnMountOrArgChange: true,
+  });
  
   useEffect(() => {
     if (classificationOptions.length > 0 && classificationId === null) {
@@ -23,7 +30,11 @@ export default function ClassificationWiseChart() {
  
   const { data, isLoading, isFetching, isError } = useGetClassificationDataQuery(
     classificationId!,
-    { skip: classificationId === null }
+    {
+      skip: classificationId === null,
+      pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+      refetchOnMountOrArgChange: true,
+    }
   );
  
   useEffect(() => {
@@ -51,7 +62,7 @@ export default function ClassificationWiseChart() {
     <div className="flex h-full w-full min-w-0 flex-col rounded-2xl border border-slate-100 bg-white px-4 pb-5 pt-5 shadow-[0_2px_6px_rgba(15,23,42,0.06),0_10px_28px_rgba(15,23,42,0.14)]">
       {/* Header */}
       <div className="mb-5 flex items-center justify-between border-b border-[#F08A8A] pb-2">
-        <h3 className="text-[15px] font-medium text-slate-900">
+<h3 className="admin-dashboard-heading">
           Classification Wise
         </h3>
  
@@ -81,6 +92,7 @@ export default function ClassificationWiseChart() {
                   key={opt.classificationId}
                   onClick={() => {
                     setClassificationId(opt.classificationId);
+                    setSelectedCountIndex(null);
                     setOpen(false);
                   }}
                   className={`w-full px-3.5 py-2 text-left text-[12px] transition hover:bg-slate-50 ${
@@ -111,7 +123,7 @@ export default function ClassificationWiseChart() {
           No data available.
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1 pt-1">
+        <div className="flex max-h-[328px] min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pr-1 pt-1">
           {items.map((item, i) => {
             const widthPct =
               item.employeeCount === 0
@@ -119,11 +131,12 @@ export default function ClassificationWiseChart() {
                 : Math.max((item.employeeCount / maxValue) * 100, 8);
  
             const isHovered = hoveredIndex === i;
+            const isCountVisible = isHovered || selectedCountIndex === i;
  
             return (
               <div
                 key={`${item.label}-${i}`}
-                className="group flex items-center gap-3"
+                className="group flex h-[18px] shrink-0 items-center gap-3"
                 onMouseEnter={() => setHoveredIndex(i)}
                 onMouseLeave={() => setHoveredIndex(null)}
               >
@@ -135,9 +148,9 @@ export default function ClassificationWiseChart() {
                 </span>
  
                 <div className="flex flex-1 items-center gap-3">
-                  <div className="relative h-[14px] flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className="relative h-[14px] min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      className="pointer-events-none h-full rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${widthPct}%`,
                         background: `linear-gradient(90deg, ${item.colorHex}cc, ${item.colorHex})`,
@@ -147,13 +160,22 @@ export default function ClassificationWiseChart() {
                         transform: isHovered ? "scaleY(1.25)" : "scaleY(1)",
                       }}
                     />
+                    <button
+                      type="button"
+                      aria-label={`Show employee count for ${item.label}`}
+                      aria-pressed={selectedCountIndex === i}
+                      onClick={() =>
+                        setSelectedCountIndex((current) =>
+                          current === i ? null : i
+                        )
+                      }
+                      className="absolute inset-0 z-10 h-full w-full appearance-none rounded-full border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                    />
                   </div>
  
                   <span
-                    className={`min-w-[32px] text-right text-[16px] font-bold tabular-nums transition-all duration-300 ${
-                      isHovered
-                        ? "scale-125 opacity-100"
-                        : "scale-75 opacity-0"
+                    className={`min-w-[32px] shrink-0 text-right text-[13px] font-bold tabular-nums transition-opacity duration-200 sm:text-[16px] ${
+                      isCountVisible ? "opacity-100" : "opacity-0"
                     }`}
                     style={{ color: item.colorHex }}
                   >
@@ -168,4 +190,3 @@ export default function ClassificationWiseChart() {
     </div>
   );
 }
- 

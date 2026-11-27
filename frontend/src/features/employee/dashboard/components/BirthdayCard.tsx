@@ -9,8 +9,14 @@ import { toast } from "react-toastify";
 import type { UpcomingEvent } from "../types/dashboard.types";
  
 type CelebrationEvent = UpcomingEvent & { EmployeeID?: string };
-export default function CelebrationsCard() {
-  const { profileData } = useDashboard();
+type CelebrationCardProps = {
+  profilePollingInterval?: number;
+};
+ 
+export default function CelebrationsCard({
+  profilePollingInterval,
+}: CelebrationCardProps) {
+  const { profileData } = useDashboard({ profilePollingInterval });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [openWishModal, setOpenWishModal] = useState(false);
   const [openAllCelebrations, setOpenAllCelebrations,] = useState(false);
@@ -119,7 +125,7 @@ export default function CelebrationsCard() {
         <div>
  
           <h3
-            className="text-lg font-semibold"
+            className="admin-dashboard-heading text-lg font-semibold"
             style={{
               color:
                 "var(--primary-color)",
@@ -128,7 +134,7 @@ export default function CelebrationsCard() {
             Celebrations
           </h3>
  
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="employee-dashboard-anniversary-subtitle text-xs text-slate-500 mt-1">
             Birthdays & Work Anniversaries
           </p>
  
@@ -658,7 +664,10 @@ export default function CelebrationsCard() {
                         {/* Employee Details */}
  
                         <div className="min-w-0 flex-1">
-                          <h3 className="font-semibold text-slate-800 break-words">
+                          <h3
+                            title={item.FullName}
+                            className="truncate whitespace-nowrap font-semibold text-slate-800"
+                          >
                             {item.FullName}
                           </h3>
  
@@ -788,5 +797,3 @@ export default function CelebrationsCard() {
     </div>
   );
 }
- 
- 

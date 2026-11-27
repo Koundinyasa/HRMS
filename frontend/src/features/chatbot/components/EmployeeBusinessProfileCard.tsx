@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import type {
   EmployeeBusinessProfile,
   EmployeeProfileField,
@@ -652,7 +650,15 @@ function EmployeePhoto({
   );
 }
  
-function downloadEmployeeProfilePdf(profile: EmployeeBusinessProfile): void {
+// The PDF libraries are loaded only when "Download PDF" is clicked, so they
+// are not part of the main bundle every page downloads.
+async function downloadEmployeeProfilePdf(
+  profile: EmployeeBusinessProfile,
+): Promise<void> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const document = new jsPDF();
   const { identity } = profile;
   const personalFields = getPersonalFields(profile);
@@ -995,14 +1001,12 @@ export default function EmployeeBusinessProfileCard({
             type="button"
             style={GRADIENT_STYLE}
             onClick={() => {
-              try {
-                setDownloadError(null);
-                downloadEmployeeProfilePdf(profile);
-              } catch {
+              setDownloadError(null);
+              void downloadEmployeeProfilePdf(profile).catch(() => {
                 setDownloadError(
                   "Unable to generate the employee profile PDF.",
                 );
-              }
+              });
             }}
             className="rounded-xl border-none px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-color)]"
           >

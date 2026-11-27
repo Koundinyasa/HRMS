@@ -16,7 +16,10 @@ export const useAssetManagement = () => {
 
   const { data: assetTypes = [] } = useGetAssetTypesQuery();
   const { data: historyResponse, isLoading: isHistoryLoading } =
-    useGetAssetHistoryQuery();
+    useGetAssetHistoryQuery(undefined, {
+      refetchOnFocus: true,
+      refetchOnMountOrArgChange: true,
+    });
   const historySection =
     historyResponse?.sections.find(
       (section) => section.title === "Asset Allocation History",
@@ -27,7 +30,10 @@ export const useAssetManagement = () => {
     data: requestStatusResponse,
     isLoading: isPendingLoading,
     isError,
-  } = useGetMyAssetRequestStatusQuery();
+  } = useGetMyAssetRequestStatusQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  });
 
   const myPendingRequests = [
     ...(requestStatusResponse?.AssetRequests ?? []),

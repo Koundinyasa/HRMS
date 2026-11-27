@@ -1,11 +1,19 @@
 import { useMemo, useState } from "react";
-import * as XLSX from "xlsx";
+import { ArrowLeft } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import { saveAs } from "file-saver";
 import { FaFileExcel } from "react-icons/fa";
 import { useMonthlyLeaveCalendar } from "../hooks/useMonthlyLeaveCalendar";
-import { getEmployeeId, getEmployeeName, summarizeAttendance } from "../constants/leaveCalendar.constants";
+import {
+  getEmployeeId,
+  getEmployeeName,
+  summarizeAttendance,
+} from "../constants/leaveCalendar.constants";
 import type { AttendanceHistoryEmployee } from "../types/leavecalendar.types";
 export default function LeaveCalendarHistory() {
+  const navigate = useNavigate();
+  const { domain } = useParams();
   // Same default month as LeaveCalendar.tsx - the current month
   const [selectedMonth] = useState(new Date().getMonth());
   const companyId = 1; // TODO: source from the authenticated user's company context
@@ -40,7 +48,8 @@ export default function LeaveCalendarHistory() {
   // ===============================
   // Export to Excel
   // ===============================
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    const XLSX = await loadXlsx();
     const exportData = employees.map((employee) => ({
       "Employee ID": employee.employeeId,
       "Employee Name": employee.employeeName,
@@ -67,15 +76,35 @@ export default function LeaveCalendarHistory() {
           <h2 className="text-sm font-semibold text-blue-600 sm:text-base md:text-xl font-[Urbanist]">
             Attendance History
           </h2>
-          <button
-            onClick={exportToExcel}
-            disabled={employees.length === 0}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-green-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 font-[Urbanist]"
-            title="Export Excel"
-            type="button"
-          >
-            <FaFileExcel size={22} className="text-green-600 sm:size-[26px] font-[Urbanist]" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  domain
+                    ? `/${domain}/employee/Regularization/Attendance`
+                    : "/employee/Regularization/Attendance",
+                )
+              }
+              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 sm:h-9 sm:text-sm"
+              aria-label="Back to leave calendar"
+            >
+              <ArrowLeft size={16} />
+              Back
+            </button>
+            <button
+              onClick={exportToExcel}
+              disabled={employees.length === 0}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-green-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 font-[Urbanist]"
+              title="Export Excel"
+              type="button"
+            >
+              <FaFileExcel
+                size={22}
+                className="text-green-600 sm:size-[26px] font-[Urbanist]"
+              />
+            </button>
+          </div>
         </div>
         {/* Loading State */}
         {isLoading && (

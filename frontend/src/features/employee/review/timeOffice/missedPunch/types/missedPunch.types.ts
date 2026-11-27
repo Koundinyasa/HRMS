@@ -64,6 +64,8 @@ export interface MissedPunchTableProps {
 
   isLoading: boolean;
 
+  showPagination?: boolean;
+
   onAction: (
     employee: MissedPunchEmployee,
   ) => void;

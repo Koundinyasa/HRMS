@@ -11,6 +11,7 @@ import type {
   RawPunchParams,
   ReportingEmployee,
 } from "../types/regularization.types";
+import type { EmployeeAttendanceOverviewDetails } from "@/features/admin/Time & Office/TimeOffice/types/timeoffice.types";
 
 export const regularizationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -140,6 +141,47 @@ export const regularizationApi = baseApi.injectEndpoints({
         }
 
         return [];
+      },
+    }),
+
+    getEmployeeAttendanceOverviewDetails: builder.query<
+      EmployeeAttendanceOverviewDetails,
+      { employeeId: string; attendanceDate?: string }
+    >({
+      query: ({ employeeId, attendanceDate }) => ({
+        url: "/review/employee-attendance-overview-details",
+        method: "GET",
+        params: {
+          employeeId,
+          ...(attendanceDate ? { attendanceDate } : {}),
+        },
+      }),
+      transformResponse: (response: unknown): EmployeeAttendanceOverviewDetails => {
+        let payload = response;
+        // Review endpoint returns { success, data: { ...detail recordsets } }.
+        if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+          const envelope = payload as Record<string, unknown>;
+          if (envelope.data && typeof envelope.data === "object") {
+            payload = envelope.data;
+          }
+        }
+
+        const data = payload && typeof payload === "object" && !Array.isArray(payload)
+          ? payload as Record<string, unknown>
+          : {};
+        const rows = (value: unknown): Record<string, unknown>[] =>
+          Array.isArray(value)
+            ? value.filter((row): row is Record<string, unknown> =>
+                Boolean(row && typeof row === "object" && !Array.isArray(row)),
+              )
+            : [];
+
+        return {
+          employeeDetails: rows(data.employeeDetails),
+          assignedShiftDetails: rows(data.assignedShiftDetails),
+          workedShiftDetails: rows(data.workedShiftDetails),
+          attendancePolicy: rows(data.attendancePolicy),
+        };
       },
     }),
 
@@ -290,6 +332,7 @@ export const {
   useLazyGetEmployeeMonthlyAttendanceDetailsQuery,
 
   useGetEmployeeAttendanceOverviewQuery,
+  useGetEmployeeAttendanceOverviewDetailsQuery,
   useLazyGetEmployeeAttendanceOverviewQuery,
 
   useGetEmployeePunchDashboardQuery,

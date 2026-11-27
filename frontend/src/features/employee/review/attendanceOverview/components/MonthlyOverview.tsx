@@ -1,4 +1,12 @@
-import { Calendar, CheckCircle2, XCircle, ArrowRight, ArrowLeft, History } from "lucide-react";
+import {
+  Calendar,
+  CheckCircle2,
+  History,
+  LogIn,
+  LogOut,
+  Timer,
+  XCircle,
+} from "lucide-react";
 
 import type {
   MonthlyOverviewProps,
@@ -44,10 +52,11 @@ export default function MonthlyOverview({
       case "Absent Days":
         return <XCircle className="h-4 w-4 font-[Urbanist]" />;
       case "Early In":
+        return <LogIn className="h-4 w-4 font-[Urbanist]" />;
       case "Late In":
-        return <ArrowRight className="h-4 w-4 font-[Urbanist]" />;
+        return <Timer className="h-4 w-4 font-[Urbanist]" />;
       case "Early Out":
-        return <ArrowLeft className="h-4 w-4 font-[Urbanist]" />;
+        return <LogOut className="h-4 w-4 font-[Urbanist]" />;
       default:
         return <History className="h-4 w-4 font-[Urbanist]" />;
     }

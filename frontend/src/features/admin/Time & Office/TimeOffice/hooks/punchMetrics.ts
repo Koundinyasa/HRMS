@@ -33,7 +33,7 @@ export const toRow = (record: PunchRecord): PunchRow => {
 
   return {
     ...record,
-    lateInMins: checkIn !== undefined && checkIn > shiftStart ? checkIn - shiftStart : undefined,
+    lateInMins: record.lateInMins ?? (checkIn !== undefined && checkIn > shiftStart ? checkIn - shiftStart : undefined),
     earlyInMins: checkIn !== undefined && checkIn < shiftStart ? shiftStart - checkIn : undefined,
     earlyOutMins: checkOut !== undefined && checkOut < shiftEnd ? shiftEnd - checkOut : undefined,
   };
@@ -49,15 +49,19 @@ export const applyFilters = (rows: PunchRow[], filters: PunchFilters) => {
   return rows.filter((row) => {
     if (
       search &&
-      !row.employeeName.toLowerCase().includes(search) &&
-      !row.employeeId.toLowerCase().includes(search)
+      !Object.values(row).some((value) =>
+        String(value ?? "").toLowerCase().includes(search),
+      )
     ) {
       return false;
     }
 
     return PUNCH_FILTER_FIELDS.every((field) => {
       const selected = filters[field.filterKey as keyof PunchFilters];
-      return !selected || String(row[field.value]) === selected;
+      if (!selected) return true;
+      return Array.isArray(selected)
+        ? selected.includes(String(row[field.value]))
+        : String(row[field.value]) === selected;
     });
   });
 };

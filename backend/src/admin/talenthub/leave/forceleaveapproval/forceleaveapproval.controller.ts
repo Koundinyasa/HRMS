@@ -14,7 +14,8 @@ import { Roles } from '../../../../common/decorators/roles.decorator';
 import { ADMIN_PORTAL_ROLES } from '../../../../common/constants/roles';
 import { RequiresMenu } from '../../../../common/decorators/module-gate.decorator';
 import { MenuCode } from '../../../../common/constants/menu-codes';
-
+import { GetApprovedLeaveApplicationsDto } from './dto/get-approved-leave-applications.dto';
+import { CancelApprovedLeaveDto } from './dto/cancel-approved-leave.dto';
 @Roles(...ADMIN_PORTAL_ROLES)
 @RequiresMenu(MenuCode.ForceLeaveApproval)
 @Controller('admin/ta/leave/forceleaveapproval')
@@ -52,9 +53,10 @@ export class ForceLeaveApprovalController {
     @Body() dto: BulkHierarchicalLeaveActionDto,
   ) {
     return this.forceLeaveApprovalService.bulkHierarchicalLeaveAction(
-      dto,
+      dto.approvalIds,
       req.user.employeeId,
-      Number(req.user.companyId),
+      dto.actionStatusId,
+      dto.remarks,
     );
   }
 
@@ -99,5 +101,31 @@ async getLeaveApproval(
 @Get('company-dropdown')
 async getCompanyDropdownData(@Req() req: any) {
   return this.forceLeaveApprovalService.getCompanyDropdownData(req.user.companyId);
+}
+// ==========================================
+// Get Approved Leave Applications
+// ==========================================
+@Get('approved-applications')
+async getApprovedLeaveApplications(
+  @Req() req: any,
+  @Query() dto: GetApprovedLeaveApplicationsDto,
+) {
+  return this.forceLeaveApprovalService.getApprovedLeaveApplications(
+    dto,
+    Number(req.user.companyId),
+  );
+}
+// ==========================================
+// Cancel Approved Leave Requests
+// ==========================================
+@Post('cancel-approved')
+async cancelApprovedLeaveRequests(
+  @Req() req: any,
+  @Body() dto: CancelApprovedLeaveDto,
+) {
+  return this.forceLeaveApprovalService.cancelApprovedLeaveRequests(
+    dto,
+    req.user.employeeId,
+  );
 }
 }

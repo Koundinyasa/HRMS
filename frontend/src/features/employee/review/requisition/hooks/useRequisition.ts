@@ -8,8 +8,7 @@ import { toast } from "react-toastify";
 
 import {
   useGetPendingLeaveRequestsMutation,
-  useApproveLeaveRequestsMutation,
-  useRejectLeaveRequestsMutation,
+  useBulkLeaveActionMutation,
 } from "../api/requisitionApi";
 
 import {
@@ -126,6 +125,10 @@ const mapRequest = (
       item.FromDate ?? item.fromDate ?? ""
     ),
 
+    toDate: String(
+      item.ToDate ?? item.toDate ?? item.FromDate ?? item.fromDate ?? ""
+    ),
+
     days: getNumber(
       item.NoDays,
       item.NoOfDays
@@ -154,11 +157,8 @@ export const useRequisition = () => {
     },
   ] = useGetPendingLeaveRequestsMutation();
 
-  const [approveLeaveRequests] =
-    useApproveLeaveRequestsMutation();
-
-  const [rejectLeaveRequests] =
-    useRejectLeaveRequestsMutation();
+  const [bulkLeaveAction] =
+    useBulkLeaveActionMutation();
 
   const [search, setSearch] = useState("");
 
@@ -282,33 +282,44 @@ export const useRequisition = () => {
     setActionLoading(true);
 
     try {
-      for (const item of selectedRequests) {
-        const payload = {
-          approvalId: item.approvalId,
-          ...(action === "rejected"
-            ? { remarks: rejectionRemarks[item.id].trim() }
-            : {}),
-        };
+      // One call for all selected leaves (same remark for every leave).
+      const remarks =
+        action === "rejected"
+          ? rejectionRemarks[selectedRequests[0].id].trim()
+          : undefined;
 
-        if (action === "approved") {
-          await approveLeaveRequests(payload).unwrap();
-        } else {
-          await rejectLeaveRequests(payload).unwrap();
-        }
-      }
+      const result = await bulkLeaveAction({
+        approvalIds: selectedRequests.map((item) => item.approvalId),
+        actionStatusId: action === "approved" ? 4 : 5,
+        ...(remarks ? { remarks } : {}),
+      }).unwrap();
 
-      setSelectedIds([]);
-
-      toast.success(
-        action === "approved"
+      const successCount = Number(result?.successCount ?? 0);
+      const failureCount = Number(result?.failureCount ?? 0);
+      const message =
+        result?.message ||
+        (action === "approved"
           ? "Leave request approved."
-          : "Leave request rejected.",
-      );
+          : "Leave request rejected.");
 
       try {
         await refetch().unwrap();
       } catch (refreshError) {
         console.warn("Leave request status refresh failed.", refreshError);
+      }
+
+      if (successCount === 0) {
+        setActionError(message);
+        toast.error(message);
+        return [];
+      }
+
+      setSelectedIds([]);
+
+      if (failureCount > 0) {
+        toast.warning(message);
+      } else {
+        toast.success(message);
       }
 
       return selectedRequests;

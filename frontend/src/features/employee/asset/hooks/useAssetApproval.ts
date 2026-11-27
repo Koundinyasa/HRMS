@@ -35,7 +35,9 @@ export const useAssetApproval = () => {
   data: pendingResponse,
   isLoading,
   isError,
-} = useGetPendingAssetRequestsQuery();
+} = useGetPendingAssetRequestsQuery(undefined, {
+  refetchOnMountOrArgChange: true,
+});
 const pendingSection =
   pendingResponse?.sections.find(
     (section) => section.title === "Pending Asset Requests"

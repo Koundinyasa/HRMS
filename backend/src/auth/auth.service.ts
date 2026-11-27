@@ -1201,42 +1201,170 @@ export class AuthService {
     }
   }
 
-  async sendWish(senderEmployeeId: string, dto: SendWishDto) {
+  // ================= SEND WISH CELEBRATION =================
+  async sendWishCelebration(senderEmployeeId: string, dto: SendWishDto) {
     const pool = await this.dbService.connect();
+ 
+    // 1. Fetch recipient event information
     const result = await pool
       .request()
       .input('EmployeeID', dto.employeeId)
       .execute('USP_GetUserInfo');
-
-    const employee = result.recordset?.[0];
+ 
+    const eventRecordset = result.recordsets?.[4] || [];
+ 
+    const requestedEmployeeId = String(dto.employeeId).trim().toUpperCase();
+    const requestedEventType = String(dto.eventType)
+      .trim()
+      .toUpperCase()
+      .replace(/_/g, ' ');
+ 
+    const employee = eventRecordset.find(
+      (item: any) =>
+        String(item.EmployeeID ?? '')
+          .trim()
+          .toUpperCase() === requestedEmployeeId &&
+        String(item.EventName ?? '')
+          .trim()
+          .toUpperCase() === requestedEventType,
+    );
+ 
+    // console.log('STEP 1 - EVENT RESULT SET [4]:', eventRecordset);
+    // console.log('STEP 1 - SELECTED EMPLOYEE EVENT:', employee);
+ 
     if (!employee) {
-      throw new NotFoundException('Employee not found');
+      throw new NotFoundException(
+        `No ${dto.eventType} event found for employee ${dto.employeeId}`,
+      );
     }
+ 
     if (!employee.Email) {
       throw new BadRequestException('Employee does not have an email address');
     }
-
+ 
+    // 2. Fetch sender information
     const senderResult = await pool
       .request()
       .input('EmployeeID', senderEmployeeId)
       .execute('USP_GetUserInfo');
+ 
     const sender = senderResult.recordset?.[0];
+ 
+    // console.log('STEP 2 - SENDER DATA FROM DB:', sender);
+ 
     if (!sender) {
       throw new NotFoundException('Sender not found');
     }
-
+ 
+    // 3. Select MSG91 template dynamically
+    let templateId: string | undefined;
+ 
+    switch (requestedEventType) {
+      case 'BIRTHDAY':
+        templateId = this.config.get<string>('MSG91_CELEBRATION_TEMPLATE_ID');
+        break;
+ 
+      case 'WORK ANNIVERSARY':
+        templateId = this.config.get<string>(
+          'MSG91_WORK_ANNIVERSARY_TEMPLATE_ID',
+        );
+        break;
+ 
+      default:
+        throw new BadRequestException(
+          'Event type must be Birthday or Work Anniversary',
+        );
+    }
+ 
+    if (!templateId?.trim()) {
+      throw new InternalServerErrorException(
+        `MSG91 template ID is not configured for ${requestedEventType}`,
+      );
+    }
+ 
+    // 4. Format dates without shifting the date due to timezone
+    const formatDate = (value: any): string => {
+      if (!value) return '';
+ 
+      const date = new Date(value);
+ 
+      if (isNaN(date.getTime())) {
+        return String(value);
+      }
+ 
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      }).format(date);
+    };
+ 
+    // 5. Calculate completed years of service
+    const calculateYears = (joiningDate: any, eventDate: any): string => {
+      if (!joiningDate || !eventDate) return '0';
+ 
+      const joining = new Date(joiningDate);
+      const event = new Date(eventDate);
+ 
+      if (isNaN(joining.getTime()) || isNaN(event.getTime())) {
+        return '0';
+      }
+ 
+      return String(event.getFullYear() - joining.getFullYear());
+    };
+ 
+    // 6. Map variables based on event type
+    const variables: Record<string, string> =
+      requestedEventType === 'BIRTHDAY'
+        ? {
+            employee_name: employee.FullName || 'Employee',
+            companycode: employee.CompanyCode || '',
+            companyname: employee.CompanyName || '',
+            birthdaydate: formatDate(employee.DOB),
+            joiningdate: formatDate(employee.DOJ),
+            department: employee.Department || '',
+            employeename: employee.FullName || 'Employee',
+            sendername: sender.FullName || 'HRMS Team',
+            senderinitials: sender.ShortName || '',
+            senderdesignation: sender.Designation || '',
+            custommessage: dto.message || 'Wishing you happiness and success!',
+          }
+        : {
+            employeename: employee.FullName || 'Employee',
+            companycode: employee.CompanyCode || '',
+            companyname: employee.CompanyName || '',
+            years: calculateYears(employee.DOJ, employee.EventDate),
+            joiningdate: formatDate(employee.DOJ),
+            department: employee.Department || '',
+            sendername: sender.FullName || 'HRMS Team',
+            senderinitials: sender.ShortName || '',
+            senderdesignation: sender.Designation || '',
+            custommessage:
+              dto.message ||
+              'Congratulations on your work anniversary! Thank you for your dedication and contributions.',
+          };
+ 
+    // console.log('STEP 3 - SELECTED TEMPLATE:', templateId);
+    // console.log('STEP 4 - MAPPED MSG91 VARIABLES:', variables);
+ 
+    // 7. Send email using MSG91
     await this.mailService.sendCelebrationWish(
       employee.Email,
-      employee.FullName,
+      employee.FullName || 'Employee',
       dto.eventType,
-      dto.message,
-      sender.FullName,
-      sender.Email,
+      dto.message || '',
+      sender.FullName || 'HRMS Team',
+      sender.Email || '',
+      variables,
+      templateId,
     );
-
+ 
+    // 8. Return success
     return {
       success: true,
-      message: 'Wish sent successfully',
+      message: `${dto.eventType} wish sent successfully`,
     };
   }
+  
 }

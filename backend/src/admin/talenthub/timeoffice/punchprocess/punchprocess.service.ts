@@ -1,6 +1,7 @@
-import { Injectable, InternalServerErrorException,BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 
 import { DatabaseService } from '../../../../database/database.service';
+import { GetAttendanceOverviewDetailsDto } from './dto/get-attendance-overview-details.dto';
 
 import { GetAttendanceDashboardDto } from './dto/get-attendance-dashboard.dto';
 import { GetYesterdayPresentCountDto } from './dto/get-yesterday-present-count.dto';
@@ -19,6 +20,8 @@ import { ProcessHistoryDto } from './dto/process-history.dto';
 import { AttendanceProcessingDashboardDto } from './dto/attendance-processing-dashboard.dto';
 import * as sql from 'mssql';
 import { EmployeeMonthlyAttendanceDetailsDto } from './dto/employee-monthly-attendance-details.dto';
+import { GetEmployeeRawPunchesDto } from './dto/get-employee-raw-punches.dto';
+import { ManualPunchRegularizationDto } from './dto/manual-punch-regularization.dto';
 
 @Injectable()
 export class PunchProcessService {
@@ -36,55 +39,36 @@ export class PunchProcessService {
   // Attendance Dashboard Counts
   //==========================================================
 
-  async getAttendanceDashboardCounts(companyId: number) {
+ async getAttendanceDashboardCounts(
+  companyId: number,
+  date?: string,
+) {
   try {
     const pool = await this.databaseService.connect();
 
-    const todayResult = await pool
+    const result = await pool
       .request()
       .input('CompanyID', companyId)
-      .input('Date', null)
+      .input('Date', date || null)
       .execute('usp_GetAttendanceDashboardCounts');
 
-    const yesterdayResult = await pool
-      .request()
-      .input('CompanyID', companyId)
-      .input('Date', new Date(Date.now() - 24 * 60 * 60 * 1000))
-      .execute('usp_GetAttendanceDashboardCounts');
+    const latestPunch = result.recordsets?.[0]?.[0] ?? {};
+    const dateInfo = result.recordsets?.[1]?.[0] ?? {};
+    const counts = result.recordsets?.[2]?.[0] ?? {};
 
-    const latestPunchResult = await pool
-      .request()
-      .input('CompanyID', sql.Int, companyId)
-      .query(`
-        SELECT MAX(RP.PunchTimestamp) AS LatestPunchIntegratedAt
-        FROM dbo.RawPunches RP WITH (NOLOCK)
-        INNER JOIN dbo.Employee E WITH (NOLOCK)
-          ON LTRIM(RTRIM(E.EmployeeID)) = LTRIM(RTRIM(RP.EmployeeID))
-        WHERE E.CompanyID = @CompanyID
-          AND ISNULL(E.Deleted, 0) = 0
-      `);
-
-    const today = todayResult.recordset?.[0] ?? {};
-    const yesterday = yesterdayResult.recordset?.[0] ?? {};
-    const latestPunchIntegratedAt = latestPunchResult.recordset?.[0]?.LatestPunchIntegratedAt ?? null;
-    
+    if (counts.StatusCode) {
+      return counts;
+    }
 
     return {
-      today: {
-        ...today,
-        LatestPunchIntegratedAt: latestPunchIntegratedAt,
-        SelectedDate:
-          this.toDateOnlyIST(today.SelectedDate) ??
-          today.SelectedDate,
-      },
-      yesterday: {
-        ...yesterday,
-        LatestPunchIntegratedAt: latestPunchIntegratedAt,
-        SelectedDate:
-          this.toDateOnlyIST(yesterday.SelectedDate) ??
-          yesterday.SelectedDate,
-      },
+      latestPunchIntegratedAt: latestPunch.LatestPunchIntegratedAt,
+      dayName: dateInfo.DayName,
+      displayDate: dateInfo.DisplayDate,
+      ...counts,
+      SelectedDate: this.toDateOnlyIST(counts.SelectedDate)
+        ?? counts.SelectedDate,
     };
+
   } catch (error) {
     console.error(
       'Error while fetching attendance dashboard counts:',
@@ -96,53 +80,38 @@ export class PunchProcessService {
     );
   }
 }
-  // =====================================================
+// =====================================================
   // YESTERDAY PRESENT COUNT
   // =====================================================
-
-  async getYesterdayPresentCount(companyId: number, dto: GetYesterdayPresentCountDto) {
+ 
+ async getYesterdayPresentCount(
+  companyId: number,
+  dto: GetYesterdayPresentCountDto,
+) {
   try {
     const pool = await this.databaseService.connect();
-
+ 
     const result = await pool
       .request()
       .input('CompanyID', companyId)
       .input('Date', dto.date ?? null)
       .execute('USP_GetYesterdayPresentEmployees');
-
-    const record = result.recordset?.[0] ?? {};
-
-    return {
+ 
+    return (result.recordset ?? []).map((record) => ({
       ...record,
       AttendanceDate:
         this.toDateOnlyIST(record.AttendanceDate) ??
         record.AttendanceDate,
-    };
-  } catch (error) {
-    console.error('Error while fetching yesterday present count:', error);
-
-    throw new InternalServerErrorException(
-      'Unable to fetch yesterday present count.',
-    );
-  }
-}
-
-async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCountDto) {
-  try {
-    const pool = await this.databaseService.connect();
-    const result = await pool
-      .request()
-      .input('CompanyID', sql.Int, companyId)
-      .input('Date', sql.Date, dto.date ? new Date(`${dto.date}T00:00:00`) : null)
-      .execute('USP_GetYesterdayPresentEmployees');
-
-    return (result.recordset ?? []).map((record) => ({
-      ...record,
-      AttendanceDate: this.toDateOnlyIST(record.AttendanceDate) ?? record.AttendanceDate,
     }));
   } catch (error) {
-    console.error('Error while fetching yesterday present employees:', error);
-    throw new InternalServerErrorException('Unable to fetch yesterday present employees.');
+    console.error(
+      'Error while fetching yesterday present employees:',
+      error,
+    );
+ 
+    throw new InternalServerErrorException(
+      'Unable to fetch yesterday present employees.',
+    );
   }
 }
 
@@ -165,7 +134,7 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
         success: true,
         message: 'Absent employees retrieved successfully',
         data: result.recordset,
-      }; 
+      };
     } catch (error) {
       console.error('Error fetching yesterday absent employees:', error);
 
@@ -228,7 +197,7 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
         message: 'Late in employees retrieved successfully',
         data: result.recordset,
       };
-      
+
     } catch (error) {
       console.error('Error fetching late in employees:', error);
 
@@ -315,9 +284,9 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
   try {
 
     const pool = await this.databaseService.connect();
- 
+
     const request = pool.request();
- 
+
     request.input('CompanyID', sql.Int, companyId);
 
     request.input(
@@ -329,13 +298,13 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
       dto.attendanceDate || null,
 
     );
- 
+
     const result = await request.execute(
 
       'USP_GetYetToLoginEmployees',
 
     );
- 
+
     console.log(
 
       'Result-set row counts:',
@@ -347,7 +316,7 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
         : [],
 
     );
- 
+
     return {
 
       success: true,
@@ -361,7 +330,7 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
   } catch (error) {
 
     console.error('Error fetching yet to login employees:', error);
- 
+
     throw new InternalServerErrorException(
 
       'Failed to retrieve yet to login employees',
@@ -371,7 +340,7 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
   }
 
 }
- 
+
   // =====================================================
   // LOGGED IN EMPLOYEES
   // =====================================================
@@ -410,13 +379,14 @@ async getYesterdayPresentEmployees(companyId: number, dto: GetYesterdayPresentCo
   // =====================================================
   // AVERAGE OT WORK HOURS
   // =====================================================
-async getAverageOtWorkHours(companyId: number) {
+async getAverageOtWorkHours(companyId: number, dto: GetAverageOtWorkHoursDto) {
   try {
     const pool = await this.databaseService.connect();
 
     const result = await pool
       .request()
       .input('CompanyID', sql.Int, companyId)
+      .input('ToDate', sql.Date, dto.toDate || null)
       .execute('USP_GetAverageOtWorkHours');
 
     const workHours = (result.recordsets?.[0] || []).map(
@@ -450,14 +420,14 @@ async getAverageOtWorkHours(companyId: number) {
   // LATE IN / EARLY OUT GRAPH
   // =====================================================
 
-  async getLateInEarlyOutGraph(companyId: number) {
+  async getLateInEarlyOutGraph(companyId: number, dto: GetLateInEarlyOutGraphDto) {
     try {
       const pool = await this.databaseService.connect();
 
       const result = await pool
         .request()
         .input('CompanyID', sql.Int, companyId)
-        .input('Date', sql.Date, null)
+        .input('Date', sql.Date, dto.date || null)
         .execute('USP_GetLateInEarlyOutGraph');
 
       return {
@@ -585,22 +555,90 @@ async getAverageOtWorkHours(companyId: number) {
   // ATTENDANCE DASHBOARD OVERVIEW  (FIXED DATE FORMAT)
   // =====================================================
 
-  async getAttendanceDashboardOverview(companyId: number) {
+  async getAttendanceDashboardOverview(
+    companyId: number,
+    dto: GetAttendanceDashboardOverviewDto,
+  ) {
     try {
       const pool = await this.databaseService.connect();
 
       const result = await pool
         .request()
         .input('CompanyID', sql.Int, companyId)
-        .input('ToDate', sql.Date, null)
+        .input('ToDate', sql.Date, dto.toDate || null)
         .execute('USP_GetAttendanceDashboardOverview');
 
-      const attendanceOverview = (result.recordsets?.[0] || []).map(
-        (row: Record<string, unknown>) => ({
-          ...row,
-          Date: this.toDateOnlyIST(row.Date ?? row.date) ?? row.Date,
-        }),
-      );
+      let attendanceOverview: Record<string, unknown>[];
+      if (dto.toDate) {
+        const selectedDate = dto.toDate.slice(0, 10);
+        const [year, month, day] = selectedDate.split('-').map(Number);
+        const dates = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(Date.UTC(year, month - 1, day - 6 + index));
+          return date.toISOString().slice(0, 10);
+        });
+        const dailyResults = await Promise.all(
+          dates.map((date) =>
+            pool
+              .request()
+              .input('CompanyID', sql.Int, companyId)
+              .input('Date', sql.Date, new Date(`${date}T00:00:00`))
+              .execute('usp_GetAttendanceDashboardCounts'),
+          ),
+        );
+        const getCount = (record: Record<string, unknown>, fields: string[]) => {
+          const candidates = new Set(
+            fields.map((field) => field.replace(/[^a-z0-9]/gi, '').toLowerCase()),
+          );
+          const key = Object.keys(record).find((field) =>
+            candidates.has(field.replace(/[^a-z0-9]/gi, '').toLowerCase()),
+          );
+          const value = key ? Number(record[key]) : 0;
+          return Number.isFinite(value) ? value : 0;
+        };
+
+        attendanceOverview = dailyResults.map((dailyResult, index) => {
+          const record = dailyResult.recordset?.[0] ?? {};
+          return {
+            Date: dates[index],
+            Present: getCount(record, [
+              'present',
+              'presentCount',
+              'presentEmployees',
+              'presentEmployeeCount',
+            ]),
+            Absent: getCount(record, [
+              'absent',
+              'absentCount',
+              'absentEmployees',
+              'absentEmployeeCount',
+            ]),
+            Leave: getCount(record, [
+              'onLeave',
+              'onLeaveCount',
+              'onLeaveEmployees',
+              'leaveCount',
+            ]),
+            WeekOff: getCount(record, [
+              'weekOff',
+              'weekOffCount',
+              'weekOffEmployees',
+            ]),
+            GeneralHoliday: getCount(record, [
+              'holiday',
+              'holidayCount',
+              'holidayEmployees',
+              'generalHoliday',
+            ]),
+          };
+        });
+      } else {
+        attendanceOverview = (result.recordsets?.[0] || []).map(
+          (row: Record<string, unknown>) => ({
+            ...row,
+            Date: this.toDateOnlyIST(row.Date ?? row.date) ?? row.Date,
+          }),
+        );
+      }
 
       return {
         success: true,
@@ -619,7 +657,7 @@ async getAverageOtWorkHours(companyId: number) {
     }
   }
 //===================================
-// employeerawpunches 
+// employeerawpunches
 //===================================
 
   async getEmployeeRawPunches(
@@ -627,7 +665,7 @@ async getAverageOtWorkHours(companyId: number) {
     date?: string,
   ) {
     const pool = await this.databaseService.connect();
- 
+
     const result = await pool
       .request()
       .input(
@@ -643,12 +681,12 @@ async getAverageOtWorkHours(companyId: number) {
           : null,
       )
       .execute('USP_GetEmployeeRawPunches');
- 
+
     return result.recordset;
   }
- 
+
 //=============================================
-//holiday and week off 
+//holiday and week off
 //============================================
 async getHolidayWeekOffEmployees(
   companyId: number,
@@ -793,7 +831,7 @@ async getEmployeeDashboardDetails(
 }
 
 //=================================================
-// Attendace overview 
+// Attendace overview
 //===============================================
 async getEmployeeAttendanceOverview(
   employeeId: string,
@@ -834,7 +872,7 @@ async getEmployeesByCompany(
   branchId?: number,
 ) {
   const pool = await this.databaseService.connect();
- 
+
   const request = pool
     .request()
     .input('CompanyId', sql.Int, companyId)
@@ -843,33 +881,33 @@ async getEmployeesByCompany(
       sql.Int,
       branchId ?? null,
     );
- 
+
   const result = await request.execute(
     'dbo.USP_GetEmployeesByCompany',
   );
- 
+
   const firstResultSet = result.recordsets?.[0] ?? [];
   const secondResultSet = result.recordsets?.[1] ?? [];
- 
+
   // The SP returns validation errors in its first result set.
   const status = firstResultSet[0] as
     | { StatusCode?: number; Message?: string }
     | undefined;
- 
+
   if (status?.StatusCode) {
     if (status.StatusCode === 400) {
       throw new BadRequestException(status.Message);
     }
- 
+
     if (status.StatusCode === 404) {
       throw new NotFoundException(status.Message);
     }
- 
+
     throw new InternalServerErrorException(
       status.Message ?? 'Failed to fetch employees.',
     );
   }
- 
+
   return {
     employees: firstResultSet,
     salaryStructures: secondResultSet,
@@ -885,17 +923,17 @@ async getEmployeeMonthlyAttendanceDetails(
   try {
     const pool = await this.databaseService.connect();
     const request = pool.request();
- 
+
     request.input('EmployeeID', sql.VarChar(25), dto.employeeId);
     request.input('CompanyID', sql.Int, companyId);
     request.input('Month', sql.Int, dto.month ?? null);
     request.input('Year', sql.Int, dto.year ?? null);
     request.input('ClassificationID', sql.Int, null);
- 
+
     const result = await request.execute(
       'dbo.USP_EmployeeMonthlyAttendanceDetails',
     );
- 
+
     return {
       success: true,
       message: 'Employee monthly attendance summary retrieved successfully',
@@ -906,7 +944,7 @@ async getEmployeeMonthlyAttendanceDetails(
       'Error fetching employee monthly attendance summary:',
       error,
     );
- 
+
     throw new InternalServerErrorException(
       'Failed to retrieve employee monthly attendance summary',
     );
@@ -915,16 +953,16 @@ async getEmployeeMonthlyAttendanceDetails(
 //=====================================================
 // Attendance Policy and Shift Dropdown
 //=====================================================
- 
+
 async getAttendancePolicyAndShift(companyId: number) {
   try {
     const pool = await this.databaseService.connect();
- 
+
     const result = await pool
       .request()
       .input('CompanyId', sql.Int, companyId)
       .execute('USP_GetAttendancePolicyAndShift');
- 
+
     return {
       success: true,
       message: 'Attendance policies and shifts retrieved successfully',
@@ -935,11 +973,260 @@ async getAttendancePolicyAndShift(companyId: number) {
     };
   } catch (error) {
     console.error('Error fetching attendance policies and shifts:', error);
- 
+
     throw new InternalServerErrorException(
       'Failed to retrieve attendance policies and shifts',
     );
   }
 }
- 
+
+//Manual Punch regularization
+//-===============================================
+async manualPunchRegularization(dto: ManualPunchRegularizationDto) {
+  let record:
+    | { StatusCode?: number | string; Message?: string; PunchTimestamp?: unknown }
+    | undefined;
+
+  try {
+    const pool = await this.databaseService.connect();
+
+    // Build the punch time in server-local (IST) time, same as the other methods
+    const [datePart, timePart] = dto.punchTimestamp.split('T');
+    const [year, month, day] = datePart.split('-').map(Number);
+
+    const [hours, minutes, seconds = '0'] = timePart.split(':');
+    const [sec, fraction = '0'] = seconds.split('.');
+
+    const punchDate = new Date(
+      year,
+      month - 1,
+      day,
+      Number(hours),
+      Number(minutes),
+      Number(sec),
+      Number(fraction.padEnd(3, '0').slice(0, 3)),
+    );
+
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar(25), dto.employeeId)
+      .input('PunchTimestamp', sql.DateTime2(7), punchDate)
+      .input('PunchType', sql.Int, dto.punchType)
+      .input('Latitude', sql.Decimal(9, 6), dto.latitude ?? null)
+      .input('Longitude', sql.Decimal(9, 6), dto.longitude ?? null)
+      .input('GeoFenceID', sql.Int, dto.geoFenceId ?? null)
+      .input('ClientLocationID', sql.Int, dto.clientLocationId ?? null)
+      .input(
+        'VerificationStatus',
+        sql.NVarChar(20),
+        dto.verificationStatus ?? 'Success',
+      )
+      .input(
+        'PunchLocation',
+        sql.VarChar(sql.MAX),
+        dto.punchLocation ?? 'Manual Regularization - Admin',
+      )
+      .execute('USP_ManualPunchRegularization');
+
+    record = result.recordset?.[0];
+
+    // Format SQL DATETIME2 in IST, same approach as toDateOnlyIST
+    if (record?.PunchTimestamp instanceof Date) {
+      record.PunchTimestamp = record.PunchTimestamp.toLocaleString('sv-SE', {
+        timeZone: 'Asia/Kolkata',
+        });
+    }
+  } catch (error) {
+    console.error('Manual Punch Regularization Error:', error);
+
+    throw new InternalServerErrorException(
+      'Failed to complete manual punch regularization.',
+    );
+  }
+
+  const statusCode = Number(record?.StatusCode);
+  const message = record?.Message ?? 'Failed to complete manual punch regularization.';
+
+  switch (statusCode) {
+    case 400:
+      throw new BadRequestException(message);
+    case 403:
+      throw new ForbiddenException(message);
+    case 404:
+      throw new NotFoundException(message);
+    case 409:
+      throw new ConflictException(message);
+    default:
+      if (statusCode >= 500) {
+        throw new InternalServerErrorException(message);
+      }
+      return record;
+  }
+}
+
+//================================================
+// punch details
+//===============================================
+async getEmployeePunchedetails(dto: GetEmployeeRawPunchesDto) {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool
+      .request()
+      .input('EmployeeID', sql.VarChar(25), dto.employeeId)
+      .input(
+        'Date',
+        sql.Date,
+        dto.date ? new Date(`${dto.date}T00:00:00`) : null,
+      )
+      .execute('USP_GetEmployeeRawPunches');
+
+    return result.recordset;
+
+  } catch (error) {
+    console.error('Get Employee Raw Punches Error:', error);
+    throw new InternalServerErrorException(
+      'Failed to fetch employee raw punches.',
+    );
+  }
+}
+//================================================
+// Punch Types Dropdown
+//================================================
+async getPunchTypes() {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool.request().query(`
+      SELECT ID, Name
+      FROM dbo.Mst_Status
+      WHERE ID IN (60, 61);
+    `);
+
+    return result.recordset;
+  } catch (error) {
+    console.error('Get Punch Types Error:', error);
+    throw new InternalServerErrorException(
+      'Failed to fetch punch types.',
+    );
+  }
+}
+//=====================================================
+// Attendance Overview Details
+//=====================================================
+
+async getAttendanceOverviewDetails(
+  companyId: number,
+  employeeId: string,
+  attendanceDate?: string,
+) {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool
+      .request()
+      .input('CompanyID', sql.Int, companyId)
+      .input('EmployeeID', sql.VarChar(25), employeeId)
+      .input('AttendanceDate', sql.Date, attendanceDate ?? null)
+      .execute('dbo.USP_AttendanceOverviewDetails');
+
+    const recordsets = result.recordsets;
+
+    // Handle stored procedure validation errors
+    const firstRecord = recordsets?.[0]?.[0] as
+      | { StatusCode?: number; Message?: string }
+      | undefined;
+
+    if (firstRecord?.StatusCode) {
+      if (firstRecord.StatusCode === 400) {
+        throw new BadRequestException(firstRecord.Message);
+      }
+
+      if (firstRecord.StatusCode === 404) {
+        throw new NotFoundException(firstRecord.Message);
+      }
+
+      throw new InternalServerErrorException(
+        firstRecord.Message ?? 'Failed to retrieve attendance overview details.',
+      );
+    }
+
+    return {
+      success: true,
+      message: 'Attendance overview details retrieved successfully',
+      data: {
+        employeeDetails: recordsets?.[0] ?? [],
+        assignedShiftDetails: recordsets?.[1] ?? [],
+        workedShiftDetails: recordsets?.[2] ?? [],
+        attendancePolicy: recordsets?.[3] ?? [],
+      },
+    };
+  } catch (error) {
+    if (
+      error instanceof BadRequestException ||
+      error instanceof NotFoundException ||
+      error instanceof InternalServerErrorException
+    ) {
+      throw error;
+    }
+
+    console.error('Error fetching attendance overview details:', error);
+
+    throw new InternalServerErrorException(
+      'Failed to retrieve attendance overview details.',
+    );
+  }
+}
+
+//==================================================
+// Attendance Processing Dashboard Details
+//==================================================
+
+async getAttendanceProcessingDashboardDetails(
+  companyId: number,
+  fromDate: string | undefined,
+  toDate: string | undefined,
+  card: number,
+) {
+  try {
+    const pool = await this.databaseService.connect();
+
+    const result = await pool
+      .request()
+      .input('CompanyID', sql.Int, companyId)
+      .input('FromDate', sql.Date, fromDate || null)
+      .input('ToDate', sql.Date, toDate || null)
+      .input('Card', sql.Int, card)
+      .execute('USP_GetAttendanceProcessingDashboardDetails');
+
+    const records = result.recordset ?? [];
+
+    if (records[0]?.StatusCode === 400) {
+      throw new BadRequestException(records[0].Message);
+    }
+
+    if (records[0]?.StatusCode === 500) {
+      throw new InternalServerErrorException(records[0].Message);
+    }
+
+    return records;
+
+  } catch (error) {
+    if (
+      error instanceof BadRequestException ||
+      error instanceof InternalServerErrorException
+    ) {
+      throw error;
+    }
+
+    console.error(
+      'Error fetching attendance processing dashboard details:',
+      error,
+    );
+
+    throw new InternalServerErrorException(
+      'Failed to retrieve attendance processing dashboard details.',
+    );
+  }
+}
 }

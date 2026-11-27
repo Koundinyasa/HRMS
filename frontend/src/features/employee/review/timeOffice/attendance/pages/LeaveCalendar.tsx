@@ -1,4 +1,5 @@
-﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import TimeOfficeNavbar from "../../components/TimeOfficeNavbar";
 import LeaveCalendarSearch from "../components/LeaveCalendarSearch";
 import LeaveCalendarTable from "../components/LeaveCalendarTable";
@@ -54,6 +55,42 @@ function formatAttendanceStatusName(name: string): string {
   }
 }
  
+
+/**
+ * Not built yet: shows the not-allowed cursor and a dark "Currently not available"
+ * popup (same look as the other "not available" buttons). The popup is drawn on
+ * document.body so the scrolling toolbars cannot clip it.
+ */
+function UnavailableHint({ children }: { children: ReactNode }) {
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const show = (element: HTMLElement) => {
+    const r = element.getBoundingClientRect();
+    setPos({ left: r.left + r.width / 2, top: r.bottom + 6 });
+  };
+  return (
+    <span
+      className="inline-flex shrink-0 cursor-not-allowed [&_*]:cursor-not-allowed"
+      onMouseEnter={(event) => show(event.currentTarget)}
+      onMouseLeave={() => setPos(null)}
+      onFocus={(event) => show(event.currentTarget)}
+      onBlur={() => setPos(null)}
+    >
+      {children}
+      {pos &&
+        createPortal(
+          <span
+            role="tooltip"
+            className="pointer-events-none fixed z-[10001] -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow"
+            style={{ left: pos.left, top: pos.top }}
+          >
+            Currently not available
+          </span>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
 const LeaveCalendar = () => {
   // =========================================================
   // BASIC STATE
@@ -567,27 +604,36 @@ const LeaveCalendar = () => {
                 </SelectContent>
               </Select>
  
-              <button
-                type="button"
-                title="Export attendance"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-emerald-200 text-emerald-600"
-              >
-                <FileSpreadsheet size={18} />
-              </button>
-              <button
-                type="button"
-                title="Filter attendance"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500"
-              >
-                <Filter size={18} />
-              </button>
-              <button
-                type="button"
-                title="Attendance history"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-500"
-              >
-                <History size={18} />
-              </button>
+              <UnavailableHint>
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  aria-label="Export attendance is currently not available"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-emerald-200 text-emerald-600"
+                >
+                  <FileSpreadsheet size={18} />
+                </button>
+              </UnavailableHint>
+              <UnavailableHint>
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  aria-label="Filter attendance is currently not available"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-400"
+                >
+                  <Filter size={18} />
+                </button>
+              </UnavailableHint>
+              <UnavailableHint>
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  aria-label="Attendance history is currently not available"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-400"
+                >
+                  <History size={18} />
+                </button>
+              </UnavailableHint>
             </div>
           </div>
         </TimeOfficeNavbar>
@@ -600,18 +646,20 @@ const LeaveCalendar = () => {
             "Exception",
             "Process",
           ].map((label) => (
-            <button
-              key={label}
-              type="button"
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm font-medium ${
-                label === "Half Day Status" || label === "Exception"
-                  ? "border-[#1997e8] bg-[#1997e8] text-white"
-                  : "border-slate-200 bg-slate-100 text-slate-400"
-              }`}
-            >
-              <Bookmark size={15} />
-              {label}
-            </button>
+            <UnavailableHint key={label}>
+              <button
+                type="button"
+                aria-disabled="true"
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm font-medium ${
+                  label === "Half Day Status" || label === "Exception"
+                    ? "border-[#1997e8] bg-[#1997e8] text-white"
+                    : "border-slate-200 bg-slate-100 text-slate-400"
+                }`}
+              >
+                <Bookmark size={15} />
+                {label}
+              </button>
+            </UnavailableHint>
           ))}
         </div>
  
@@ -624,12 +672,15 @@ const LeaveCalendar = () => {
             setSearchTerm={setSearchTerm}
           />
           <div className="ml-auto flex shrink-0 items-center gap-4">
-            <button
-              type="button"
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-slate-600 hover:text-[#1997e8]"
-            >
-              <Plus size={16} /> Add Filter
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-slate-600"
+              >
+                <Plus size={16} /> Add Filter
+              </button>
+            </UnavailableHint>
             {[
               "Query",
               "TA Policy",
@@ -638,21 +689,26 @@ const LeaveCalendar = () => {
               "Attendance",
               "Leave",
             ].map((label) => (
-              <button
-                key={label}
-                type="button"
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-500 hover:text-[#1997e8]"
-              >
-                {label} <ChevronDown size={15} />
-              </button>
+              <UnavailableHint key={label}>
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-slate-500"
+                >
+                  {label} <ChevronDown size={15} />
+                </button>
+              </UnavailableHint>
             ))}
-            <button
-              type="button"
-              title="More filters"
-              className="shrink-0 text-slate-500"
-            >
-              <MoreVertical size={18} />
-            </button>
+            <UnavailableHint>
+              <button
+                type="button"
+                aria-disabled="true"
+                aria-label="More filters is currently not available"
+                className="shrink-0 text-slate-500"
+              >
+                <MoreVertical size={18} />
+              </button>
+            </UnavailableHint>
             <button
               type="button"
               title="Clear filters"

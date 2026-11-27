@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ClockFading, Filter, RefreshCw } from "lucide-react";
 import { NavLink, useParams } from "react-router-dom";
@@ -622,7 +622,6 @@ function MissedPunchAdminDatePicker({
   value,
   onChange,
   align = "left",
-  onOpenStateChange,
 }: MissedPunchAdminDatePickerProps) {
   return (
     <DateField
@@ -630,7 +629,6 @@ function MissedPunchAdminDatePicker({
       value={value}
       onChange={onChange}
       align={align}
-      onOpenChange={onOpenStateChange}
       fixedCalendarPosition
       className="flex w-[170px] shrink-0 items-center gap-2 whitespace-nowrap text-sm text-slate-700 sm:w-[200px] [&>div]:min-w-0 [&>div]:flex-1"
     />
@@ -645,27 +643,6 @@ export default function MissedPunchNavbar({
   onRefresh,
 }: MissedPunchNavbarProps) {
   const { domain } = useParams();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const pickerOpenRef = useRef(false);
-
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [offset, setOffset] = useState(0);
-
-  // Remember the scroll position when a calendar opens
-  const handlePickerOpen = (isOpen: boolean) => {
-    if (isOpen && !pickerOpenRef.current) {
-      setOffset(scrollRef.current?.scrollLeft ?? 0);
-    }
-    pickerOpenRef.current = isOpen;
-    setPickerOpen(isOpen);
-  };
-
-  // Restore the scroll position when the calendar closes
-  useLayoutEffect(() => {
-    if (!pickerOpen && scrollRef.current) {
-      scrollRef.current.scrollLeft = offset;
-    }
-  }, [pickerOpen, offset]);
 
   if (adminMode) {
     const processBasePath = `/${domain}/admin/time-office/timeoffice/punch-process`;
@@ -676,10 +653,7 @@ export default function MissedPunchNavbar({
     return (
       <div className="mb-3 w-full min-w-0 overflow-visible rounded-xl border border-[#e0e5ec] bg-white px-3 py-2 shadow-sm">
         <div
-          ref={scrollRef}
-          className={`punch-horizontal-scroll w-full min-w-0 max-w-full overscroll-x-contain pb-1 [touch-action:pan-x] ${
-            pickerOpen ? "overflow-visible" : "overflow-x-auto"
-          }`}
+          className="punch-horizontal-scroll w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x]"
         >
           <div className="flex w-max min-w-full items-center justify-between gap-3">
             <nav aria-label="Regularization navigation" className="flex shrink-0 items-center gap-4">
@@ -709,19 +683,33 @@ export default function MissedPunchNavbar({
                 value={filters.fromDate}
                 onChange={onFromDateChange}
                 align="left"
-                onOpenStateChange={handlePickerOpen}
               />
               <MissedPunchAdminDatePicker
                 label="To"
                 value={filters.toDate}
                 onChange={onToDateChange}
                 align="right"
-                onOpenStateChange={handlePickerOpen}
               />
-              <Button type="button" variant="ghost" size="icon" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled
+                title="Filter is currently unavailable"
+                aria-label="Filter is currently unavailable"
+                className="shrink-0 cursor-not-allowed text-slate-400 disabled:pointer-events-auto hover:bg-transparent"
+              >
                 <Filter size={19} />
               </Button>
-              <Button type="button" variant="ghost" size="icon" title="History" aria-label="History" className="shrink-0 text-slate-400">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled
+                title="History is currently unavailable"
+                aria-label="History is currently unavailable"
+                className="shrink-0 cursor-not-allowed text-slate-400 disabled:pointer-events-auto hover:bg-transparent"
+              >
                 <ClockFading size={19} />
               </Button>
             </div>

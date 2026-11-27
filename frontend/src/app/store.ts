@@ -1,4 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import { baseApi } from "./baseApi";
 import { rootReducer } from "./rootReducer";
 import { setSessionExpiredHandler } from "./sessionRefresh";
@@ -13,6 +14,8 @@ export const store = configureStore({
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(baseApi.middleware),
 });
+ 
+setupListeners(store.dispatch);
  
 // Every caller (RTK Query, plain fetch, axios) reports an ended session
 // through this: mark the user as logged out, drop all cached API data so the

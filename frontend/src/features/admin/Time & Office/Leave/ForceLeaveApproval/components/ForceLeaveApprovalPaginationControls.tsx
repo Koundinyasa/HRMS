@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import type { ForceLeaveApprovalPaginationControlsProps } from "../types/forceapproval.types";
 import type { LeaveApprovalRow } from "../types/forceapproval.types";
 
@@ -57,7 +57,7 @@ export default function ForceLeaveApprovalPaginationControls({
           <ChevronsLeft size={15} />
         </Button>
         <Button variant="ghost" type="button" onClick={() => onPageChange(Math.max(1, currentPage - 1))} disabled={currentPage === 1} aria-label="Previous page" className="flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
-          <ChevronLeft size={15} />
+          <span aria-hidden="true" className="text-base font-semibold leading-none">{"<"}</span>
         </Button>
         {getPageNumbers(totalPages, currentPage).map((pageNumber, index) =>
           typeof pageNumber === "number" ? (
@@ -73,7 +73,7 @@ export default function ForceLeaveApprovalPaginationControls({
           ) : <span key={`ellipsis-${index}`} className="px-1 text-slate-400">{pageNumber}</span>,
         )}
         <Button variant="ghost" type="button" onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} aria-label="Next page" className="flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
-          <ChevronRight size={15} />
+          <span aria-hidden="true" className="text-base font-semibold leading-none">{">"}</span>
         </Button>
         <Button variant="ghost" type="button" onClick={() => onPageChange(totalPages)} disabled={currentPage === totalPages} aria-label="Last page" className="flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
           <ChevronsRight size={15} />

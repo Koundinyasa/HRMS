@@ -1,8 +1,12 @@
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
+import { ADMIN_DASHBOARD_POLLING_INTERVAL_MS } from '../constants/dashboard.constants';
 
 export const useDashboard = () => {
   const { data, isLoading, isFetching, isError, refetch } =
-    useGetDashboardSummaryQuery();
+    useGetDashboardSummaryQuery(undefined, {
+      pollingInterval: ADMIN_DASHBOARD_POLLING_INTERVAL_MS,
+      refetchOnMountOrArgChange: true,
+    });
 
   return {
     data,
@@ -23,4 +27,4 @@ export const useDashboard = () => {
     isError,
     refetch,
   };
-};
+};

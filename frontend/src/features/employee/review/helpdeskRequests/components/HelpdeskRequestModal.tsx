@@ -5,7 +5,8 @@ import type {
 } from "../types/helpdeskRequests.types";
 
 interface HelpdeskRequestModalProps {
-  request: HelpdeskRequest;
+  request?: HelpdeskRequest;
+  requestCount: number;
   action: "approve" | "reject";
   onClose: () => void;
   onConfirm: (remarks: string) => void;
@@ -14,6 +15,7 @@ interface HelpdeskRequestModalProps {
 
 const HelpdeskRequestModal = ({
   request,
+  requestCount,
   action,
   onClose,
   onConfirm,
@@ -26,30 +28,34 @@ const HelpdeskRequestModal = ({
       <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-[#0b315d]">
-            {action === "approve" ? "Approve Helpdesk Request" : "Reject Helpdesk Request"}
+            {action === "approve" ? "Approve" : "Reject"} Helpdesk{" "}
+            {requestCount === 1 ? "Request" : "Requests"}
           </h2>
         </div>
 
         <div className="space-y-4 p-6">
-          <div>
-            <p className="text-sm text-slate-500">
-              Employee
-            </p>
+          {request ? (
+            <>
+              <div>
+                <p className="text-sm text-slate-500">Employee</p>
+                <p className="font-medium text-slate-700">
+                  {request.employeeName}
+                </p>
+              </div>
 
+              <div>
+                <p className="text-sm text-slate-500">Request</p>
+                <p className="font-medium text-slate-700">
+                  {request.subject}
+                </p>
+              </div>
+            </>
+          ) : (
             <p className="font-medium text-slate-700">
-              {request.employeeName}
+              {requestCount} helpdesk{" "}
+              {requestCount === 1 ? "ticket" : "tickets"} selected
             </p>
-          </div>
-
-          <div>
-            <p className="text-sm text-slate-500">
-              Request
-            </p>
-
-            <p className="font-medium text-slate-700">
-              {request.subject}
-            </p>
-          </div>
+          )}
 
           <div>
             <label
@@ -78,7 +84,10 @@ const HelpdeskRequestModal = ({
           </div>
 
           <p className="text-sm text-slate-500">
-            Are you sure you want to {action} this helpdesk request?
+            Are you sure you want to {action}{" "}
+            {requestCount === 1
+              ? "this helpdesk request?"
+              : `these ${requestCount} helpdesk requests?`}
           </p>
         </div>
 
@@ -105,8 +114,12 @@ const HelpdeskRequestModal = ({
             {loading
               ? "Processing..."
               : action === "approve"
-                ? "Approve Request"
-                : "Reject Request"}
+                ? requestCount === 1
+                  ? "Approve Request"
+                  : "Approve Tickets"
+                : requestCount === 1
+                  ? "Reject Request"
+                  : "Reject Tickets"}
           </button>
         </div>
       </div>

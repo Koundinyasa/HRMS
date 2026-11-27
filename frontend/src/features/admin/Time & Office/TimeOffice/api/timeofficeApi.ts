@@ -3,6 +3,7 @@ import type {
   AttendanceOverviewPoint,
   DashboardSummary,
   DateRange,
+  EmployeeAttendanceOverviewDetails,
   EmployeeRawPunch,
   EmployeeRawPunchesRequest,
   GeoLocationBody,
@@ -18,7 +19,6 @@ import type {
   PunchModeSlice,
   PunchPeriod,
   PunchRecord,
-  PunchRequestsSummary,
   ShiftMasterBody,
   TaInsightsQuery,
   ShiftMasterRow,
@@ -49,6 +49,23 @@ const timeOfficeAuthHeaders = () => {
 
 /** Backend hasn't published field names for these policy/settings DTOs yet, so they pass through as-is. */
 type PolicyDto = Record<string, unknown>;
+
+type PunchTypeOption = {
+  id: number;
+  name: string;
+};
+
+type ManualPunchRegularizationRequest = {
+  employeeId: string;
+  punchTimestamp: string;
+  punchType: number;
+  latitude?: number;
+  longitude?: number;
+  geoFenceId?: number;
+  clientLocationId?: number;
+  verificationStatus?: string;
+  punchLocation?: string;
+};
 
 const normalizeFieldName = (field: string) => field.replace(/[^a-z0-9]/gi, "").toLowerCase();
 
@@ -100,21 +117,35 @@ const toRows = (value: unknown): Record<string, unknown>[] => {
 };
 
 const toProcessDrilldownRows = (value: unknown): ProcessDrilldownRow[] =>
-  toRows(value).map((row) =>
-    Object.fromEntries(
-      Object.entries(row).filter(
-        ([, fieldValue]) =>
-          typeof fieldValue === "string" || typeof fieldValue === "number",
-      ),
-    ) as ProcessDrilldownRow,
-  );
+  toRows(value).map((row) => ({ ...row }) as ProcessDrilldownRow);
+
+const toShiftUnassignedRows = (value: unknown): ProcessDrilldownRow[] =>
+  toRows(value).map((row) => ({ ...row }) as ProcessDrilldownRow);
 
 const mapDashboardCounts = (
   response: unknown,
-  period: PunchPeriod,
+  query: { period: PunchPeriod; selectedDate?: string },
 ): DashboardSummary => {
   const envelope = toRecord(unwrapResponse(response)) ?? {};
-  const selected = toRecord(getRecordValue(envelope, [period])) ?? {};
+  let selected = toRecord(getRecordValue(envelope, [query.selectedDate ? "selected" : query.period]));
+  if (!selected && query.selectedDate) {
+    const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(query.selectedDate);
+    if (dateParts) {
+      const selectedDate = new Date(Number(dateParts[1]), Number(dateParts[2]) - 1, Number(dateParts[3]));
+      const expectedDate = new Date();
+      if (query.period === "yesterday") expectedDate.setDate(expectedDate.getDate() - 1);
+      if (
+        selectedDate.getFullYear() === expectedDate.getFullYear() &&
+        selectedDate.getMonth() === expectedDate.getMonth() &&
+        selectedDate.getDate() === expectedDate.getDate()
+      ) {
+        selected = toRecord(getRecordValue(envelope, [query.period]));
+      }
+    }
+  }
+  // The current counts endpoint returns one flat record; older responses used
+  // a `today`/`yesterday`/`selected` wrapper.
+  selected ??= envelope;
   const counts: Partial<Record<PunchMetric, number>> = {
     "yet-to-login": getCount(selected, ["yetToLogin", "yetToLoginCount", "yetToLoginEmployees", "employeesYetToLogin"]),
     "logged-in": getCount(selected, ["loggedIn", "loggedInCount", "loggedInEmployees", "employeesLoggedIn"]),
@@ -132,6 +163,8 @@ const mapDashboardCounts = (
     totalEmployees: getCount(selected, ["totalEmployees", "totalEmployeeCount", "employeeCount", "totalStaff"]),
     latestPunchIntegratedAt: formatDashboardTimestamp(getRecordValue(selected, ["latestPunchIntegratedAt", "latestPunchDateTime", "latestPunchTime", "lastPunchIntegratedAt", "lastIntegratedAt"])),
     selectedDate: getTextValue(getRecordValue(selected, ["selectedDate", "attendanceDate", "date"])) || undefined,
+    dayName: getTextValue(getRecordValue(selected, ["dayName"])) || undefined,
+    displayDate: getTextValue(getRecordValue(selected, ["displayDate"])) || undefined,
     counts,
   };
 };
@@ -177,14 +210,17 @@ const formatDashboardTimestamp = (value: unknown) => {
 };
 
 const mapPunchEmployee = (record: Record<string, unknown>): PunchRecord => ({
-  employeeId: getTextValue(getRecordValue(record, ["employeeId", "employeeCode", "employeeNo", "empId", "code"])),
-  employeeName: getTextValue(getRecordValue(record, ["employeeName", "employeeFullName", "employeeDisplayName", "fullName", "name"])),
-  shiftAssigned: getTextValue(getRecordValue(record, ["shiftAssigned", "shiftName", "shiftCode"])),
-  shiftStartTime: getTextValue(getRecordValue(record, ["shiftStartTime", "shiftStart", "startTime"])),
-  shiftEndTime: getTextValue(getRecordValue(record, ["shiftEndTime", "shiftEnd", "endTime"])),
-  checkInTime: getTextValue(getRecordValue(record, ["checkInTime", "checkIn", "inTime", "firstIn"])) || undefined,
+  employeeId: getTextValue(getRecordValue(record, ["employeeId", "EmployeeID", "EmployeeId", "Employee Id", "employeeCode", "employeeNo", "empId", "code"])),
+  employeeName: getTextValue(getRecordValue(record, ["employeeName", "EmployeeName", "Employee Name", "EmployeeFullName", "employeeFullName", "employeeDisplayName", "fullName", "name"])),
+  attendanceDate: getTextValue(getRecordValue(record, ["attendanceDate", "AttendanceDate", "Date"])),
+  shiftAssigned: getTextValue(getRecordValue(record, ["shiftAssigned", "ShiftAssigned", "Shift Assigned", "shiftName", "shiftCode"])),
+  shiftStartTime: getTextValue(getRecordValue(record, ["shiftStartTime", "ShiftStartTime", "shiftStart", "startTime"])),
+  shiftEndTime: getTextValue(getRecordValue(record, ["shiftEndTime", "ShiftEndTime", "shiftEnd", "endTime"])),
+  checkInTime: getTextValue(getRecordValue(record, ["checkInTime", "CheckInTime", "Check In Time", "checkIn", "InTime", "inTime", "firstIn"])) || undefined,
   checkOutTime: getTextValue(getRecordValue(record, ["checkOutTime", "checkOut", "outTime", "lastOut"])) || undefined,
   leaveStatus: getTextValue(getRecordValue(record, ["leaveStatus", "leaveType", "leaveName"])) || undefined,
+  holidayName: getTextValue(getRecordValue(record, ["holidayName", "Holiday Name"])) || undefined,
+  lateInMins: toOptionalNumber(getRecordValue(record, ["lateInMins", "LateInMins"])),
   isWeekOff: Boolean(getRecordValue(record, ["isWeekOff", "weekOff"])),
   isHoliday: Boolean(getRecordValue(record, ["isHoliday", "holiday", "generalHoliday"])),
   punchMode: getTextValue(getRecordValue(record, ["punchMode", "mode", "punchSource"])) as PunchRecord["punchMode"],
@@ -200,6 +236,12 @@ const mapPunchEmployee = (record: Record<string, unknown>): PunchRecord => ({
   pattern: getTextValue(getRecordValue(record, ["pattern", "shiftPattern"])),
   taSupervisor: getTextValue(getRecordValue(record, ["taSupervisor", "supervisor", "supervisorName"])),
 });
+
+const toOptionalNumber = (value: unknown): number | undefined => {
+  if (value == null || value === "") return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+};
 
 const mapProcessSummary = (rows: Record<string, unknown>[]): ProcessSummary => {
   const cardKeys: Record<string, keyof ProcessSummary> = {
@@ -272,9 +314,9 @@ const mapProcessHistory = (rows: Record<string, unknown>[]): ProcessHistoryEntry
 export const timeofficeApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
 
-    getTimeOfficeDashboardSummary: builder.query<DashboardSummary, PunchPeriod>({
-      query: () => ({ url: `${BASE}/counts`, headers: timeOfficeAuthHeaders() }),
-      transformResponse: (response: unknown, _meta, period) => mapDashboardCounts(response, period),
+    getTimeOfficeDashboardSummary: builder.query<DashboardSummary, { period: PunchPeriod; selectedDate?: string }>({
+      query: ({ selectedDate }) => ({ url: `${BASE}/counts`, params: selectedDate ? { date: selectedDate } : undefined, headers: timeOfficeAuthHeaders() }),
+      transformResponse: (response: unknown, _meta, query) => mapDashboardCounts(response, query),
       providesTags: [{ type: "TimeOffice", id: "SUMMARY" }],
     }),
 
@@ -288,9 +330,9 @@ export const timeofficeApi = baseApi.injectEndpoints({
           ? selectedDate
           : localDate;
         const routes: Record<PunchMetric, { path: string; dateParam?: string }> = {
-          "yet-to-login": { path: `${BASE}/yet-to-login` },
-          "logged-in": { path: `${BASE}/logged-in-employees` },
-          present: { path: `${BASE}/yesterday-present-employees`, dateParam: "date" },
+          "yet-to-login": { path: `${BASE}/yet-to-login`, dateParam: "attendanceDate" },
+          "logged-in": { path: `${BASE}/logged-in-employees`, dateParam: "attendanceDate" },
+          present: { path: `${BASE}/yesterday-present-count`, dateParam: "date" },
           absent: { path: `${PUNCH_PROCESS_BASE}/yesterday-absent-employees` },
           "late-in": { path: `${BASE}/late-in-employees`, dateParam: "date" },
           "early-in": { path: `${BASE}/early-in-employees`, dateParam: "date" },
@@ -313,18 +355,41 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, { metric }) => [{ type: "TimeOffice", id: metric }],
     }),
 
-    getAttendanceOverview: builder.query<AttendanceOverviewPoint[], void>({
-      query: () => `${BASE}/overview`,
-      transformResponse: (response: unknown) => {
-        const data = toRecord(unwrapResponse(response)) ?? {};
-        return toRows(data.attendanceOverview).map((row) => ({
-          date: formatDashboardDate(getRecordValue(row, ["date", "attendanceDate"])),
-          present: getCount(row, ["present", "presentCount", "presentEmployees"]),
-          absent: getCount(row, ["absent", "absentCount", "absentEmployees"]),
-          leave: getCount(row, ["leave", "leaveCount", "onLeave"]),
-          weekOff: getCount(row, ["weekOff", "weekOffCount"]),
-          generalHoliday: getCount(row, ["generalHoliday", "holiday", "holidayCount"]),
-        }));
+    getAttendanceOverview: builder.query<AttendanceOverviewPoint[], string>({
+      async queryFn(selectedDate, _api, _extraOptions, fetchWithBQ) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(selectedDate);
+        if (!match) return { data: [] };
+
+        const [, year, month, day] = match;
+        const dates = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(Number(year), Number(month) - 1, Number(day) - 6 + index);
+          return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        });
+        const responses = await Promise.all(
+          dates.map((date) =>
+            fetchWithBQ({
+              url: `${BASE}/counts`,
+              params: { date },
+              headers: timeOfficeAuthHeaders(),
+            }),
+          ),
+        );
+        const failedResponse = responses.find((response) => response.error);
+        if (failedResponse?.error) return { error: failedResponse.error };
+
+        return {
+          data: responses.map((response, index) => {
+            const row = toRecord(unwrapResponse(response.data)) ?? {};
+            return {
+              date: formatDashboardDate(dates[index]),
+              present: getCount(row, ["present", "presentCount", "presentEmployees", "presentEmployeeCount"]),
+              absent: getCount(row, ["absent", "absentCount", "absentEmployees", "absentEmployeeCount"]),
+              leave: getCount(row, ["leave", "leaveCount", "onLeave", "onLeaveCount"]),
+              weekOff: getCount(row, ["weekOff", "weekOffCount", "weekOffEmployees"]),
+              generalHoliday: getCount(row, ["generalHoliday", "holiday", "holidayCount"]),
+            };
+          }),
+        };
       },
       providesTags: [{ type: "TimeOffice", id: "OVERVIEW" }],
     }),
@@ -346,8 +411,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "PUNCH_MODE" }],
     }),
 
-    getIrregularities: builder.query<IrregularityPoint[], IrregularityClassification>({
-      query: () => ({ url: `${BASE}/late-in-early-out-graph`, headers: timeOfficeAuthHeaders() }),
+    getIrregularities: builder.query<IrregularityPoint[], { classification: IrregularityClassification; date: string }>({
+      query: ({ date }) => ({ url: `${BASE}/late-in-early-out-graph`, params: { date }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = toRecord(unwrapResponse(response)) ?? {};
         const lateRows = toRows(data.lateIn);
@@ -368,8 +433,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "IRREGULARITIES" }],
     }),
 
-    getAverageWorkingHours: builder.query<HoursPoint[], void>({
-      query: () => ({ url: `${BASE}/average-ot-work-hours`, headers: timeOfficeAuthHeaders() }),
+    getAverageWorkingHours: builder.query<HoursPoint[], string>({
+      query: (toDate) => ({ url: `${BASE}/average-ot-work-hours`, params: { toDate }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = unwrapResponse(response);
         const rows = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : [];
@@ -381,8 +446,8 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "WORK_HOURS" }],
     }),
 
-    getAverageOtHours: builder.query<HoursPoint[], void>({
-      query: () => ({ url: `${BASE}/average-ot-work-hours`, headers: timeOfficeAuthHeaders() }),
+    getAverageOtHours: builder.query<HoursPoint[], string>({
+      query: (toDate) => ({ url: `${BASE}/average-ot-work-hours`, params: { toDate }, headers: timeOfficeAuthHeaders() }),
       transformResponse: (response: unknown) => {
         const data = unwrapResponse(response);
         const rows = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];
@@ -449,11 +514,25 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "PROCESS_SUMMARY" }],
     }),
 
+    getAttendanceProcessingDetails: builder.query<
+      ProcessDrilldownRow[],
+      DateRange & { card: number }
+    >({
+      query: ({ fromDate, tillDate, card }) => ({
+        url: `${BASE}/processing/details`,
+        params: { fromDate, toDate: tillDate, card },
+      }),
+      transformResponse: (response: unknown, _meta, { card }) =>
+        card === 4 ? toShiftUnassignedRows(response) : toProcessDrilldownRows(response),
+      providesTags: [{ type: "TimeOffice", id: "PROCESSING_DETAILS" }],
+    }),
+
     processAttendance: builder.mutation<void, DateRange>({
       query: (body) => ({ url: PROCESS_BASE, method: "POST", body }),
       invalidatesTags: [
         { type: "TimeOffice", id: "PROCESS_SUMMARY" },
         { type: "TimeOffice", id: "PROCESS_HISTORY" },
+        { type: "TimeOffice", id: "PROCESSING_DETAILS" },
       ],
     }),
 
@@ -468,6 +547,7 @@ export const timeofficeApi = baseApi.injectEndpoints({
 
     getShiftUnassigned: builder.query<ProcessDrilldownRow[], DateRange>({
       query: ({ fromDate, tillDate }) => ({ url: `${PROCESS_BASE}/shiftunassigned`, params: { fromDate, tillDate } }),
+      transformResponse: toShiftUnassignedRows,
       providesTags: [{ type: "TimeOffice", id: "SHIFT_UNASSIGNED" }],
     }),
 
@@ -520,11 +600,6 @@ export const timeofficeApi = baseApi.injectEndpoints({
       providesTags: [{ type: "TimeOffice", id: "TA_INSIGHTS_DETAILS" }],
     }),
 
-    getPunchRequestsSummary: builder.query<PunchRequestsSummary, void>({
-      query: () => `${PROCESS_BASE}/punchrequests`,
-      providesTags: [{ type: "TimeOffice", id: "PUNCH_REQUESTS_SUMMARY" }],
-    }),
-
     // ---- Assign ----
 
     getAssignGeoLocationList: builder.query<ProcessDrilldownRow[], void>({
@@ -566,6 +641,43 @@ export const timeofficeApi = baseApi.injectEndpoints({
     }),
 
     // ---- Punch Process: Punch tab ----
+
+    getPunchProcessPunchTypes: builder.query<PunchTypeOption[], void>({
+      query: () => ({
+        url: `${PUNCH_PROCESS_BASE}/punch-types`,
+        headers: timeOfficeAuthHeaders(),
+      }),
+      transformResponse: (raw: unknown): PunchTypeOption[] => {
+        const rows = toRows(raw);
+        return rows
+          .map((row) => {
+            const id = Number(getRecordValue(row, ["id", "ID", "punchTypeId", "PunchTypeID"]));
+            const name = getTextValue(getRecordValue(row, ["name", "Name", "punchType", "punchTypeName"])).trim();
+            if (!Number.isFinite(id) || id <= 0 || !name) return null;
+            return { id, name };
+          })
+          .filter((value): value is PunchTypeOption => value !== null);
+      },
+      providesTags: [{ type: "TimeOffice", id: "PUNCHPROCESS_PUNCH_TYPES" }],
+    }),
+
+    getPunchProcessEmployeePunchDetails: builder.query<ProcessDrilldownRow[], { employeeId: string; date?: string }>({
+      query: ({ employeeId, date }) => ({
+        url: `${PUNCH_PROCESS_BASE}/employee-punch-details`,
+        params: { employeeId, ...(date ? { date } : {}) },
+        headers: timeOfficeAuthHeaders(),
+      }),
+      transformResponse: (raw: unknown) => toRows(raw) as ProcessDrilldownRow[],
+    }),
+
+    manualPunchRegularization: builder.mutation<unknown, ManualPunchRegularizationRequest>({
+      query: (body) => ({
+        url: `${PUNCH_PROCESS_BASE}/manual-punch-regularization`,
+        method: "POST",
+        body,
+        headers: timeOfficeAuthHeaders(),
+      }),
+    }),
 
     postPpEmployeeRawPunches: builder.mutation<EmployeeRawPunch[], EmployeeRawPunchesRequest>({
       query: (body) => ({
@@ -642,6 +754,29 @@ export const timeofficeApi = baseApi.injectEndpoints({
         headers: timeOfficeAuthHeaders(),
       }),
       transformResponse: (raw: unknown) => toRows(raw),
+    }),
+
+    getPpEmployeeAttendanceOverviewDetails: builder.query<
+      EmployeeAttendanceOverviewDetails,
+      { employeeId: string; attendanceDate?: string }
+    >({
+      query: ({ employeeId, attendanceDate }) => ({
+        url: `${PUNCH_PROCESS_BASE}/employee-attendance-overview-details`,
+        params: {
+          employeeId,
+          ...(attendanceDate ? { attendanceDate } : {}),
+        },
+        headers: timeOfficeAuthHeaders(),
+      }),
+      transformResponse: (raw: unknown): EmployeeAttendanceOverviewDetails => {
+        const data = toRecord(unwrapResponse(raw)) ?? {};
+        return {
+          employeeDetails: toRows(getRecordValue(data, ["employeeDetails"])),
+          assignedShiftDetails: toRows(getRecordValue(data, ["assignedShiftDetails"])),
+          workedShiftDetails: toRows(getRecordValue(data, ["workedShiftDetails"])),
+          attendancePolicy: toRows(getRecordValue(data, ["attendancePolicy"])),
+        };
+      },
     }),
 
     getPunchProcessPunchDetails: builder.query<ProcessDrilldownRow[], { date: string; search?: string }>({
@@ -924,6 +1059,7 @@ export const {
   useGetPoliciesQuery,
   useGetPendingRequestsQuery,
   useGetProcessSummaryQuery,
+  useGetAttendanceProcessingDetailsQuery,
   useProcessAttendanceMutation,
   useGetMissedPunchQuery,
   useGetShiftUnassignedQuery,
@@ -934,8 +1070,6 @@ export const {
   useGetProcessHistoryQuery,
   useGetPunchProcessTaInsightsCountsQuery,
   useGetPunchProcessTaInsightsDetailsQuery,
-  useGetPunchRequestsSummaryQuery,
-
   useGetAssignGeoLocationListQuery,
   useGetAssignLocationOptionsQuery,
   useGetAssignGeoLocationDetailsQuery,
@@ -945,10 +1079,14 @@ export const {
   useUpdateAssignPolicyMutation,
 
   useGetPunchProcessPunchDetailsQuery,
+  useGetPunchProcessPunchTypesQuery,
+  useGetPunchProcessEmployeePunchDetailsQuery,
+  useManualPunchRegularizationMutation,
   usePostPpEmployeeRawPunchesMutation,
   useGetPpEmployeesByCompanyQuery,
   useGetPpEmployeeMonthlyAttendanceDetailsQuery,
   useGetPpEmployeeAttendanceOverviewQuery,
+  useGetPpEmployeeAttendanceOverviewDetailsQuery,
 
   useGetPunchProcessAttendanceEmployeesQuery,
   useGetPunchProcessAttendanceOverviewQuery,

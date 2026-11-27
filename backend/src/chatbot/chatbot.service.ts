@@ -63,6 +63,7 @@ export class ChatbotService {
     private readonly companyService: CompanyService = new CompanyService(
       menuService,
       draftService,
+      hrmsDbService,
     ),
     private readonly employeeService: EmployeeService = new EmployeeService(
       draftService,

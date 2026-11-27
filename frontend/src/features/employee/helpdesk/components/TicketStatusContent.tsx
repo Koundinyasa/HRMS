@@ -47,7 +47,7 @@ export default function TicketStatusContent() {
   };
 
   return (
-    <div className="mt-4 px-6 pb-2 font-[Urbanist]">
+    <div className="mt-4 px-2 pb-2 font-[Urbanist] sm:px-6">
 
 
 

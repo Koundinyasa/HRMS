@@ -1,6 +1,6 @@
 
-import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
  
 import { useDashboard } from "@/features/employee/dashboard/hooks/useDashboard";
@@ -26,6 +26,11 @@ const getHolidayDay = (dateString: string): number => {
 export default function HolidayListPage() {
   const navigate = useNavigate();
   const { domain } = useParams();
+  const [searchParams] = useSearchParams();
+  const holidayIdParam = searchParams.get("holidayId");
+  const selectedHolidayId =
+    holidayIdParam === null ? null : Number(holidayIdParam);
+  const selectedHolidayRef = useRef<HTMLDivElement | null>(null);
  
   // ✅ Using existing LIST data (same as Calendar)
   const { holidayData, holidayLoading, holidayError } = useDashboard();
@@ -40,6 +45,21 @@ export default function HolidayListPage() {
         new Date(b.HolidayDate).getTime()
     );
   }, [holidayData]);
+ 
+  useEffect(() => {
+    if (
+      holidayLoading ||
+      !Number.isInteger(selectedHolidayId) ||
+      !holidays.some((holiday) => holiday.HolidayId === selectedHolidayId)
+    ) {
+      return;
+    }
+ 
+    selectedHolidayRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [holidayLoading, holidays, selectedHolidayId]);
  
   const handleApplyLeave = () => {
     navigate(`/${domain}/employee/leave/apply`);
@@ -102,10 +122,12 @@ export default function HolidayListPage() {
             const restricted = holiday.IsOptional === true;
             const isUpcoming = getHolidayDay(holiday.HolidayDate) >=
               new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+            const isSelected = holiday.HolidayId === selectedHolidayId;
  
             return (
               <div
                 key={holiday.HolidayId}
+                ref={isSelected ? selectedHolidayRef : undefined}
                 className="
                   flex min-w-0 flex-col items-stretch gap-3
                   sm:flex-row sm:items-center sm:justify-between
@@ -114,7 +136,17 @@ export default function HolidayListPage() {
                   transition
                   hover:shadow-sm
                 "
-                style={{ borderColor: "#E5E7EB" }}
+                style={{
+                  borderColor: isSelected
+                    ? "var(--primary-color)"
+                    : "#E5E7EB",
+                  backgroundColor: isSelected
+                    ? "var(--primary-light)"
+                    : "var(--card-bg)",
+                  boxShadow: isSelected
+                    ? "0 0 0 3px var(--primary-light)"
+                    : undefined,
+                }}
               >
                 <div className="min-w-0">
                   <p className="break-words text-sm font-medium text-slate-800 sm:text-base">

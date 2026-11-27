@@ -94,7 +94,7 @@ export default function Layout() {
           id="main-content"
           tabIndex={-1}
           onScroll={handleMainScroll}
-          className={`relative flex-1 min-w-0 min-h-0 ${
+          className={`admin-content-typography relative flex-1 min-w-0 min-h-0 ${
             isPunchPage
               ? "punch-scroll-container overflow-y-scroll"
               : "overflow-y-auto"

@@ -5,7 +5,7 @@
  * Body: { year, month, branchId? } — companyId from JWT
  */
 import { baseApi } from "@/app/baseApi";
-import * as XLSX from "xlsx";
+import { loadXlsx } from "@/shared/utils/loadXlsx";
 import type {
   LeaveDailyFilters,
   LeaveDailyResponse,
@@ -813,6 +813,7 @@ export const leaveDailyApi = baseApi.injectEndpoints({
           }
  
           const buffer = await response.arrayBuffer();
+          const XLSX = await loadXlsx();
           const workbook = XLSX.read(buffer, { type: "array", cellDates: false });
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
           const matrix = sheet

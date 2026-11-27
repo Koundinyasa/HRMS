@@ -140,6 +140,11 @@ function FormattedText({ text }: { text: string }) {
   return <>{blocks}</>;
 }
 
+/** Unique id for a chat message (bot replies add a fraction so ids never clash). */
+function newMessageId(isBotReply = false): number {
+  return isBotReply ? Date.now() + Math.random() : Date.now();
+}
+
 function getWidgetStorageKey(employeeId?: string): string {
   return `hrmsChatbotWidgetMessages-${employeeId ?? "guest"}`;
 }
@@ -1025,13 +1030,13 @@ export default function ChatbotWidget({
       setEmployeeSearchValue("");
       const timestamp = new Date();
       const userMessage: ChatMessage = {
-        id: Date.now(),
+        id: newMessageId(),
         text: "Search Employee",
         sender: "user",
         timestamp,
       };
       const botMessage: ChatMessage = {
-        id: Date.now() + Math.random(),
+        id: newMessageId(true),
         text: "Search Employee",
         sender: "bot",
         timestamp,

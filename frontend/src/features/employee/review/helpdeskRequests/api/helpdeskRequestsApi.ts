@@ -65,6 +65,7 @@ const helpdeskRequestsApi = baseApi.injectEndpoints({
       query: () => ({
         url: "/employee/helpdesk/pending",
         method: "GET",
+        cache: "no-store" as RequestCache,
       }),
       transformResponse: (rows: PendingTicketRow[]) =>
         rows.map(normalizePendingTicket),

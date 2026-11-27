@@ -26,9 +26,21 @@ interface LockRecord {
   ts: number;
 }
 
+/** Message another tab sends over the channel (e.g. a takeover). */
+export interface TabLockMessage {
+  type?: string;
+  id?: string;
+}
+
+/** The parts of a window event the lock reads (storage events carry key/newValue). */
+export interface TabLockWindowEvent {
+  key?: string | null;
+  newValue?: string | null;
+}
+
 export interface TabLockChannel {
   postMessage(message: unknown): void;
-  onMessage(listener: (message: any) => void): void;
+  onMessage(listener: (message: TabLockMessage | null | undefined) => void): void;
   close(): void;
 }
 
@@ -40,12 +52,15 @@ export interface TabLockDeps {
   setInterval: (fn: () => void, ms: number) => unknown;
   clearInterval: (handle: unknown) => void;
   /** Subscribe to a window event; returns the unsubscribe function. */
-  onWindow: (type: 'storage' | 'pagehide', fn: (event: any) => void) => () => void;
+  onWindow: (
+    type: 'storage' | 'pagehide',
+    fn: (event: TabLockWindowEvent | undefined) => void,
+  ) => () => void;
   newId: () => string;
 }
 
 export function browserDeps(): TabLockDeps {
-  let storage: TabLockDeps['storage'] = null;
+  let storage: TabLockDeps['storage'];
   try {
     storage = window.localStorage;
   } catch {
@@ -73,8 +88,9 @@ export function browserDeps(): TabLockDeps {
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (h) => window.clearInterval(h as number),
     onWindow: (type, fn) => {
-      window.addEventListener(type, fn);
-      return () => window.removeEventListener(type, fn);
+      const listener = fn as unknown as EventListener;
+      window.addEventListener(type, listener);
+      return () => window.removeEventListener(type, listener);
     },
     newId: () =>
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
