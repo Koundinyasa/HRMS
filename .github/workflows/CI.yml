@@ -6,7 +6,7 @@ on:
       - Devops_D
   pull_request:
     branches:
-      - Devops_D
+      - coderefactor
   workflow_dispatch:
 
 permissions:
