@@ -54,6 +54,8 @@ export interface DatePicker2Props {
   onViewChange: (year: number, month: number) => void;
  
   holidays?: DatePicker2Holiday[];
+  disabledCellOpacity?: number;
+  compact?: boolean;
 }
  
 const MONTH_SHORT = [
@@ -115,6 +117,8 @@ export function DatePicker2({
   viewMonth,
   onViewChange,
   holidays,
+  disabledCellOpacity = 1,
+  compact = false,
 }: DatePicker2Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState<PanelMode>("days");
@@ -272,7 +276,7 @@ export function DatePicker2({
       {open && (
         <div
           className={cn(
-            "absolute top-full z-[9999] mt-3 w-[min(20rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_20px_50px_-12px_rgba(124,58,237,0.35)] ring-1 ring-black/5",
+            `absolute top-full z-[9999] mt-3 ${compact ? "w-[min(18rem,calc(100vw-1.5rem))]" : "w-[min(20rem,calc(100vw-1.5rem))]"} max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-[0_20px_50px_-12px_rgba(124,58,237,0.35)] ring-1 ring-black/5`,
             align === "right" ? "right-0" : "left-0",
           )}
         >
@@ -362,7 +366,7 @@ export function DatePicker2({
             </Button>
           </div>
  
-          <div className="relative min-h-[260px] p-3 sm:p-4">
+          <div className={`relative ${compact ? "min-h-[232px] p-2" : "min-h-[260px] p-3 sm:p-4"}`}>
             {panel === "days" && (
               <>
                 <div
@@ -381,7 +385,7 @@ export function DatePicker2({
                       return (
                         <div
                           key={cell.iso}
-                          className="mx-auto h-9 w-9 sm:h-10 sm:w-10"
+                          className={`mx-auto ${compact ? "h-8 w-8" : "h-9 w-9 sm:h-10 sm:w-10"}`}
                           aria-hidden
                         />
                       );
@@ -408,7 +412,7 @@ export function DatePicker2({
                         onClick={() => handleSelectDay(cell)}
                         title={hol?.name}
                         className={cn(
-                          "relative mx-auto flex h-9 w-9 items-center justify-center rounded-full p-0 text-sm font-medium transition-colors duration-100 sm:h-10 sm:w-10",
+                          `relative mx-auto flex ${compact ? "h-8 w-8 text-xs" : "h-9 w-9 text-sm sm:h-10 sm:w-10"} items-center justify-center rounded-full p-0 font-medium transition-colors duration-100`,
                           cell.disabled
                             ? "cursor-not-allowed text-slate-900"
                             : cell.selected
@@ -427,7 +431,7 @@ export function DatePicker2({
                                   "linear-gradient(135deg, var(--primary-color), #A78BFA)",
                               }
                             : cell.disabled
-                              ? { color: "#000000", opacity: 1 }
+                              ? { color: "#000000", opacity: disabledCellOpacity }
                             : isHol && !isToday
                               ? {
                                   color: "#92400E",

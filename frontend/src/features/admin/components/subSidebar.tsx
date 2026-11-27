@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   NavLink,
   useLocation,
@@ -31,6 +31,12 @@ export default function SubSidebar({
     subSidebarOpen,
     closeSubSidebar,
   } = useSidebar();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("mobile-sub-sidebar-open", subSidebarOpen);
+    return () => root.classList.remove("mobile-sub-sidebar-open");
+  }, [subSidebarOpen]);
 
   const [openKeys, setOpenKeys] = useState<Set<string>>(
     () =>
@@ -65,7 +71,7 @@ export default function SubSidebar({
       <aside
         className="hidden md:flex h-full min-h-0 w-[220px] shrink-0 flex-col overflow-hidden bg-[#EDEBFB] px-3 pt-4 lg:w-[240px]"
       >
-        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
           {items.map((item) => (
             <NavItem
               key={item.path}
@@ -118,7 +124,7 @@ export default function SubSidebar({
           </button>
         </div>
 
-        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
           {items.map((item) =>
             item.children?.length ? (
               <div key={item.path}>

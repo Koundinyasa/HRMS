@@ -59,19 +59,11 @@ export async function downloadAttendanceWorkbook(
     { wch: 22 },
     ...days.map(() => ({ wch: 14 })),
   ];
-  days.forEach((_, index) => {
-    const dateCell = worksheet[XLSX.utils.encode_cell({ r: 4, c: index + 1 })];
-    if (dateCell) {
-      dateCell.s = {
-        fill: {
-          patternType: "solid",
-          fgColor: { rgb: "4472C4" },
-        },
-        font: { color: { rgb: "FFFFFF" }, bold: true },
-        alignment: { horizontal: "center" },
-      };
-    }
-  });
+  const headingStyle = {
+    fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+    font: { color: { rgb: "FFFFFF" }, bold: true },
+    alignment: { horizontal: "center" },
+  };
   const gridBorder = {
     top: { style: "thin", color: { rgb: "B7C9D6" } },
     bottom: { style: "thin", color: { rgb: "B7C9D6" } },
@@ -83,6 +75,22 @@ export async function downloadAttendanceWorkbook(
       const cellAddress = XLSX.utils.encode_cell({ r: row, c: column });
       const cell = worksheet[cellAddress] ?? (worksheet[cellAddress] = { t: "s", v: "" });
       cell.s = { ...cell.s, border: gridBorder };
+    }
+  }
+  // Style the complete date heading row, including the "Date" label.
+  for (let column = 0; column <= days.length; column += 1) {
+    const cell = worksheet[XLSX.utils.encode_cell({ r: 4, c: column })];
+    if (cell) cell.s = { ...cell.s, ...headingStyle };
+  }
+  // Keep metric names visually distinct as column headings in the export.
+  for (let row = 5; row < 5 + metricRows.length; row += 1) {
+    const cell = worksheet[XLSX.utils.encode_cell({ r: row, c: 0 })];
+    if (cell) {
+      cell.s = {
+        ...cell.s,
+        fill: { patternType: "solid", fgColor: { rgb: "DCEAF7" } },
+        font: { bold: true, color: { rgb: "1F4E78" } },
+      };
     }
   }
   worksheet["!merges"] = [

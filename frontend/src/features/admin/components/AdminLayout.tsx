@@ -29,6 +29,8 @@ function AdminLayoutContent() {
     location.pathname.split(`/${domain}/admin/`)[1] ?? "";
 
   const section = afterAdmin.split("/")[0];
+  const isTimeOfficeSection = section.toLowerCase().includes("time");
+  const isAddEmployeePage = afterAdmin === "admin-center/add-employee";
 
   const { sections } = useAdminMenus();
   const { toggleSubSidebar } = useSidebar();
@@ -76,7 +78,9 @@ function AdminLayoutContent() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="admin-content-typography min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none lg:p-6"
+            className={`admin-content-typography min-w-0 flex-1 overflow-y-auto p-4 focus:outline-none lg:p-6 ${
+              isTimeOfficeSection ? "time-office-page-scroll" : ""
+            } ${isAddEmployeePage ? "overscroll-y-contain" : ""}`}
           >
             {/* Phones: the second-level menu is a drawer; this button opens it */}
             {subNavItems.length > 0 && (

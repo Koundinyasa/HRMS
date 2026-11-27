@@ -59,7 +59,7 @@ export default function PunchStatTiles({
     .filter((segment) => segment.value > 0);
  
   return (
-    <div className="flex h-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.12)]">
+    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.12)]">
       {header}
       <div className="flex flex-wrap items-center gap-4 lg:flex-nowrap">
         <div className="relative h-[150px] w-[150px] shrink-0">

@@ -56,6 +56,7 @@ import {
 } from "../../constants/timeoffice.constants";
 
 import { useTimeOffice } from "../../hooks/useTimeOffice";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 
 import type { IrregularityClassification, PunchMetric } from "../../types/timeoffice.types";
 
@@ -155,10 +156,12 @@ function DashboardDatePicker({
         open={open}
         onOpenChange={setOpen}
         align="right"
+        compact
         inputClassName="h-9 w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
         monthLabel={format(viewMonth, "MMMM yyyy")}
         weekdayLabels={WEEKDAY_LABELS}
         cells={cells}
+        disabledCellOpacity={0.35}
         onSelectDay={selectDate}
         onPrevMonth={() => setViewMonth((month) => subMonths(month, 1))}
         onNextMonth={() => setViewMonth((month) => addMonths(month, 1))}
@@ -173,6 +176,7 @@ function DashboardDatePicker({
 }
 
 export default function PunchDashboardPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
 
   const timeOffice = useTimeOffice();
@@ -274,7 +278,7 @@ export default function PunchDashboardPage() {
   return (
     <div className="flex w-full min-w-0 max-w-full flex-col gap-4">
       {/* Responsive Punch Process navigation */}
-      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]">
+      <div ref={tabScrollRef} className="w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]">
         <div className="flex w-max min-w-full flex-row flex-nowrap items-center gap-3 whitespace-nowrap px-3 py-2">
           <nav
             aria-label="Punch process"
@@ -361,7 +365,7 @@ export default function PunchDashboardPage() {
             <InPageUnavailableTooltip>
               <button
                 type="button"
-                onClick={() => setIsHistoryOpen(true)}
+                disabled
                 aria-label="Process history"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dotted border-slate-200 bg-slate-50 text-slate-300 transition-colors hover:border-slate-300 hover:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
               >
@@ -426,7 +430,7 @@ export default function PunchDashboardPage() {
       ) : (
         <>
           {/* Summary and policy panels */}
-          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
             <PunchStatTiles
               period={timeOffice.period}
               totalEmployees={timeOffice.totalEmployees}

@@ -29,8 +29,8 @@ export function PunchRequestsPanel({
   const noRequests = summary.regularization === 0 && summary.essMobile === 0;
 
   return (
-    <UnavailableHoverCard>
-      <section tabIndex={0} className={`${PANEL_CLASS} flex flex-col bg-slate-50`}>
+    <UnavailableHoverCard className="h-full">
+      <section tabIndex={0} className={`${PANEL_CLASS} flex h-full flex-col bg-slate-50`}>
       <div className={UNAVAILABLE_PANEL_HEADER_CLASS}>
         <h3 className="text-lg font-semibold text-slate-400">
           Punch Requests
@@ -88,10 +88,10 @@ export function PunchRequestsPanel({
 
 export function TemporaryShiftPanel() {
   return (
-    <UnavailableHoverCard>
+    <UnavailableHoverCard className="h-full">
       <section
         tabIndex={0}
-        className={`${PANEL_CLASS} flex min-h-[260px] flex-col bg-slate-50`}
+        className={`${PANEL_CLASS} flex h-full min-h-[260px] flex-col bg-slate-50`}
       >
         <div className={UNAVAILABLE_PANEL_HEADER_CLASS}>
           <h3 className="text-lg font-semibold text-slate-400">
@@ -113,7 +113,7 @@ export function ProcessHistoryPanel({
   entries: ProcessHistoryEntry[];
 }) {
   return (
-    <section className={`${PANEL_CLASS} flex min-h-[260px] flex-col bg-white`}>
+    <section className={`${PANEL_CLASS} flex h-full min-h-[260px] flex-col bg-white`}>
       <div className={PANEL_HEADER_CLASS}>
         <h3 className="text-lg font-semibold text-slate-900">
           Process History

@@ -13,6 +13,7 @@ import {
 import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import DropdownSelect from "../../../components/DropdownSelect";
 import { ROWS_PER_PAGE_OPTIONS } from "../constants/timeoffice.constants";
+import { INSIGHT_TILES } from "../constants/regularization.mock";
 import type { ProcessDrilldownListProps, ProcessDrilldownRow } from "../types/timeoffice.types";
 import DateField from "./DateField";
 
@@ -50,6 +51,7 @@ export default function ProcessDrilldownList({
   enablePagination = false,
   fromDate,
   toDate,
+  exportPeriod,
   onFromDateChange,
   onToDateChange,
 }: ProcessDrilldownListProps) {
@@ -60,34 +62,47 @@ export default function ProcessDrilldownList({
   const isNonTimeAttendance = title.trim().toLowerCase() === "non time & attendance";
   const isShiftUnassigned = title.trim().toLowerCase() === "shift unassigned";
   const isProcessed = title.trim().toLowerCase() === "processed";
+  const isTaInsight = INSIGHT_TILES.some((tile) => tile.label.toLowerCase() === title.trim().toLowerCase());
   const showSearch = isNonTimeAttendance || isShiftUnassigned || isProcessed || title.trim().toLowerCase() === "missed punch";
-  const hasStyledExcelExport = isNonTimeAttendance || isShiftUnassigned || isProcessed;
+  const hasStyledExcelExport = isNonTimeAttendance || isShiftUnassigned || isProcessed || isTaInsight;
   const dataColumns = Object.keys(rows[0] ?? {});
   const centerColumns = title.trim().toLowerCase() === "shift unassigned";
   const employeeIdField = dataColumns.find((field) => EMPLOYEE_ID_FIELDS.has(normalizeField(field)));
   const employeeNameField = dataColumns.find((field) => EMPLOYEE_NAME_FIELDS.has(normalizeField(field)));
+  const getFieldKey = (aliases: string[], fallback: string) =>
+    dataColumns.find((field) => aliases.includes(normalizeField(field))) ?? fallback;
   const columns = isNonTimeAttendance
     ? [
-        { key: "EmployeeID", label: "Employee ID" },
-        { key: "EmployeeName", label: "Employee Name" },
-        { key: "AttendanceDate", label: "Attendance Date" },
-        { key: "ShiftOrRotation", label: "Shift Or Rotation" },
+        { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
+        { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
+        {
+          key: getFieldKey(["attendancedate", "date", "punchdate"], "AttendanceDate"),
+          label: "Attendance Date",
+        },
+        {
+          key: getFieldKey(["shiftorrotation", "shiftrotation", "shiftname", "rotation"], "ShiftOrRotation"),
+          label: "Shift Or Rotation",
+        },
       ]
     : [
-        { key: employeeIdField ?? "EmployeeID", label: isShiftUnassigned ? (employeeIdField ?? "EmployeeID") : "Employee ID" },
-        { key: employeeNameField ?? "EmployeeName", label: isShiftUnassigned ? (employeeNameField ?? "EmployeeName") : "Employee Name" },
+        { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
+        { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
         ...dataColumns
           .filter((field) => {
             const normalized = normalizeField(field);
             return !EMPLOYEE_ID_FIELDS.has(normalized) && !EMPLOYEE_NAME_FIELDS.has(normalized);
           })
-          .map((field) => ({ key: field, label: isShiftUnassigned ? field : toLabel(field) })),
+          .map((field) => ({ key: field, label: toLabel(field) })),
       ];
-  const gridTemplateColumns = [
-    "180px",
-    columns.length > 2 ? "300px" : "minmax(300px, 1fr)",
-    ...columns.slice(2).map(() => "minmax(110px, 1fr)"),
-  ].join(" ");
+  const gridTemplateColumns = isNonTimeAttendance
+    ? "180px 300px minmax(110px, 1fr) minmax(180px, 1fr)"
+    : isShiftUnassigned
+      ? ["240px", "360px", ...columns.slice(2).map(() => "minmax(140px, 1fr)")].join(" ")
+    : [
+        "180px",
+        columns.length > 2 ? "300px" : "minmax(300px, 1fr)",
+        ...columns.slice(2).map(() => "minmax(110px, 1fr)"),
+      ].join(" ");
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredRows = showSearch && normalizedSearch
     ? rows.filter((row) => Object.values(row).some((value) => String(value ?? "").toLowerCase().includes(normalizedSearch)))
@@ -107,10 +122,15 @@ export default function ProcessDrilldownList({
   const handleExport = async () => {
     if (hasStyledExcelExport) {
       const XLSX = await loadXlsxStyle();
+      const hasInsightExportPeriod = isTaInsight && Boolean(exportPeriod);
+      const exportFromDate = exportPeriod?.fromDate ?? fromDate;
+      const exportToDate = exportPeriod?.toDate ?? toDate;
       const exportRows: unknown[][] = [
         [title],
-        ...(fromDate !== undefined && toDate !== undefined
-          ? [["From Date", fromDate, "To Date", toDate]]
+        ...(hasInsightExportPeriod
+          ? [["Months", exportPeriod!.monthLabel], ["From Date", exportFromDate, "To Date", exportToDate]]
+          : exportFromDate !== undefined && exportToDate !== undefined
+          ? [["From Date", exportFromDate, "To Date", exportToDate]]
           : []),
         columns.map((column) => column.label),
         ...rows.map((row) => columns.map((column) => {
@@ -120,7 +140,11 @@ export default function ProcessDrilldownList({
       ];
       const worksheet = XLSX.utils.aoa_to_sheet(exportRows);
       const lastColumn = Math.max(columns.length - 1, 0);
-      const headerRow = fromDate !== undefined && toDate !== undefined ? 2 : 1;
+      const headerRow = hasInsightExportPeriod
+        ? 3
+        : exportFromDate !== undefined && exportToDate !== undefined
+          ? 2
+          : 1;
       const titleCell = worksheet.A1;
 
       if (titleCell) {
@@ -143,6 +167,22 @@ export default function ProcessDrilldownList({
         }
       }
 
+      const blackGridBorder = {
+        top: { style: "thin", color: { rgb: "000000" } },
+        bottom: { style: "thin", color: { rgb: "000000" } },
+        left: { style: "thin", color: { rgb: "000000" } },
+        right: { style: "thin", color: { rgb: "000000" } },
+      };
+      if (isTaInsight) {
+        for (let row = 0; row < exportRows.length; row += 1) {
+          for (let column = 0; column <= lastColumn; column += 1) {
+            const address = XLSX.utils.encode_cell({ r: row, c: column });
+            const cell = worksheet[address];
+            if (cell) cell.s = { ...cell.s, border: blackGridBorder };
+          }
+        }
+      }
+
       worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
       worksheet["!cols"] = columns.map((column) => ({
         wch: Math.max(16, Math.min(32, column.label.length + 4)),
@@ -155,18 +195,23 @@ export default function ProcessDrilldownList({
       };
 
       const workbook = XLSX.utils.book_new();
-      const exportName = isShiftUnassigned
+      const exportName = isTaInsight
+        ? title.trim().replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "")
+        : isShiftUnassigned
         ? "Shift_Unassigned"
         : isProcessed
           ? "Processed"
           : "Non_Time_Attendance";
-      const sheetName = isShiftUnassigned
+      const sheetName = isTaInsight
+        ? title.trim().replace(/[\\/?*[\]:]/g, " ").slice(0, 31)
+        : isShiftUnassigned
         ? "Shift Unassigned"
         : isProcessed
           ? "Processed"
           : "Non Time Attendance";
       XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-      XLSX.writeFile(workbook, `${exportName}_${fromDate ?? "all"}_${toDate ?? "dates"}.xlsx`);
+      const monthSuffix = hasInsightExportPeriod ? `_${exportPeriod!.monthLabel}` : "";
+      XLSX.writeFile(workbook, `${exportName}${monthSuffix}_${exportFromDate ?? "all"}_${exportToDate ?? "dates"}.xlsx`);
       return;
     }
 
@@ -221,7 +266,7 @@ export default function ProcessDrilldownList({
                       <button type="button" title="Filter" aria-label="Filter" className="shrink-0 text-slate-400">
                         <Filter size={19} />
                       </button>
-                      <button type="button" title="History" aria-label="History" className="shrink-0 text-slate-400">
+                      <button type="button" title="History unavailable" aria-label="History unavailable" disabled className="shrink-0 cursor-not-allowed text-slate-300 disabled:cursor-not-allowed">
                         <ClockFading size={19} />
                       </button>
                     </>
@@ -268,16 +313,18 @@ export default function ProcessDrilldownList({
         className={`mt-3 w-full min-w-0 max-w-full ${
           isProcessed
             ? "overflow-hidden"
-            : "punch-horizontal-scroll overflow-x-auto overscroll-x-contain [touch-action:pan-x]"
+            : "punch-horizontal-scroll overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x]"
         } ${
           scrollable && !isProcessed
             ? "h-[420px] max-h-[60vh] min-h-0 overflow-y-scroll"
-            : ""
+            : isProcessed
+              ? ""
+              : "overflow-y-hidden"
         }`}
       >
         <div className="w-full min-w-[760px] space-y-3">
           <div
-            className={`grid w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
+            className={`grid w-max min-w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
             style={{ gridTemplateColumns }}
           >
             {columns.map((column) => (
@@ -298,7 +345,7 @@ export default function ProcessDrilldownList({
             visibleRows.map((row, index) => (
               <div
                 key={`${row[employeeIdField ?? "EmployeeID"] ?? "employee"}-${index}`}
-                className={`grid w-full items-center gap-8 rounded-lg bg-white px-3 py-4 text-sm text-[#172554] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
+                className={`grid w-max min-w-full items-center gap-8 rounded-lg bg-white px-3 py-4 text-sm text-[#172554] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
                 style={{ gridTemplateColumns }}
               >
                 {columns.map((column) => (

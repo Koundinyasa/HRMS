@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ClockFading, Filter } from "lucide-react";
+import { ArrowLeft, Filter, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import DateField from "../../components/DateField";
@@ -22,6 +22,7 @@ import {
 } from "../../constants/timeoffice.constants";
 
 import { useProcessTab } from "../../hooks/useProcessTab";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 import type { ProcessDrilldownTile } from "../../types/timeoffice.types";
 
 const isDrilldownTile = (
@@ -44,6 +45,7 @@ const getRowValue = (row: Record<string, string | number | null>, ...candidates:
 };
 
 export default function ProcessPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
   const navigate = useNavigate();
   const process = useProcessTab();
@@ -65,6 +67,7 @@ export default function ProcessPage() {
     <div className="flex min-w-0 flex-col gap-3">
       {/* Top navigation */}
       <nav
+        ref={tabScrollRef}
         aria-label="Time Office navigation"
         className={`${isCardDrilldownView ? "hidden " : ""}w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-emerald-500 bg-[#effbf6]`}
       >
@@ -102,9 +105,10 @@ export default function ProcessPage() {
                 type="button"
                 variant="ghost"
                 aria-label="Process history"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-50 hover:text-slate-400"
+                disabled
+                className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-full border-2 border-dotted border-slate-200 bg-slate-50 text-slate-300 transition-colors disabled:cursor-not-allowed"
               >
-                <ClockFading size={32} />
+                <History size={16} />
               </Button>
             </InPageUnavailableTooltip>
           </div>
@@ -322,7 +326,7 @@ export default function ProcessPage() {
             )
           )
         ) : (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-3">
             <PunchRequestsPanel summary={process.punchRequests} />
             <TemporaryShiftPanel />
             <ProcessHistoryPanel entries={process.history} />

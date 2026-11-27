@@ -221,6 +221,8 @@ export interface MonthlyOverviewProps {
 // ============================================================
 
 export interface PunchDetailsProps {
+  employee?: Employee | null;
+
   selectedDate: number;
 
   selectedMonthNumber: number;

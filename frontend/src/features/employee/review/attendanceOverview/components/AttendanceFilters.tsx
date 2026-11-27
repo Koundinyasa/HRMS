@@ -64,7 +64,7 @@ function AssignedShiftDetailsGrid({
 
   return (
     <dl
-      className="grid gap-x-3 gap-y-1 px-2 py-2"
+      className="grid min-w-[690px] gap-x-3 gap-y-1 px-2 py-2 md:min-w-0"
       style={{
         gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
       }}
@@ -188,7 +188,8 @@ export default function AttendanceFilters({
 
   return (
     <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#dbe3ee] bg-white shadow-sm font-[Urbanist]">
-      <div className="grid w-full min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_60px] font-[Urbanist]">
+      <div className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overscroll-x-contain [touch-action:pan-x] md:overflow-x-visible">
+      <div className="grid w-max min-w-[700px] grid-cols-[repeat(4,minmax(160px,1fr))_60px] font-[Urbanist] md:w-full md:min-w-0 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_60px]">
         <AttendanceDropdown
           widthClass="w-64"
           trigger={(open, toggle) => (
@@ -355,6 +356,7 @@ export default function AttendanceFilters({
           <FileSpreadsheet size={18} />
         </button>
         
+      </div>
       </div>
 
       {assignedShiftDetailsOpen && (

@@ -22,6 +22,7 @@ import {
   PUNCH_PROCESS_TABS,
   TIME_OFFICE_SECTION_PATH,
 } from "@/features/admin/Time & Office/TimeOffice/constants/timeoffice.constants";
+import { useActivePunchTab } from "@/features/admin/Time & Office/TimeOffice/hooks/useActivePunchTab";
 
 interface AttendanceOverviewProps {
   /** Admin Time Office > Punch Process: company-wide employees and data. */
@@ -35,6 +36,7 @@ export default function AttendanceOverview({
   const promptRowRef = useRef<HTMLDivElement>(null);
   const promptTextRef = useRef<HTMLSpanElement>(null);
   const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
   const { data: profileData } = useGetProfileQuery();
   const adminBasePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
@@ -132,29 +134,30 @@ export default function AttendanceOverview({
     <div
       className={
         adminMode
-          ? "min-h-screen w-full min-w-0 overflow-x-hidden bg-slate-100 px-4 pb-4 pt-0 font-sans text-slate-800 font-[Urbanist]"
+          ? "w-full min-w-0 overflow-x-hidden bg-slate-100 pb-4 pt-0 font-sans text-slate-800 font-[Urbanist]"
           : "min-h-screen bg-slate-100 p-4 font-sans text-slate-800 font-[Urbanist]"
       }
     >
-      <div className="mx-auto max-w-[1600px] space-y-4 font-[Urbanist]">
+      <div className={adminMode ? "w-full min-w-0 space-y-4 font-[Urbanist]" : "mx-auto max-w-[1600px] space-y-4 font-[Urbanist]"}>
         <div
           className={
             adminMode
-              ? "flex w-full min-w-0 flex-col gap-2 rounded-xl border border-emerald-500 bg-emerald-50 px-2 py-1.5 font-[Urbanist] md:flex-row md:items-center md:justify-between md:gap-1"
+              ? "flex w-full min-w-0 flex-col gap-2 rounded-xl border border-emerald-500 bg-emerald-50 px-3 py-2 font-[Urbanist] md:flex-row md:items-center md:justify-between md:gap-1"
               : "flex min-w-0 flex-col gap-2 rounded-xl border border-[#e0e5ec] bg-white px-4 py-2 font-[Urbanist] md:flex-row md:items-center md:justify-between md:gap-8 md:py-0"
           }
         >
           {adminMode ? (
             <nav
+              ref={tabScrollRef}
               aria-label="Punch process"
-              className="punch-horizontal-scroll flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x] md:pb-0"
+              className="punch-horizontal-scroll flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 [touch-action:pan-x] md:pb-0"
             >
               {PUNCH_PROCESS_TABS.map((tab) => (
                 <NavLink
                   key={tab.path}
                   to={`${adminBasePath}/${tab.path}`}
                   className={({ isActive }) =>
-                    `shrink-0 whitespace-nowrap rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
+                    `flex h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${
                       isActive
                         ? "border-emerald-500 bg-white text-emerald-600"
                         : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
@@ -353,6 +356,7 @@ export default function AttendanceOverview({
               {/* Punch Details */}
 
               <PunchDetails
+                employee={selectedEmployee}
                 selectedDate={selectedDate}
                 selectedMonthNumber={selectedMonthNumber}
                 selectedYear={selectedYear}

@@ -420,6 +420,7 @@ export interface ProcessDrilldownListProps {
   enablePagination?: boolean;
   fromDate?: string;
   toDate?: string;
+  exportPeriod?: { fromDate: string; toDate: string; monthLabel: string };
   onFromDateChange?: (value: string) => void;
   onToDateChange?: (value: string) => void;
   /** Omit when this table isn't reached via a tile drill-down (e.g. a standalone approval queue). */

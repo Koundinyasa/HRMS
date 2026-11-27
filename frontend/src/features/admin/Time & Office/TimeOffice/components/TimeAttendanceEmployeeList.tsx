@@ -20,11 +20,6 @@ const EMPLOYEE_NAME_FIELDS = new Set(["employeename", "employeefullname", "fulln
 const normalizeField = (field: string) =>
   field.replace(/[^a-z0-9]/gi, "").toLowerCase();
 
-const getColumnLabel = (field: string) =>
-  field
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/^./, (character) => character.toUpperCase());
-
 const PagerButton = ({
   label,
   disabled,
@@ -71,20 +66,25 @@ export default function TimeAttendanceEmployeeList({
   const fields = Object.keys(firstRow);
   const employeeIdField = fields.find((field) => EMPLOYEE_ID_FIELDS.has(normalizeField(field)));
   const employeeNameField = fields.find((field) => EMPLOYEE_NAME_FIELDS.has(normalizeField(field)));
+  const findField = (aliases: string[], fallback: string) =>
+    fields.find((field) => aliases.includes(normalizeField(field))) ?? fallback;
   const columns = [
     { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
     { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
-    ...fields
-      .filter((field) => {
-        const normalized = normalizeField(field);
-        return !EMPLOYEE_ID_FIELDS.has(normalized) && !EMPLOYEE_NAME_FIELDS.has(normalized);
-      })
-      .map((field) => ({ key: field, label: getColumnLabel(field) })),
+    {
+      key: findField(["attendancedate", "date", "punchdate"], "AttendanceDate"),
+      label: "Attendance Date",
+    },
+    {
+      key: findField(["shiftorrotation", "shiftrotation", "shiftname", "rotation"], "ShiftOrRotation"),
+      label: "Shift Or Rotation",
+    },
   ];
   const gridTemplateColumns = [
-    "180px",
-    columns.length > 2 ? "300px" : "minmax(300px, 1fr)",
-    ...columns.slice(2).map(() => "minmax(110px, 1fr)"),
+    "minmax(120px, 1fr)",
+    "minmax(180px, 1.4fr)",
+    "minmax(135px, 1fr)",
+    "minmax(180px, 1.4fr)",
   ].join(" ");
 
   const filteredRows = useMemo(() => {
@@ -233,7 +233,7 @@ export default function TimeAttendanceEmployeeList({
       <div className="punch-horizontal-scroll mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x]">
         <div className="w-full min-w-[760px] space-y-3">
           <div
-            className="grid w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist]"
+            className="grid w-full min-w-full items-center gap-6 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist]"
             style={{ gridTemplateColumns }}
           >
             {columns.map((column) => (
@@ -253,7 +253,7 @@ export default function TimeAttendanceEmployeeList({
             visibleRows.map((row, index) => (
               <div
                 key={`${row[employeeIdField ?? "EmployeeID"] ?? "employee"}-${index}`}
-                className="grid w-full items-center gap-8 rounded-lg bg-white px-3 py-4 text-sm text-[#172554] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]"
+                className="grid w-full min-w-full items-center gap-6 rounded-lg bg-white px-3 py-4 text-sm text-[#172554] shadow-[0_2px_8px_rgba(0,0,0,0.04)] font-[Urbanist]"
                 style={{ gridTemplateColumns }}
               >
                 {columns.map((column) => (

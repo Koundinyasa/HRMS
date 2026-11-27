@@ -104,45 +104,47 @@ export default function EmployeeListPage() {
       )}
 
       {/* Search and filters */}
-      <section aria-label="Search and filters" className={`${card} mb-4 flex flex-wrap items-center gap-2.5 p-3`}>
-        <div className="relative w-full sm:w-[300px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8A8A]" />
-          <input
-            type="search"
-            value={list.search}
-            onChange={(event) => list.setSearch(event.target.value)}
-            placeholder="Search name, ID, email, branch…"
-            aria-label="Search employees"
-            className="h-9 w-full rounded-lg border border-[#E2E2E2] bg-white pl-9 pr-3 text-[13.5px] outline-none placeholder:text-[#8A8A8A] focus:border-[#FF6200]"
-          />
+      <section aria-label="Search and filters" className={`${card} mb-4 p-3`}>
+        <div className="flex min-w-0 flex-nowrap items-center gap-2.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative w-[300px] shrink-0">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8A8A]" />
+            <input
+              type="search"
+              value={list.search}
+              onChange={(event) => list.setSearch(event.target.value)}
+              placeholder="Search name, ID, email, branch…"
+              aria-label="Search employees"
+              className="h-9 w-full rounded-lg border border-[#E2E2E2] bg-white pl-9 pr-3 text-[13.5px] outline-none placeholder:text-[#8A8A8A] focus:border-[#FF6200]"
+            />
+          </div>
+
+          {list.filterOptions.map((filter) => (
+            <MultiFilter
+              key={filter.key}
+              label={filter.label}
+              options={filter.options}
+              selected={list.filters[filter.key] ?? []}
+              onChange={(selected) => list.setFilter(filter.key, selected)}
+            />
+          ))}
+
+          {list.filterOptionsLoading && (
+            <span role="status" className="shrink-0 text-[13px] text-[#626262]">
+              Loading filter options…
+            </span>
+          )}
+
+          {list.hasActiveFilters && (
+            <button
+              type="button"
+              onClick={list.clearAll}
+              className="ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-medium text-[#DD3232] hover:bg-[#FEF3F2]"
+            >
+              <RotateCcw size={14} strokeWidth={2.2} />
+              Reset
+            </button>
+          )}
         </div>
-
-        {list.filterOptions.map((filter) => (
-          <MultiFilter
-            key={filter.key}
-            label={filter.label}
-            options={filter.options}
-            selected={list.filters[filter.key] ?? []}
-            onChange={(selected) => list.setFilter(filter.key, selected)}
-          />
-        ))}
-
-        {list.filterOptionsLoading && (
-          <span role="status" className="text-[13px] text-[#626262]">
-            Loading filter options…
-          </span>
-        )}
-
-        {list.hasActiveFilters && (
-          <button
-            type="button"
-            onClick={list.clearAll}
-            className="ml-auto flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-medium text-[#DD3232] hover:bg-[#FEF3F2]"
-          >
-            <RotateCcw size={14} strokeWidth={2.2} />
-            Reset
-          </button>
-        )}
       </section>
 
       {list.filterOptionsError && (

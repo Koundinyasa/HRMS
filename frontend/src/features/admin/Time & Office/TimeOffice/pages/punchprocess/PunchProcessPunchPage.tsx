@@ -13,6 +13,7 @@ import {
   PUNCH_PROCESS_TABS,
   TIME_OFFICE_SECTION_PATH,
 } from "../../constants/timeoffice.constants";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 import {
   useGetPpEmployeesByCompanyQuery,
   usePostPpEmployeeRawPunchesMutation,
@@ -33,6 +34,7 @@ const formatPunchColumnLabel = (column: string) =>
   column.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
 
 export default function PunchProcessPunchPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
 
   const [date, setDate] = useState(() => {
@@ -61,7 +63,7 @@ export default function PunchProcessPunchPage() {
     },
   ] = usePostPpEmployeeRawPunchesMutation();
 
-  const basePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
+  const basePath = `${domain ? `/${domain}` : ""}/admin/${TIME_OFFICE_SECTION_PATH}`;
 
   useEffect(() => {
     if (selected) {
@@ -139,11 +141,23 @@ export default function PunchProcessPunchPage() {
     const safeEmployeeName = (selectedEmployee?.employeeName ?? selected)
       .trim()
       .replace(/[^a-z0-9_-]+/gi, "_");
-    XLSX.writeFile(workbook, `Punch_Details_${safeEmployeeName}_${selected}_${date}.xlsx`);
+    const safeEmployeeId = selected.trim().replace(/[^a-z0-9_-]+/gi, "_");
+    const fileData = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const file = new Blob([fileData], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Punch_Details_${safeEmployeeName}_${safeEmployeeId}_${date}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
-    <div className="min-h-screen w-full min-w-0 bg-[#F3F7FE] px-3 pb-3 pt-0 sm:px-5 sm:pb-5">
+    <div className="w-full min-w-0 bg-[#F3F7FE] pb-3 pt-0 sm:pb-5">
       {/* Punch process tabs and date actions */}
 <div className="w-full min-w-0 rounded-xl border border-emerald-400 bg-emerald-50 shadow-sm">
 <div className="w-full min-w-0">
@@ -151,15 +165,17 @@ export default function PunchProcessPunchPage() {
 
     {/* Navigation tabs */}
     <nav
+      ref={tabScrollRef}
       aria-label="Punch process"
-      className="punch-horizontal-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap pb-1 [touch-action:pan-x] md:pb-0"
+      className="punch-horizontal-scroll flex min-w-0 max-w-full items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap pb-1 [touch-action:pan-x] md:overflow-x-visible md:overflow-y-visible md:pb-0 lg:flex-1"
     >
       {PUNCH_PROCESS_TABS.map((tab) => (
         <NavLink
           key={tab.path}
           to={`${basePath}/${tab.path}`}
+          end
           className={({ isActive }) =>
-            `shrink-0 whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+            `flex h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors ${
               isActive
                 ? "border-emerald-500 bg-white text-emerald-600"
                 : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
@@ -172,11 +188,12 @@ export default function PunchProcessPunchPage() {
     </nav>
 
     {/* Date picker and action buttons */}
-    <div className="flex min-w-0 flex-wrap items-center gap-2 md:ml-auto">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 md:ml-auto lg:shrink-0">
       <DateField
         label="Date"
         value={date}
         onChange={setDate}
+        align="right"
         fixedCalendarPosition
         className="flex h-9 w-[190px] shrink-0 items-center gap-2 whitespace-nowrap text-sm text-slate-700 [&>div]:w-[145px] [&_input]:h-9 [&_input]:rounded-lg [&_input]:border-slate-200 [&_input]:px-2 [&_input]:text-sm [&_input]:text-slate-700"
       />
@@ -286,13 +303,21 @@ export default function PunchProcessPunchPage() {
         </aside>
 
         <section className="min-h-[420px] min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:min-h-[560px]">
-          <div className="punch-horizontal-scroll overflow-x-auto overscroll-x-contain [touch-action:pan-x]">
+          <div className="punch-horizontal-scroll punch-table-horizontal-scroll overflow-x-auto overscroll-x-contain [touch-action:pan-x]">
             <table className="w-full min-w-[700px] text-sm">
               <thead className="bg-[#EAF1FE]">
                 <tr className="text-left">
-                  {punchColumns.map((column) => (
-                    <th key={column} className="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">{formatPunchColumnLabel(column)}</th>
-                  ))}
+                  {punchColumns.map((column) => {
+                    const isSelfieColumn = column.replace(/[^a-z0-9]/gi, "").toLowerCase().includes("selfie");
+                    return (
+                      <th
+                        key={column}
+                        className={`px-4 py-3 md:px-3 font-semibold text-slate-700 whitespace-nowrap ${isSelfieColumn ? "sticky right-0 z-20 bg-[#EAF1FE] shadow-[-8px_0_10px_-10px_rgba(15,23,42,0.45)]" : ""}`}
+                      >
+                        {formatPunchColumnLabel(column)}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -335,9 +360,18 @@ export default function PunchProcessPunchPage() {
                           ? "font-semibold text-red-500"
                           : "text-slate-700";
 
+                      const isSelfieColumn = column.replace(/[^a-z0-9]/gi, "").toLowerCase().includes("selfie");
+                      const isLocation = column.replace(/[^a-z0-9]/gi, "").toLowerCase().includes("location");
+
                       return (
-                        <td key={column} className={`px-4 py-3 align-top ${directionClass}`}>
-                          <span className="break-all">{value}</span>
+                        <td key={column} className={`px-4 py-3 md:px-3 align-top ${directionClass} ${isSelfieColumn ? "sticky right-0 z-10 bg-white shadow-[-8px_0_10px_-10px_rgba(15,23,42,0.45)]" : ""}`}>
+                          {isLocation ? (
+                            <div className="punch-horizontal-scroll max-w-[260px] overflow-x-auto whitespace-nowrap overscroll-x-contain [touch-action:pan-x]" title={value}>
+                              {value}
+                            </div>
+                          ) : (
+                            <span className="break-all">{value}</span>
+                          )}
                         </td>
                       );
                     })}

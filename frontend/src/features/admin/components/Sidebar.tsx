@@ -1,4 +1,5 @@
- import { NavLink, useParams } from "react-router-dom";
+ import { useEffect } from "react";
+import { NavLink, useParams } from "react-router-dom";
 import { getIcon } from "@/shared/icons/lucideByName";
  
 import { useSidebar } from "./SidebarContext";
@@ -8,9 +9,16 @@ export default function Sidebar() {
   const { domain } = useParams();
  
   const { isOpen, toggleSidebar } = useSidebar();
+
+  // Phones: hide page scrollbars while the drawer is open so they do not paint over it.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("mobile-sidebar-open", isOpen);
+    return () => root.classList.remove("mobile-sidebar-open");
+  }, [isOpen]);
   // Sections, names and order come from the database menus.
   const { sections: links } = useAdminMenus();
- 
+
   return (
     <>
       {/* Mobile overlay */}

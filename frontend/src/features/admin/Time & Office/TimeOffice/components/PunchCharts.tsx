@@ -22,7 +22,7 @@ import type {
   WorkingHoursPoint,
 } from "../types/timeoffice.types";
  
-const AXIS = { fontSize: 11, fill: "#64748B" } as const;
+const AXIS = { fontSize: 11, fill: "#000000" } as const;
 const AXIS_LABEL = { ...AXIS, fontWeight: 700 } as const;
  
 function ChartCard({
@@ -53,9 +53,9 @@ export function AttendanceOverviewChart({ data }: { data: AttendanceOverviewPoin
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
           <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false}
-            label={{ value: "Number of Employees", angle: -90, position: "insideLeft", style: AXIS_LABEL }} />
+            label={{ value: "Number of Employees", angle: -90, position: "insideLeft", dy: -8, style: { ...AXIS_LABEL, fontSize: 9 } }} />
           <Tooltip cursor={{ fill: "#F8FAFC" }} />
-          <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "#000000" }} />
           {ATTENDANCE_OVERVIEW_SERIES.map((series) => (
             <Bar key={series.key} dataKey={series.key} name={series.label} fill={series.color} radius={[2, 2, 0, 0]} />
           ))}

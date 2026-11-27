@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 export default function UnavailableHoverCard({
   children,
   active = true,
+  className = "",
 }: {
   children: ReactNode;
   active?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="group relative">
+    <div className={`group relative ${className}`}>
       {children}
       {active && (
         <span

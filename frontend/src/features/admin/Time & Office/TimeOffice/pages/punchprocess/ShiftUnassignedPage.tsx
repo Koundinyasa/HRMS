@@ -5,6 +5,7 @@ import DateField from "../../components/DateField";
 import DropdownSelect from "../../../../components/DropdownSelect";
 import ImportPanel from "../../components/ImportPanel";
 import { loadXlsxStyle, type XlsxStyleModule } from "@/shared/utils/loadXlsx";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 
 const SHIFT_UNASSIGNED_TABS = [
   { label: "Shift Pattern", path: "shift-pattern" },
@@ -56,6 +57,7 @@ function makeShiftTemplateSheet(
 }
 
 export default function ShiftUnassignedPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain, tab = "shift-pattern" } = useParams();
   const basePath = `/${domain}/admin/time-office/timeoffice/shift-unassigned`;
   const activeTab: { label: string; path: string } = SHIFT_UNASSIGNED_TABS.find((item) => item.path === tab) ?? SHIFT_UNASSIGNED_TABS[0];
@@ -118,6 +120,7 @@ export default function ShiftUnassignedPage() {
   return (
     <div className="flex flex-col gap-4">
       <nav
+        ref={tabScrollRef}
         aria-label="Shift unassigned navigation"
         className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin] sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden [touch-action:pan-x]"
       >

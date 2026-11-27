@@ -3,7 +3,7 @@ import { skipToken } from "@reduxjs/toolkit/query/react";
 import { format } from "date-fns";
 import { NavLink, useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, ClockFading, FileSpreadsheet, Filter } from "lucide-react";
-import { loadXlsx } from "@/shared/utils/loadXlsx";
+import { loadXlsxStyle } from "@/shared/utils/loadXlsx";
 import { Button } from "@/components/ui/button";
 import DateField from "../../components/DateField";
 import PunchFilterBar from "../../components/PunchFilterBar";
@@ -16,6 +16,7 @@ import {
 } from "../../api/timeofficeApi";
 import { PUNCH_PROCESS_TABS, TIME_OFFICE_SECTION_PATH } from "../../constants/timeoffice.constants";
 import { INSIGHT_TILES } from "../../constants/regularization.mock";
+import { useActivePunchTab } from "../../hooks/useActivePunchTab";
 import type { PunchFilters } from "../../types/timeoffice.types";
 
 const INSIGHT_IDS: Record<string, number> = {
@@ -65,7 +66,23 @@ const getInsightGridColumns = () => {
   return window.matchMedia("(min-width: 640px)").matches ? 2 : 1;
 };
 
+const getMonthRangeLabel = (fromDate: string, toDate: string) => {
+  const [fromYear, fromMonth] = fromDate.split("-").map(Number);
+  const [toYear, toMonth] = toDate.split("-").map(Number);
+  if (!fromYear || !fromMonth || !toYear || !toMonth) return "";
+
+  const months: string[] = [];
+  const cursor = new Date(fromYear, fromMonth - 1, 1);
+  const end = new Date(toYear, toMonth - 1, 1);
+  while (cursor <= end && months.length < 120) {
+    months.push(format(cursor, "MMM"));
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return months.join("-");
+};
+
 export default function PunchProcessTaInsightsPage() {
+  const tabScrollRef = useActivePunchTab();
   const { domain } = useParams();
   const basePath = `/${domain}/admin/${TIME_OFFICE_SECTION_PATH}`;
   const [from, setFrom] = useState(() => format(new Date(), "yyyy-MM-dd"));
@@ -140,20 +157,71 @@ export default function PunchProcessTaInsightsPage() {
   }, []);
 
   const downloadExcel = async () => {
-    const XLSX = await loadXlsx();
+    const XLSX = await loadXlsxStyle();
     const sheet = XLSX.utils.aoa_to_sheet([
+      ["TA Insights"],
+      ["Months", getMonthRangeLabel(from, to)],
+      ["From Date", from, "To Date", to],
       ["Insight", "Employees", "Total Employees"],
       ...tiles.map((tile) => [tile.label, tile.value, tile.total]),
     ]);
+    const lastRow = tiles.length + 3;
+    const lastColumn = 2;
+    const gridBorder = {
+      top: { style: "thin", color: { rgb: "000000" } },
+      bottom: { style: "thin", color: { rgb: "000000" } },
+      left: { style: "thin", color: { rgb: "000000" } },
+      right: { style: "thin", color: { rgb: "000000" } },
+    };
+
+    const titleCell = sheet.A1;
+    if (titleCell) {
+      titleCell.s = {
+        fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+        font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 },
+        alignment: { horizontal: "center", vertical: "center" },
+      };
+    }
+    for (let column = 0; column <= lastColumn; column += 1) {
+      const address = XLSX.utils.encode_cell({ r: 3, c: column });
+      const cell = sheet[address];
+      if (cell) {
+        cell.s = {
+          fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+          font: { bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center" },
+        };
+      }
+    }
+    for (let row = 0; row <= lastRow; row += 1) {
+      for (let column = 0; column <= lastColumn; column += 1) {
+        const address = XLSX.utils.encode_cell({ r: row, c: column });
+        const cell = sheet[address];
+        if (!cell) continue;
+        cell.s = {
+          ...cell.s,
+          border: gridBorder,
+          ...(row === 0 || row === 3
+            ? {
+                fill: { patternType: "solid", fgColor: { rgb: "4472C4" } },
+                font: { bold: true, color: { rgb: "FFFFFF" } },
+                alignment: { horizontal: "center", vertical: "center" },
+              }
+            : {}),
+        };
+      }
+    }
+    sheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
+    sheet["!cols"] = [{ wch: 32 }, { wch: 18 }, { wch: 22 }];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "TA Insights");
-    XLSX.writeFile(workbook, `TA_Insights_${from}_${to}.xlsx`);
+    XLSX.writeFile(workbook, `TA_Insights_${getMonthRangeLabel(from, to)}_${from}_${to}.xlsx`);
   };
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="w-full min-w-0 max-w-full rounded-xl border border-emerald-500 bg-emerald-50">
-      <div className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x] xl:overflow-visible">
+      <div ref={tabScrollRef} className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x] xl:overflow-visible">
         <div className="flex w-max min-w-full flex-nowrap items-center justify-between gap-3 px-3 py-2 xl:w-full xl:gap-2">
           <nav aria-label="Time Office navigation" className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {PUNCH_PROCESS_TABS.map((tab) => (
@@ -302,6 +370,7 @@ export default function PunchProcessTaInsightsPage() {
                   rows={details}
                   isLoading={isDetailsLoading}
                   scrollable
+                  exportPeriod={{ fromDate: from, toDate: to, monthLabel: getMonthRangeLabel(from, to) }}
                   onBack={() => setOpenTile(null)}
                 />
               </div>
