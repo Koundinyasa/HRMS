@@ -1,12 +1,29 @@
-name: KTS-People360 CI/CD
+# =====================================================
+# KTS-PEOPLE360 - COMPLETE CI/CD PIPELINE
+# =====================================================
+# JOB 0: SonarCloud Quality Analysis
+# JOB 1: Frontend Build
+# JOB 2: Frontend Security Scan
+# JOB 3: Backend Build and Test
+# JOB 4: Backend Security Scan
+# JOB 5: Attendance Service Build
+# JOB 6: Attendance Service Security Scan
+# JOB 7: Build People360 Docker Images
+# JOB 8: Docker Image Security Scan
+# JOB 9: Push Images to Docker Hub
+# =====================================================
+
+name: HRMS CI/CD
 
 on:
   push:
     branches:
-      - Devops_D
+      - Devops
+
   pull_request:
     branches:
-      - coderefactor
+      - Devops
+
   workflow_dispatch:
 
 permissions:
@@ -14,7 +31,7 @@ permissions:
   security-events: write
 
 concurrency:
-  group: people360-${{ github.ref }}
+  group: HRMS-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -23,6 +40,111 @@ env:
 
 jobs:
 
+  # =====================================================
+  # JOB 0: SONARCLOUD QUALITY ANALYSIS
+  # =====================================================
+  
+  sonarcloud:
+    name: SonarCloud Quality Analysis
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      # -----------------------------------------------
+      # STEP 1: CHECKOUT CODE
+      # -----------------------------------------------
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # -----------------------------------------------
+      # STEP 2: SETUP NODE.JS
+      # -----------------------------------------------
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      # -----------------------------------------------
+      # STEP 3: INSTALL BACKEND DEPENDENCIES
+      # -----------------------------------------------
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci
+
+      # -----------------------------------------------
+      # STEP 4: RUN TESTS WITH COVERAGE
+      # -----------------------------------------------
+
+      - name: Run Tests with Coverage
+        working-directory: backend
+        run: |
+          npm test -- --coverage --coverageReporters=lcov
+        env:
+          DB_HOST: localhost
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_NAME: fooddelivery
+          NODE_ENV: test
+
+      # -----------------------------------------------
+      # STEP 5: DISPLAY COVERAGE REPORT
+      # -----------------------------------------------
+
+      - name: Display Coverage Report
+        run: |
+          echo "=== Checking coverage files ==="
+          ls -la backend/coverage/ || echo "No coverage directory!"
+          echo "=== Looking for lcov.info ==="
+          find backend -name "lcov.info" || echo "lcov.info not found!"
+      # -----------------------------------------------
+      # STEP 6: VALIDATE SONARCLOUD TOKEN
+      # -----------------------------------------------
+
+      - name: Check SonarCloud Authentication
+        env:
+          SONAR_TOKEN: ${{ secrets.SONARQUBE_HRMS }}
+        run: |
+          echo "Checking SonarCloud authentication..."
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "ERROR: SONARQUBE_HRMS secret is missing or empty."
+            exit 1
+          fi
+          response=$(curl -sS \
+            --user "${SONAR_TOKEN}:" \
+            https://sonarcloud.io/api/authentication/validate)
+          echo "Authentication response: $response"
+          if ! echo "$response" | grep -q '"valid":true'; then
+            echo "ERROR: SonarCloud token is invalid."
+            exit 1
+          fi
+          echo "SUCCESS: SonarCloud token is valid."
+      # -----------------------------------------------
+      # STEP 7: SONARCLOUD QUALITY SCAN
+      # -----------------------------------------------
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@v5.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.HRMS_GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONARQUBE_HRMS }}
+        with:
+          args: >
+            -Dsonar.organization=koundinyasa
+            -Dsonar.projectKey=Koundinyasa_HRMS
+            -Dsonar.sources=backend/src,frontend/src
+            -Dsonar.tests=backend/src,frontend/src
+            -Dsonar.test.inclusions=**/*.test.js
+            -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info
+            -Dsonar.exclusions=**/node_modules/**,**/build/**,**/coverage/**,**/*.test.js
   # ==========================================
   # JOB 1: FRONTEND BUILD
   # ==========================================
@@ -30,6 +152,7 @@ jobs:
   frontend-build:
     name: Frontend Build
     runs-on: ubuntu-latest
+    needs: sonarcloud
 
     defaults:
       run:
@@ -100,6 +223,7 @@ jobs:
   backend-build:
     name: Backend Build and Test
     runs-on: ubuntu-latest
+    needs: sonarcloud
 
     defaults:
       run:
@@ -175,6 +299,7 @@ jobs:
   attendance-build:
     name: Attendance Service Build and Validation
     runs-on: ubuntu-latest
+    needs: sonarcloud
 
     steps:
       - name: Checkout repository
@@ -194,12 +319,9 @@ jobs:
           grep -vi '^msvc-runtime==' requirements.txt > requirements-linux.txt
           pip install -r requirements-linux.txt
           pip install face-recognition==1.3.0
-
       - name: Validate Python syntax
         run: |
           python -m compileall -q attendance-service
-
-
   # ==========================================
   # JOB 6: ATTENDANCE SERVICE SECURITY SCAN
   # ==========================================
@@ -247,14 +369,12 @@ jobs:
             -f frontend/Dockerfile \
             -t people360-frontend:${{ github.sha }} \
             frontend
-
       - name: Build backend image
         run: |
           docker build \
             -f backend/Dockerfile \
             -t people360-backend:${{ github.sha }} \
             backend
-
       - name: Build Attendance image
         run: |
           docker build \
@@ -262,11 +382,9 @@ jobs:
             -t people360-attendance:${{ github.sha }} \
             -t people360-attendance:latest \
             attendance-service
-
       - name: Verify Docker images
         run: |
           docker images
-
       - name: Save Docker images
         run: |
           docker save \
@@ -274,7 +392,6 @@ jobs:
             people360-backend:${{ github.sha }} \
             people360-attendance:${{ github.sha }} \
             -o people360-images.tar
-
       - name: Upload Docker images
         uses: actions/upload-artifact@v6
         with:
@@ -301,11 +418,9 @@ jobs:
       - name: Load Docker images
         run: |
           docker load -i people360-images.tar
-
       - name: Verify Loaded Docker Images
         run: |
           docker images
-
       # --------------------------------------
       # FRONTEND IMAGE SCAN
       # --------------------------------------
@@ -373,7 +488,6 @@ jobs:
       - name: Load Docker images
         run: |
           docker load -i people360-images.tar
-
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -388,10 +502,8 @@ jobs:
         run: |
           docker tag people360-frontend:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-frontend:${{ github.sha }}
-
           docker tag people360-frontend:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-frontend:latest
-
       # --------------------------------------
       # TAG BACKEND IMAGE
       # --------------------------------------
@@ -400,10 +512,8 @@ jobs:
         run: |
           docker tag people360-backend:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-backend:${{ github.sha }}
-
           docker tag people360-backend:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-backend:latest
-
       # --------------------------------------
       # TAG ATTENDANCE IMAGE
       # --------------------------------------
@@ -412,10 +522,8 @@ jobs:
         run: |
           docker tag people360-attendance:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-attendance:${{ github.sha }}
-
           docker tag people360-attendance:${{ github.sha }} \
             ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-attendance:latest
-
       # --------------------------------------
       # PUSH FRONTEND IMAGE
       # --------------------------------------
@@ -424,7 +532,6 @@ jobs:
         run: |
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-frontend:${{ github.sha }}
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-frontend:latest
-
       # --------------------------------------
       # PUSH BACKEND IMAGE
       # --------------------------------------
@@ -433,7 +540,6 @@ jobs:
         run: |
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-backend:${{ github.sha }}
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/kts-people360-backend:latest
-
       # --------------------------------------
       # PUSH ATTENDANCE IMAGE
       # --------------------------------------
