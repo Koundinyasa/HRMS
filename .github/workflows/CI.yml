@@ -18,11 +18,11 @@ name: HRMS CI/CD
 on:
   push:
     branches:
-      - Devops
+      - main
 
   pull_request:
     branches:
-      - Devops
+      - main
 
   workflow_dispatch:
 
