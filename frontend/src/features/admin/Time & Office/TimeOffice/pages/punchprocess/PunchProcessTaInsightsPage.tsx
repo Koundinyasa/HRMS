@@ -147,7 +147,7 @@ export default function PunchProcessTaInsightsPage() {
       : skipToken,
   );
   useEffect(() => {
-    if (openTile) detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (openTile) detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
   }, [openTile]);
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export default function PunchProcessTaInsightsPage() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 max-w-full flex-col gap-3 overflow-x-clip">
       <div className="w-full min-w-0 max-w-full rounded-xl border border-emerald-500 bg-emerald-50">
       <div ref={tabScrollRef} className="punch-horizontal-scroll w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain [touch-action:pan-x] xl:overflow-visible">
         <div className="flex w-max min-w-full flex-nowrap items-center justify-between gap-3 px-3 py-2 xl:w-full xl:gap-2">
@@ -365,6 +365,7 @@ export default function PunchProcessTaInsightsPage() {
                   </p>
                 )}
                 <ProcessDrilldownList
+                  key={openTile.key}
                   title={openTile.label}
                   color={openTile.color}
                   rows={details}

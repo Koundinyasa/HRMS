@@ -71,7 +71,9 @@ export default function ProcessDrilldownList({
   const employeeNameField = dataColumns.find((field) => EMPLOYEE_NAME_FIELDS.has(normalizeField(field)));
   const getFieldKey = (aliases: string[], fallback: string) =>
     dataColumns.find((field) => aliases.includes(normalizeField(field))) ?? fallback;
-  const columns = isNonTimeAttendance
+  const columns = isTaInsight
+    ? dataColumns.map((field) => ({ key: field, label: toLabel(field) }))
+    : isNonTimeAttendance
     ? [
         { key: employeeIdField ?? "EmployeeID", label: "Employee ID" },
         { key: employeeNameField ?? "EmployeeName", label: "Employee Name" },
@@ -118,6 +120,7 @@ export default function ProcessDrilldownList({
     setPage(1);
     setSearchTerm("");
   }, [title, rows.length]);
+
 
   const handleExport = async () => {
     if (hasStyledExcelExport) {
@@ -322,6 +325,54 @@ export default function ProcessDrilldownList({
               : "overflow-y-hidden"
         }`}
       >
+        {isTaInsight ? (
+          <table className="w-full min-w-[1100px] table-fixed border-separate border-spacing-y-3 font-[Urbanist] text-sm text-[#172554]">
+            <colgroup>
+              {columns.map((column) => {
+                const field = normalizeField(column.key);
+                const hasKnownWidths = columns.some((item) => {
+                  const key = normalizeField(item.key);
+                  return EMPLOYEE_NAME_FIELDS.has(key) || key.includes("attendancedate") || key.includes("firstpunch") || key.includes("lastpunch");
+                });
+                const width = hasKnownWidths
+                  ? EMPLOYEE_NAME_FIELDS.has(field) ? 22
+                    : field.includes("attendancedate") ? 15
+                      : field.includes("firstpunch") || field.includes("lastpunch") ? 21
+                        : field.includes("workhours") ? 12
+                          : field.includes("status") ? 9
+                            : 100 / Math.max(columns.length, 1)
+                  : 100 / Math.max(columns.length, 1);
+                return <col key={column.key} style={{ width: `${width}%` }} />;
+              })}
+            </colgroup>
+            <thead>
+              <tr className="bg-[#d8edf9] font-semibold">
+                {columns.map((column) => (
+                  <th key={column.key} scope="col" className="rounded-none px-3 py-4 text-left align-middle first:rounded-l-lg last:rounded-r-lg">
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={Math.max(columns.length, 1)} className="rounded-lg bg-white px-3 py-8 text-center text-[#68758a]">Loading employees...</td></tr>
+              ) : filteredRows.length === 0 ? (
+                <tr><td colSpan={Math.max(columns.length, 1)} className="rounded-lg bg-white px-3 py-8 text-center text-[#68758a]">{normalizedSearch ? "No matching employees found." : "No employees found."}</td></tr>
+              ) : (
+                visibleRows.map((row, index) => (
+                  <tr key={`${row[employeeIdField ?? "EmployeeID"] ?? "employee"}-${index}`} className="bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                    {columns.map((column) => (
+                      <td key={column.key} className={`${EMPLOYEE_NAME_FIELDS.has(normalizeField(column.key)) ? "break-words" : "whitespace-nowrap"} px-3 py-4 text-left align-middle font-medium`}>
+                        {getRowField(row, column.key) ?? "—"}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        ) : (
         <div className="w-full min-w-[760px] space-y-3">
           <div
             className={`grid w-max min-w-full items-center gap-8 rounded-lg bg-[#d8edf9] px-3 py-4 text-sm font-semibold text-[#172554] font-[Urbanist] ${centerColumns ? "text-center" : ""}`}
@@ -358,6 +409,7 @@ export default function ProcessDrilldownList({
           )}
           </div>
         </div>
+        )}
       </div>
 
       {showPagination && (
