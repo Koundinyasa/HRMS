@@ -68,7 +68,7 @@ export default function LeaveStatusCard({
           {/* Summary */}
 
           <div
-            className="flex cursor-pointer items-center justify-between px-4 py-2 transition-colors hover:bg-slate-50"
+            className="flex cursor-pointer flex-col gap-3 px-4 py-2 transition-colors hover:bg-slate-50 md:flex-row md:items-center md:justify-between"
             onClick={() =>
               setExpandedState({
                 defaultExpanded,
@@ -76,7 +76,7 @@ export default function LeaveStatusCard({
               })
             }
           >
-            <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-4">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-4">
               {/* Leave */}
 
               <div>
@@ -88,7 +88,7 @@ export default function LeaveStatusCard({
                   {leave.LeaveName}
                 </h3>
 
-                <p className="text-xs text-slate-500">
+                <p className="whitespace-nowrap text-xs text-slate-500">
                   {formatDate(leave.FromDate)} → {formatDate(leave.ToDate)}
                 </p>
               </div>
@@ -155,7 +155,7 @@ export default function LeaveStatusCard({
               </div>
             </div>
 
-            <div className="ml-3 flex items-center gap-2">
+            <div className="ml-0 flex items-center gap-2 self-end md:ml-3 md:self-auto">
               {(overallStatus === "SUBMITTED" ||
                 overallStatus === "APPROVED") && (
                 <Button
